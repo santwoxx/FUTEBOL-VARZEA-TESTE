@@ -10,7 +10,11 @@
 
 (function () {
   // Backend em produção (Render). Se o serviço mudar de endereço, troque AQUI.
-  const PROD = "https://futebol-varzea-teste.onrender.com";
+  // Virginia. O anterior ficava em Oregon e nao dava para mudar de regiao num
+  // servico existente no Render — foi preciso criar outro, dai o "-1" no nome.
+  // Medido daqui, no ping da aplicacao (PING/PONG por WebSocket, que atravessa
+  // o edge e chega na origem): Oregon 227ms, Virginia 159ms.
+  const PROD = "https://futebol-varzea-teste-1.onrender.com";
 
   // Backend quando você está desenvolvendo na sua máquina.
   const DEV = "http://localhost:8080";

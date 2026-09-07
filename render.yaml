@@ -5,7 +5,8 @@
 
 services:
   - type: web
-    name: futebol-varzea-teste     # mantem a URL atual: futebol-varzea-teste.onrender.com
+    name: futebol-varzea-teste-1   # Virginia. O -1 existe porque o Render nao
+                                   # move regiao: foi preciso criar outro servico.
     runtime: node
     plan: free
     # Medido do Brasil (RTT ICMP): Oregon 167ms, Virginia 113ms, Ohio 125ms.

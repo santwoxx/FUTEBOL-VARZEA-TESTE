@@ -34,6 +34,65 @@ body.camLocked, body.camLocked *{cursor:none !important}
 canvas{display:block;width:100%;height:100%}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:2}
 
+/* ═══════════ TELA DE CARREGAMENTO ═══════════
+   Ela é HTML puro, declarada logo no começo do <body>, e não criada por JS de
+   propósito: o navegador a pinta assim que lê a marcação, ANTES de o módulo do
+   jogo começar a rodar. Isso importa porque a montagem do mundo (as texturas
+   desenhadas em canvas, os ~7.600 pedaços da favela e a fusão deles) trava a
+   thread principal por um bom tempo — se a tela dependesse de JS, ela só
+   apareceria depois do congelamento, que é justamente o que ela existe para
+   cobrir.
+
+   Enquanto o mundo é montado a barra corre sozinha (não dá para medir o que
+   bloqueia a thread). Quando o módulo respira, ela vira porcentagem de verdade:
+   fontes, texturas externas, compilação de shaders e quadros de aquecimento. */
+#bootScreen{
+  position:fixed;inset:0;z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+  background:radial-gradient(circle at 50% 35%, #241033 0%, #120a1c 45%, #08050e 100%);
+  color:#fff;font-family:'Outfit',system-ui,sans-serif;
+  transition:opacity .45s ease;
+  padding:24px;text-align:center;
+}
+#bootScreen.saindo{opacity:0;pointer-events:none}
+#bootScreen.fim{display:none}
+.bootMarca{
+  font-family:'Teko',system-ui,sans-serif;
+  font-size:clamp(34px,7vw,58px);font-weight:700;letter-spacing:2px;line-height:1;
+  background:linear-gradient(135deg,#ffd700,#ff8800);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.bootBola{
+  width:54px;height:54px;border-radius:50%;
+  border:3px solid rgba(255,255,255,0.14);border-top-color:#00d6a8;
+  animation:bootGira .9s linear infinite;
+}
+@keyframes bootGira{to{transform:rotate(360deg)}}
+.bootBarraFora{
+  width:min(78vw,340px);height:5px;border-radius:4px;
+  background:rgba(255,255,255,0.10);overflow:hidden;position:relative;
+}
+.bootBarra{
+  position:absolute;inset:0;border-radius:4px;
+  background:linear-gradient(90deg,#00d6a8,#ffd700);
+  transform-origin:left center;transform:scaleX(0);
+  transition:transform .3s ease;
+}
+/* Enquanto não dá para medir, a barra vira uma faixa que corre — honesto:
+   diz "estou trabalhando", não inventa uma porcentagem. */
+.bootBarraFora.indeterminada .bootBarra{
+  width:38%;inset:0 auto 0 0;transform:none;
+  animation:bootCorre 1.15s ease-in-out infinite;
+}
+@keyframes bootCorre{
+  0%{left:-38%}
+  100%{left:100%}
+}
+.bootTexto{
+  font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;
+  color:rgba(255,255,255,0.55);min-height:16px;
+}
+
 /* ═══════════ PLACAR & TOPO ═══════════ */
 /* Sem backdrop-filter nos elementos do HUD EM JOGO (placar, minimapa, fôlego,
    botões, voz, tela cheia). Cada blur desses obriga o compositor do navegador a
@@ -41,7 +100,12 @@ canvas{display:block;width:100%;height:100%}
    todos eles já têm fundo 88-96% opaco, o efeito não chega a aparecer. Era
    custo puro. Menus e modais mantêm o blur: lá a cena está parada e o vidro
    fosco é justamente o visual. */
-#topWrap{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:3}
+/* Nasce escondido. O placar é do JOGO, e o JS liga ele no começo da partida
+   (`style.display = "block"`) e desliga no fim. Nascendo em `flex`, ele ficava
+   plantado no lobby desde o primeiro quadro: 460px de largura numa tela de
+   412, saindo pelos dois lados e aparecendo por baixo da barra do topo como um
+   pedaço de HUD solto. A cópia do app Android já tinha isto corrigido. */
+#topWrap{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:4px;z-index:3}
 #top{
   display:flex;align-items:center;gap:14px;
   background:linear-gradient(135deg,rgba(22,12,30,0.94),rgba(10,8,16,0.96));
@@ -64,15 +128,18 @@ canvas{display:block;width:100%;height:100%}
 }
 #matchSetupModal.show{display:flex;animation:modalFadeIn .22s cubic-bezier(0.16,1,0.3,1) both}
 .matchSetupCard{
-  width:min(95vw,680px);background:linear-gradient(180deg,rgba(28,16,42,0.98),rgba(12,8,20,0.99));
-  border:1.5px solid rgba(255,215,0,0.5);border-radius:28px;
-  box-shadow:0 30px 100px rgba(0,0,0,0.95),0 0 60px rgba(255,215,0,0.25);
-  padding:24px 24px 20px;color:#fff;position:relative;overflow:hidden;
+  width:min(95vw,680px);background:#171020;
+  border:1px solid var(--menu-linha);border-radius:20px;
+  box-shadow:0 24px 70px rgba(0,0,0,0.85);
+  padding:22px 22px 18px;color:#fff;position:relative;overflow:hidden;
   max-height:94vh;display:flex;flex-direction:column;gap:14px;
 }
+/* Uma linha de acento, não um arco-íris. A faixa de quatro cores no topo do
+   cartão prometia uma paleta que o resto da tela não usa — e é o tipo de
+   detalhe que faz a interface parecer montada por peças avulsas. */
 .matchSetupCard::before{
-  content:"";position:absolute;top:0;left:0;right:0;height:4px;
-  background:linear-gradient(90deg,#ffd700,#ff4455,#00f0b8,#00d2ff);
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--menu-sel);
 }
 .matchSetupHeader{display:flex;align-items:center;justify-content:space-between}
 .matchSetupShowcase{
@@ -87,12 +154,10 @@ canvas{display:block;width:100%;height:100%}
   cursor:pointer;transition:all .16s ease;text-align:center;
 }
 .matchSetupTeamBox:hover{
-  background:rgba(255,215,0,0.12);border-color:#ffd700;
-  transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,215,0,0.25);
+  background:rgba(255,255,255,0.10);border-color:var(--menu-linha-f);
 }
 .matchSetupTeamBox.activeTarget{
-  border-color:#ffd700;background:linear-gradient(180deg,rgba(255,215,0,0.20),rgba(255,140,0,0.08));
-  box-shadow:0 0 20px rgba(255,215,0,0.35);
+  border-color:var(--menu-sel);background:rgba(255,215,0,0.12);
 }
 .setupTeamBadgeWrap{
   width:52px;height:52px;display:flex;align-items:center;justify-content:center;
@@ -113,14 +178,14 @@ canvas{display:block;width:100%;height:100%}
   color:#ffd700;text-shadow:0 0 12px rgba(255,215,0,0.6);
 }
 .btnRandomDerbyBig{
-  display:flex;align-items:center;gap:6px;padding:6px 12px;
-  background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,140,0,0.2));
-  border:1px solid rgba(255,215,0,0.4);border-radius:12px;
-  color:#ffd700;font-size:11px;font-weight:800;cursor:pointer;transition:all .16s ease;white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid var(--menu-linha);border-radius:10px;
+  color:var(--menu-txt);font-size:11px;font-weight:800;letter-spacing:.4px;
+  cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap;
 }
 .btnRandomDerbyBig:hover{
-  background:linear-gradient(135deg,#ffd700,#ff8800);color:#000;
-  transform:scale(1.05);box-shadow:0 0 16px rgba(255,215,0,0.5);
+  background:rgba(255,255,255,0.12);border-color:var(--menu-linha-f);
 }
 .matchSetupTeamsListTitle{font-size:11px;font-weight:900;letter-spacing:1px;color:rgba(255,255,255,0.5);text-transform:uppercase;margin-top:2px}
 .matchSetupGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:190px;overflow-y:auto;padding-right:4px}
@@ -145,18 +210,19 @@ canvas{display:block;width:100%;height:100%}
 .matchSetupItemName{font-family:'Teko',sans-serif;font-size:16px;font-weight:700;color:#fff;line-height:1}
 .matchSetupActions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
 .btnMatchSetupBack{
-  padding:12px 20px;border-radius:14px;background:rgba(255,255,255,0.08);
-  border:1px solid rgba(255,255,255,0.2);color:#fff;font-weight:800;font-size:13px;
-  cursor:pointer;transition:all .16s ease;
+  padding:12px 20px;border-radius:var(--menu-r);background:rgba(255,255,255,0.07);
+  border:1px solid var(--menu-linha);color:var(--menu-txt);font-weight:800;font-size:13px;
+  letter-spacing:.5px;cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap;
 }
-.btnMatchSetupBack:hover{background:rgba(255,255,255,0.15)}
+.btnMatchSetupBack:hover{background:rgba(255,255,255,0.13);border-color:var(--menu-linha-f)}
 .btnMatchSetupStart{
-  flex:1;padding:12px 24px;border-radius:14px;
-  background:linear-gradient(135deg,#ffd700,#ff8800);border:none;
-  color:#000;font-family:'Teko',sans-serif;font-size:26px;font-weight:900;letter-spacing:1px;
-  cursor:pointer;transition:all .16s ease;box-shadow:0 8px 25px rgba(255,140,0,0.4);
+  flex:1;padding:12px 20px;border-radius:var(--menu-r);
+  background:var(--menu-sel);border:1px solid rgba(255,255,255,0.18);
+  color:#241a00;font-family:'Teko',sans-serif;font-size:24px;font-weight:900;letter-spacing:1px;
+  line-height:1.1;white-space:nowrap;
+  cursor:pointer;transition:background .15s,border-color .15s;
 }
-.btnMatchSetupStart:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,215,0,0.6)}
+.btnMatchSetupStart:hover{background:#ffe14d;border-color:rgba(255,255,255,0.32)}
 
 /* Seletor de Time no Lobby Multiplayer */
 .mpTeamPickerRow{
@@ -496,35 +562,32 @@ canvas{display:block;width:100%;height:100%}
 
 
 
-/* ═══════════ BULLET TIME / CÂMERA LENTA OVERLAY ═══════════ */
+/* ═══════════ BULLET TIME / CÂMERA LENTA OVERLAY ═══════════
+   Sem cartaz de texto. Antes havia um banner com "CÂMERA LENTA ATIVADA!" e uma
+   linha de instrução por cima da tela — no celular ele cobria justamente a área
+   onde se mira o chute, que é a única coisa que o jogador precisa fazer nesses
+   2 segundos. O aviso agora é o próprio efeito: a vinheta laranja fecha nas
+   bordas e o mundo desacelera. Sobra só o cronômetro, pequeno e no topo, fora
+   do caminho da mira. */
 #bulletTimeOverlay{
   position:fixed;inset:0;pointer-events:none;z-index:8;
-  display:none;flex-direction:column;align-items:center;justify-content:space-between;
-  padding:30px 20px;
+  display:none;
   background:radial-gradient(circle,transparent 40%,rgba(255,80,0,0.35) 90%,rgba(180,20,0,0.65) 100%);
   animation:bulletTimeFade .25s ease-out forwards;
 }
-#bulletTimeOverlay.active{display:flex}
+#bulletTimeOverlay.active{display:block}
 @keyframes bulletTimeFade{from{opacity:0}to{opacity:1}}
-.bulletTimeBanner{
-  background:linear-gradient(135deg,rgba(20,10,5,0.95),rgba(40,15,5,0.98));
-  border:2px solid #ffd700;border-radius:30px;
-  padding:10px 30px;box-shadow:0 10px 40px rgba(255,100,0,0.8),0 0 30px rgba(255,215,0,0.6);
-  text-align:center;animation:bannerFloat 1.2s infinite alternate ease-in-out;
-}
-@keyframes bannerFloat{0%{transform:translateY(0)}100%{transform:translateY(-4px)}}
-.bulletTimeTitle{
-  font-family:'Teko',sans-serif;font-size:38px;font-weight:900;letter-spacing:2px;line-height:1;
-  background:linear-gradient(135deg,#ffd700,#ff5500,#ffffff);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-}
-.bulletTimeSub{
-  font-size:13px;font-weight:900;letter-spacing:1px;color:#fff;
-  text-transform:uppercase;margin-top:2px;text-shadow:0 0 8px rgba(255,120,0,0.9);
-}
-.bulletTimeTimer{
-  font-family:'Teko',sans-serif;font-size:46px;font-weight:900;color:#ffd700;
-  text-shadow:0 0 20px #ff4400;line-height:1;margin-top:4px;
+
+/* O tempo restante é uma barra na borda de cima, não um número.
+   Um número precisa de um lugar na tela, e no celular todo lugar já é de
+   alguém: minimapa em cima à esquerda, placar no centro, botões embaixo. A
+   barra mora na única faixa que ninguém usa — os 3px do topo — e some junto
+   com a vinheta. */
+.bulletTimeBar{
+  position:absolute;top:0;left:0;right:0;height:3px;
+  transform-origin:left center;transform:scaleX(1);
+  background:linear-gradient(90deg,#ffd700,#ff5a00);
+  box-shadow:0 0 10px rgba(255,120,0,0.8);
 }
 
 /* ═══════════ LOBBY PRINCIPAL ESTILO EA FC / UFL VOLTA ═══════════ */
@@ -614,9 +677,17 @@ canvas{display:block;width:100%;height:100%}
   .lobbyTopBar{
     padding-left:max(12px, env(safe-area-inset-left));
     padding-right:max(12px, env(safe-area-inset-right));
-    gap:12px; height:60px;
+    gap:10px; height:56px;
   }
-  .lobbyBrandLogo{font-size:16px}
+  /* A marca era a unica coisa da barra sem trava de quebra: em 360px ela
+     virava duas linhas de 48px dentro de uma barra de 60px e empurrava o resto
+     para fora da tela pela direita. Encolhe e some antes de quebrar. */
+  .lobbyBrand{min-width:0;overflow:hidden;flex:0 1 auto}
+  .lobbyBrandLogo{
+    font-size:16px;white-space:nowrap;
+    /* Corta com reticências em vez de na metade da letra. */
+    overflow:hidden;text-overflow:ellipsis;
+  }
   .lobbyNavTabs{
     flex:1; overflow-x:auto; overflow-y:hidden; 
     -webkit-overflow-scrolling:touch; 
@@ -629,7 +700,20 @@ canvas{display:block;width:100%;height:100%}
   #btnFullscreenLobby{display:none !important}
   .fsBtnLabel{display:none}
   .musicTopBtn{padding:6px;border-radius:50%;width:34px;height:34px;justify-content:center}
-  .lobbyProfileChip{padding:6px 10px;font-size:10px}
+  .lobbyProfileChip{padding:6px 10px;font-size:10px;min-width:0}
+  /* O chip do perfil tem nome de conta dentro e crescia sem limite: em 360px o
+     bloco da direita media 265px e passava 2px da tela. Agora ele corta o nome
+     com reticencias em vez de empurrar a barra. */
+  .lobbyProfileChip #authName{
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw;
+  }
+  .lobbyTopRight{min-width:0}
+}
+/* Telefone estreito: a marca cede mais espaço para o botão de entrar, que é o
+   que a pessoa está procurando ali. */
+@media (max-width: 460px){
+  .lobbyBrandLogo{font-size:14px;letter-spacing:1px}
+  .lobbyProfileChip #authName{max-width:26vw}
 }
 @media (max-width: 720px){
   .lobbyMainContent{padding:0 max(12px, env(safe-area-inset-left))}
@@ -659,42 +743,75 @@ canvas{display:block;width:100%;height:100%}
   color:rgba(255,255,255,0.45);text-transform:uppercase;margin-bottom:6px;
 }
 
+/* ═══════════ SISTEMA VISUAL DOS MENUS ═══════════
+   Um conjunto pequeno de decisões, aplicado em todo lugar fora do jogo (lobby,
+   vestiário, sistema, salas online). O que havia antes era o oposto: cada botão
+   tinha o seu gradiente de duas ou três cores, o seu brilho colorido e o seu
+   raio de canto, e o olho lia aquilo como enfeite, não como interface.
+
+   As regras:
+     · uma superfície escura sólida, com a borda fazendo o contorno;
+     · UMA cor de destaque por papel — verde-água = ação principal, dourado =
+       o que está selecionado. O resto é neutro;
+     · sombra serve para separar do 3D atrás, não para brilhar;
+     · dois raios de canto (12 e 14), não sete;
+     · estado de foco visível, porque o lobby se navega pelo teclado. */
+:root{
+  --menu-sf:      rgba(20,14,28,0.82);   /* superfície do botão               */
+  --menu-sf-2:    #1b1526;               /* superfície opaca (cartões/modais) */
+  --menu-linha:   rgba(255,255,255,0.11);
+  --menu-linha-f: rgba(255,255,255,0.26); /* borda em foco/hover              */
+  --menu-txt:     rgba(255,255,255,0.90);
+  --menu-txt-2:   rgba(255,255,255,0.55);
+  --menu-acc:     #00d6a8;               /* ação principal                    */
+  --menu-sel:     #ffd700;               /* selecionado                       */
+  --menu-r:       12px;
+  --menu-r-lg:    14px;
+  --menu-sombra:  0 6px 20px rgba(0,0,0,0.45);
+}
+
 .lobbyMenuItem{
-  display:flex;align-items:center;gap:14px;
-  padding:15px 18px;background:rgba(22,15,30,0.55);
-  border:1px solid rgba(255,255,255,0.09);border-radius:14px;
-  color:rgba(255,255,255,0.88);font-family:'Outfit',sans-serif;
-  font-size:14.5px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;
-  cursor:pointer;transition:all .2s cubic-bezier(0.16, 1, 0.3, 1);
-  text-align:left;position:relative;overflow:hidden;
+  display:flex;align-items:center;gap:12px;
+  padding:14px 16px;background:var(--menu-sf);
+  border:1px solid var(--menu-linha);border-radius:var(--menu-r-lg);
+  color:var(--menu-txt);font-family:'Outfit',sans-serif;
+  font-size:14px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;
+  cursor:pointer;transition:background .15s ease,border-color .15s ease,transform .15s ease;
+  text-align:left;position:relative;
 }
-.lobbyMenuItem::before{
-  content:"";position:absolute;left:0;top:0;bottom:0;width:0;
-  background:linear-gradient(135deg,#00f0b8,#00d2ff);
-  transition:width .2s ease;
+.lobbyMenuItem:hover{
+  background:rgba(32,24,44,0.90);
+  border-color:var(--menu-linha-f);color:#fff;
+  transform:translateY(-1px);
 }
-.lobbyMenuItem:hover, .lobbyMenuItem:focus{
-  background:linear-gradient(90deg, rgba(0,240,180,0.18), rgba(255,255,255,0.06));
-  border-color:rgba(0,240,180,0.55);color:#fff;
-  transform:translateX(8px);
-  box-shadow:0 10px 30px rgba(0,0,0,0.5), -4px 0 15px rgba(0,240,180,0.25);
-}
-.lobbyMenuItem:hover::before, .lobbyMenuItem:focus::before{
-  width:4.5px;
+.lobbyMenuItem:active{transform:translateY(0)}
+/* Foco de teclado tem que aparecer sem depender de cor de fundo. */
+.lobbyMenuItem:focus-visible,
+.customTabBtn:focus-visible,
+.choiceBtn:focus-visible,
+.lobbyRoleBtn:focus-visible,
+.saveBtn:focus-visible,
+.randomBtn:focus-visible{
+  outline:2px solid var(--menu-acc);outline-offset:2px;
 }
 .lobbyMenuItem.primaryHighlight{
-  border-color:rgba(0,240,180,0.35);
-  background:linear-gradient(90deg, rgba(0,240,180,0.12), rgba(22,15,30,0.55));
+  border-color:rgba(0,214,168,0.30);
 }
 .lobbyMenuItem .itemIcon{
-  font-size:18px;width:24px;text-align:center;
+  width:22px;height:22px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--menu-txt-2);transition:color .15s ease;
 }
+.lobbyMenuItem .itemIcon svg{width:100%;height:100%;display:block}
+.lobbyMenuItem:hover .itemIcon{color:#fff}
+.lobbyMenuItem.primaryHighlight .itemIcon{color:var(--menu-acc)}
 .lobbyMenuItem .itemText{
-  flex:1;
+  flex:1;min-width:0;
 }
 .lobbyMenuItem .itemBadge{
-  font-size:10px;padding:3px 7px;border-radius:6px;
-  background:rgba(255,215,0,0.2);color:#ffd700;border:1px solid rgba(255,215,0,0.35);
+  font-size:10px;font-weight:800;letter-spacing:0.4px;padding:3px 7px;border-radius:6px;
+  background:rgba(255,255,255,0.07);color:var(--menu-txt-2);border:1px solid var(--menu-linha);
+  white-space:nowrap;
 }
 
 /* Painel de Resultados pós-partida */
@@ -709,26 +826,55 @@ canvas{display:block;width:100%;height:100%}
   display:none;align-items:center;justify-content:center;z-index:25;
 }
 .systemCard{
-  width:min(90vw, 540px);background:linear-gradient(180deg,#1c1224,#0e0814);
-  border:1px solid rgba(255,255,255,0.15);border-radius:24px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.8);
+  width:min(90vw, 540px);background:#151020;
+  border:1px solid var(--menu-linha);border-radius:18px;padding:22px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.8);
+  /* Rola por dentro. Esta tela cresceu (teclas + voz + áudio + tela cheia) e
+     passou da altura da janela: num notebook de 720px o cabeçalho ficava acima
+     do topo e o fim das opções abaixo do rodapé, sem barra de rolagem nenhuma
+     — simplesmente não dava para chegar lá. */
+  max-height:min(90dvh, 90vh);
+  overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.25) transparent;
+}
+.systemCard::-webkit-scrollbar{width:6px}
+.systemCard::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.22);border-radius:6px}
+
+/* Padding lateral do modal para o cartão não colar nas bordas do telefone. */
+#systemModal{padding:14px}
+@media (max-width: 620px){
+  .systemCard{padding:16px 14px;border-radius:14px}
+  .systemCard h2{font-size:24px !important}
 }
 
 /* 3. Rodapé do Lobby (Footer) */
 .lobbyBottomBar{
-  height:46px;background:rgba(10,7,15,0.92);
-  border-top:1px solid rgba(255,255,255,0.10);
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 28px;font-size:12px;color:rgba(255,255,255,0.55);
+  flex:none;min-height:44px;background:rgba(10,7,15,0.92);
+  border-top:1px solid var(--menu-linha);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  padding-bottom:env(safe-area-inset-bottom);
+  font-size:11.5px;color:var(--menu-txt-2);
 }
 .lobbyKeyHints{
-  display:flex;align-items:center;gap:18px;
+  display:flex;align-items:center;gap:16px;min-width:0;overflow:hidden;
 }
 .lobbyKeyHint{
-  display:flex;align-items:center;gap:6px;
+  display:flex;align-items:center;gap:6px;white-space:nowrap;
 }
 .lobbyKeyBadge{
-  background:rgba(255,255,255,0.14);color:#fff;padding:2px 6px;
-  border-radius:4px;font-weight:900;font-size:10.5px;
+  background:rgba(255,255,255,0.10);color:rgba(255,255,255,0.82);padding:2px 6px;
+  border-radius:5px;font-weight:800;font-size:10px;border:1px solid var(--menu-linha);
+}
+.lobbyFooterBrand{white-space:nowrap;letter-spacing:1px;font-weight:800;opacity:.75}
+
+/* Numa tela estreita as dicas eram tres frases que quebravam em seis linhas,
+   empurravam a barra para 100px de altura e subiam por cima dos botoes. E sao
+   dicas de TECLADO — num celular nao servem para nada. Somem, e sobra a
+   assinatura, que cabe. */
+@media (max-width: 760px){
+  .lobbyKeyHints{display:none}
+  .lobbyBottomBar{justify-content:center;min-height:34px;font-size:10px}
 }
 
 /* ═══════════ HUD DO MODO TREINO LIVRE ═══════════ */
@@ -755,7 +901,11 @@ canvas{display:block;width:100%;height:100%}
   width:min(95vw,440px);height:100%;
   background:linear-gradient(180deg,rgba(18,12,26,0.92),rgba(10,6,15,0.97));
   backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
-  border-left:1.5px solid rgba(255,215,0,0.35);padding:18px 16px;
+  border-left:1px solid rgba(255,215,0,0.30);
+  /* Sem padding embaixo: o rodapé é `position:sticky; bottom:0` e gruda no fim
+     da ÁREA DE CONTEÚDO, não da caixa. Com 18px de padding sobrava uma fresta
+     de 18px debaixo dele por onde a lista aparecia passando. */
+  padding:18px 16px 0;
   display:flex;flex-direction:column;
   box-shadow:-10px 0 60px rgba(0,0,0,0.95);
   overflow-y:auto;pointer-events:auto;
@@ -776,25 +926,33 @@ canvas{display:block;width:100%;height:100%}
 }
 .closeCustomBtn:hover{background:rgba(255,59,48,0.5);border-color:#ef4444;color:#fff;transform:scale(1.08)}
 
-/* Grade de Abas Elegante 3x2 */
+/* Grade de Abas 3x3 */
 .customTabs{
   display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:14px;
 }
 .customTabBtn{
-  padding:9px 4px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);
-  border-radius:10px;color:rgba(255,255,255,0.85);font-family:'Outfit',sans-serif;font-weight:800;
-  font-size:11.5px;cursor:pointer;transition:all .15s ease;display:flex;align-items:center;
-  justify-content:center;text-align:center;gap:4px;white-space:nowrap;
+  padding:9px 6px;background:rgba(255,255,255,0.05);border:1px solid var(--menu-linha);
+  border-radius:10px;color:rgba(255,255,255,0.82);font-family:'Outfit',sans-serif;font-weight:800;
+  font-size:11.5px;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  /* Sem nowrap: "Comemoração" nao cabia em 1/3 da coluna nos telefones estreitos
+     e vazava por baixo do vizinho em vez de quebrar. */
+  min-height:34px;line-height:1.15;hyphens:auto;
 }
 .customTabBtn:hover{
-  background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,215,0,0.4);transform:translateY(-1px);
+  background:rgba(255,255,255,0.11);color:#fff;border-color:var(--menu-linha-f);
 }
+/* Aba ativa: preenchimento sólido, sem gradiente e sem halo. O contraste do
+   dourado com o texto escuro já é o suficiente para dizer "é esta". */
 .customTabBtn.active{
-  background:linear-gradient(135deg,#ffd700,#ff8800);color:#0a0500;border-color:transparent;
-  box-shadow:0 4px 14px rgba(255,170,0,0.4);font-weight:900;
+  background:var(--menu-sel);color:#241a00;border-color:var(--menu-sel);font-weight:900;
 }
 
-.tabPanel{display:none;flex-direction:column;gap:12px;padding-bottom:10px}
+/* O padding-bottom é a altura do rodapé fixo. O rodapé é `position:sticky`
+   DENTRO da área que rola, então o conteúdo passa por baixo dele: sem essa
+   folga, a última fileira de opções ficava permanentemente meio escondida
+   atrás de "SALVAR & JOGAR" e não dava para clicar, por mais que se rolasse. */
+.tabPanel{display:none;flex-direction:column;gap:12px;padding-bottom:72px}
 .tabPanel.active{display:flex;animation:fadeInTab .18s ease-out}
 @keyframes fadeInTab{
   from{opacity:0;transform:translateY(6px)}
@@ -812,25 +970,33 @@ canvas{display:block;width:100%;height:100%}
 
 .swatchesRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .swatch{
-  width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,0.3);cursor:pointer;
-  transition:transform .15s,border-color .15s,box-shadow .15s;box-shadow:0 2px 8px rgba(0,0,0,0.5);
+  width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,0.22);cursor:pointer;
+  transition:transform .12s,border-color .12s,outline-color .12s;
+  outline:2px solid transparent;outline-offset:2px;
 }
-.swatch:hover{transform:scale(1.15);border-color:#ffd700}
-.swatch.selected{transform:scale(1.22);border-color:#ffd700;box-shadow:0 0 14px #ffd700}
+.swatch:hover{border-color:rgba(255,255,255,0.7)}
+/* O selecionado ganha um anel POR FORA, não um brilho. Com box-shadow colorido
+   as cores de pele vizinhas ficavam lavadas de amarelo e era difícil comparar
+   os tons — que é a única coisa que se faz nessa fileira. */
+.swatch.selected{
+  border-color:#fff;outline-color:var(--menu-sel);transform:none;
+}
 
 .choiceGrid{display:grid;grid-template-columns:repeat(2, 1fr);gap:6px}
 .choiceGrid.threeCol{grid-template-columns:repeat(3, 1fr)}
 .choiceBtn{
-  padding:8px 6px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);
-  border-radius:10px;color:#fff;font-family:'Outfit',sans-serif;font-weight:800;font-size:11.5px;
-  cursor:pointer;transition:all .15s ease;display:flex;align-items:center;justify-content:center;
-  text-align:center;gap:4px;min-height:36px;
+  padding:8px 10px;background:rgba(255,255,255,0.05);border:1px solid var(--menu-linha);
+  border-radius:10px;color:rgba(255,255,255,0.88);font-family:'Outfit',sans-serif;
+  font-weight:700;font-size:11.5px;
+  cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease;
+  display:flex;align-items:center;justify-content:center;
+  text-align:center;min-height:36px;line-height:1.2;
 }
 .choiceBtn:hover{
-  background:rgba(255,255,255,0.12);border-color:rgba(255,215,0,0.5);transform:translateY(-1px);
+  background:rgba(255,255,255,0.11);border-color:var(--menu-linha-f);color:#fff;
 }
 .choiceBtn.selected{
-  background:rgba(255,215,0,0.22);border-color:#ffd700;color:#ffd700;box-shadow:0 0 12px rgba(255,215,0,0.3);
+  background:rgba(255,215,0,0.14);border-color:var(--menu-sel);color:#ffe98a;font-weight:800;
 }
 
 .sliderRow{display:flex;align-items:center;gap:12px}
@@ -843,22 +1009,30 @@ canvas{display:block;width:100%;height:100%}
 .pixelColorBtn{width:24px;height:24px;border-radius:6px;border:1.5px solid rgba(255,255,255,0.4);cursor:pointer}
 .pixelColorBtn.selected{transform:scale(1.2);border-color:#fff;box-shadow:0 0 8px #fff}
 
+/* Rodapé OPACO. Ele era translúcido e grudado no fim da rolagem: a última
+   fileira de opções ficava meio aparecendo por trás, dando cara de lista
+   cortada, e no celular a linha de baixo mal dava para tocar. Agora ele tapa de
+   verdade e o painel reserva a folga dele. */
 .customFooter{
-  position:sticky;bottom:0;background:linear-gradient(180deg,rgba(18,12,26,0.85),rgba(10,6,15,0.98));
-  padding-top:12px;margin-top:auto;border-top:1px solid rgba(255,255,255,0.1);display:flex;gap:10px;
-  backdrop-filter:blur(10px);z-index:2;
+  position:sticky;bottom:0;background:#120c1a;
+  padding:12px 0 max(2px, env(safe-area-inset-bottom));
+  margin-top:auto;border-top:1px solid var(--menu-linha);display:flex;gap:10px;
+  z-index:2;
 }
 .saveBtn{
-  flex:1;padding:12px;background:linear-gradient(135deg,#00f0b8,#008f6b);border:0;border-radius:12px;
-  color:#041a14;font-family:'Outfit',sans-serif;font-weight:900;font-size:14px;cursor:pointer;
-  box-shadow:0 6px 20px rgba(0,240,180,0.4);transition:all .15s;
+  flex:1;padding:13px;background:var(--menu-acc);border:1px solid rgba(255,255,255,0.18);
+  border-radius:var(--menu-r);
+  color:#04231c;font-family:'Outfit',sans-serif;font-weight:900;font-size:14px;
+  letter-spacing:.5px;cursor:pointer;transition:background .15s,border-color .15s;
 }
-.saveBtn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,240,180,0.6)}
+.saveBtn:hover{background:#0ae6b8;border-color:rgba(255,255,255,0.32)}
 .randomBtn{
-  padding:12px 16px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.25);border-radius:12px;
-  color:#fff;font-family:'Outfit',sans-serif;font-weight:900;font-size:13px;cursor:pointer;transition:all .15s;
+  padding:13px 16px;background:rgba(255,255,255,0.07);border:1px solid var(--menu-linha);
+  border-radius:var(--menu-r);
+  color:var(--menu-txt);font-family:'Outfit',sans-serif;font-weight:800;font-size:13px;
+  cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap;
 }
-.randomBtn:hover{background:rgba(255,255,255,0.18);border-color:#ffd700}
+.randomBtn:hover{background:rgba(255,255,255,0.13);border-color:var(--menu-linha-f)}
 
 @media (max-width: 768px) {
   #customizerModal{
@@ -867,19 +1041,42 @@ canvas{display:block;width:100%;height:100%}
   }
   .customizerSidebar{
     width:100vw;
-    max-height:60vh;
+    /* A folha para em ~62vh de propósito: o atleta 3D tem que continuar
+       visível acima dela — é ele que se está vestindo. O aperto na lista não se
+       resolve tapando o boneco, e sim com o rodapé opaco e a folga que o painel
+       agora reserva (ver `.tabPanel`). */
+    height:62vh;max-height:62vh;
     border-left:0;
-    border-top:2px solid rgba(255,215,0,0.45);
-    border-radius:22px 22px 0 0;
-    padding:14px 12px;
+    border-top:1px solid rgba(255,215,0,0.35);
+    border-radius:18px 18px 0 0;
+    padding:14px 12px 0;
     box-shadow:0 -10px 40px rgba(0,0,0,0.85);
   }
   .customHeader h2{font-size:24px}
-  .customTabs{grid-template-columns:repeat(3, 1fr);gap:4px;margin-bottom:10px}
-  .customTabBtn{padding:7px 2px;font-size:10.5px}
+  .customTabs{grid-template-columns:repeat(3, 1fr);gap:5px;margin-bottom:10px}
+  .customTabBtn{padding:7px 4px;font-size:10.5px;min-height:32px}
   .choiceGrid{grid-template-columns:repeat(2, 1fr);gap:5px}
-  .choiceBtn{padding:6px 4px;font-size:10.5px;min-height:32px}
+  .choiceBtn{padding:7px 8px;font-size:10.5px;min-height:36px}
   .customSection{padding:10px 12px}
+  /* Alvo de toque: no celular a fileira de tons de pele tinha circulos de 32px
+     colados, e errar o tom vizinho era regra. */
+  .swatch{width:36px;height:36px}
+  .swatchesRow{gap:10px}
+}
+
+/* Telefone deitado: a folha de baixo nao cabe, entao ela volta a ser painel
+   lateral — que e a forma que sobra quando a altura e o recurso escasso. */
+@media (max-width: 900px) and (max-height: 480px){
+  #customizerModal{justify-content:flex-end;align-items:stretch}
+  .customizerSidebar{
+    width:min(58vw, 380px);height:100%;max-height:100%;
+    border-radius:0;border-top:0;border-left:1px solid rgba(255,215,0,0.35);
+    padding:10px 12px 0;
+  }
+  .customHeader{padding-bottom:8px;margin-bottom:8px}
+  .customHeader h2{font-size:20px}
+  .customTabs{gap:4px;margin-bottom:8px}
+  .customTabBtn{padding:6px 4px;font-size:10px;min-height:28px}
 }
 
 /* ═══════════ MODAL DE LOBBY MULTIPLAYER ONLINE (GLASSMORPHISM) ═══════════ */
@@ -887,18 +1084,22 @@ canvas{display:block;width:100%;height:100%}
   position:fixed;inset:0;z-index:30;
   background:linear-gradient(180deg,rgba(10,6,16,0.92),rgba(6,4,10,0.97));
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  display:none;align-items:center;justify-content:center;padding:20px;overflow:auto;
+  /* Mesmo motivo do painel de apoio: centralizar por flex corta o TOPO de um
+     cartão mais alto que a janela, e a rolagem não alcança ele. flex-start no
+     container + margin:auto no cartão centraliza quando cabe e rola quando
+     não cabe. */
+  display:none;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;
 }
 #multiplayerLobby.show{display:flex}
 .mpCard{
-  width:min(94vw,560px);
-  background:linear-gradient(180deg,rgba(28,16,40,0.82),rgba(12,8,20,0.92));
-  border:1.5px solid rgba(255,215,0,0.35);border-radius:30px;
-  box-shadow:0 30px 90px rgba(0,0,0,0.9),0 0 50px rgba(255,140,0,0.22);
-  padding:26px 24px;position:relative;overflow:hidden;color:#fff;
+  width:min(94vw,560px);margin:auto;
+  background:#171020;
+  border:1px solid var(--menu-linha);border-radius:20px;
+  box-shadow:0 24px 70px rgba(0,0,0,0.85);
+  padding:24px 22px;position:relative;overflow:hidden;color:#fff;
 }
-.mpCard::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;
-  background:linear-gradient(90deg,#00f0b8,#ffd700,#00d2ff)}
+.mpCard::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--menu-sel)}
 .mpHeader{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .mpHeader h2{margin:0;font-family:'Teko',sans-serif;font-size:34px;letter-spacing:1.5px;
   background:linear-gradient(135deg,#ffd700,#ff8800);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
@@ -970,8 +1171,9 @@ canvas{display:block;width:100%;height:100%}
   transition:border-color .15s,background .15s,color .15s;
 }
 .lobbyRoleBtn.selected{
-  background:linear-gradient(135deg,rgba(255,215,0,0.22),rgba(255,140,0,0.14));
-  border-color:rgba(255,215,0,0.85);color:#fff;
+  background:rgba(255,215,0,0.16);
+  border-color:var(--menu-sel);
+  color:#ffe98a;
 }
 
 .mpRoleRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -1664,19 +1866,23 @@ canvas{display:block;width:100%;height:100%}
   position:fixed;inset:0;z-index:61;
   background:linear-gradient(180deg,rgba(10,6,16,0.93),rgba(6,4,10,0.97));
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  display:none;align-items:center;justify-content:center;padding:20px;overflow:auto;
+  /* flex-start + `margin:auto` no cartao em vez de align-items:center: com
+     centralizacao por flex, um cartao mais alto que a janela tem o TOPO
+     cortado e a rolagem nao alcanca ele. Em paisagem de celular (414px de
+     altura) o cabecalho ficava 87px acima da tela. */
+  display:none;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;
 }
 #donateModal.show{display:flex}
 .donateCard{
-  width:min(94vw,560px);color:#fff;
-  background:linear-gradient(180deg,rgba(28,16,40,0.86),rgba(12,8,20,0.94));
-  border:1.5px solid rgba(0,240,184,0.35);border-radius:28px;
-  box-shadow:0 30px 90px rgba(0,0,0,0.9),0 0 50px rgba(0,240,184,0.18);
+  width:min(94vw,560px);color:#fff;margin:auto;
+  background:#171020;
+  border:1px solid var(--menu-linha);border-radius:20px;
+  box-shadow:0 24px 70px rgba(0,0,0,0.85);
   padding:24px;position:relative;overflow:hidden;
   animation:gatePop .35s cubic-bezier(0.16,1,0.3,1) both;
 }
-.donateCard::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;
-  background:linear-gradient(90deg,#00f0b8,#ffd700,#00d2ff)}
+.donateCard::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--menu-acc)}
 .donateHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
 .donateHeader h2{margin:0;font-family:'Teko',sans-serif;font-size:34px;letter-spacing:1.5px;line-height:1;
   background:linear-gradient(135deg,#00f0b8,#ffd700);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
@@ -1887,7 +2093,12 @@ canvas{display:block;width:100%;height:100%}
 .lobbyLeftCol{
   width:100%; max-width:none;
   display:grid;
-  grid-template-columns: 104px 1fr minmax(210px, 300px);
+  /* 122px e nao 104: "PERSONALIZACAO" e a palavra mais longa do rail e nao
+     quebra (nao ha onde). Em 104px o texto media 101,6px numa caixa de 96px,
+     entao o `overflow:hidden` cortava a palavra no meio dos dois lados — no
+     celular virava "RSONALIZAC". Medir a palavra e dimensionar o alvo por ela
+     e mais honesto do que encolher a fonte ate sumir. */
+  grid-template-columns: 122px 1fr minmax(210px, 300px);
   grid-template-rows: auto auto auto auto;
   align-content:center;
   gap:8px 16px;
@@ -1903,18 +2114,19 @@ canvas{display:block;width:100%;height:100%}
 
 #btnOpenCustomizer, #btnPlayTraining, #btnOpenControls, #btnOpenDonate{
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:2px; width:100%; padding:7px 4px;
-  border-radius:12px; text-align:center;
+  gap:5px; width:100%; padding:9px 6px;
+  border-radius:var(--menu-r); text-align:center;
   /* Altura fixa, e nao min-height: "PERSONALIZACAO" quebra em duas linhas e
      "TREINO" em uma, entao o conteudo deixava o rail com degraus de ate 19px.
      Um rail de icones so le bem se todos os alvos forem do mesmo tamanho. */
-  height:56px;
+  height:60px;
 }
 #btnOpenCustomizer .itemIcon, #btnPlayTraining .itemIcon,
-#btnOpenControls .itemIcon, #btnOpenDonate .itemIcon{ font-size:19px; margin:0; }
+#btnOpenControls .itemIcon, #btnOpenDonate .itemIcon{ width:20px; height:20px; margin:0; }
 #btnOpenCustomizer .itemText, #btnPlayTraining .itemText,
 #btnOpenControls .itemText, #btnOpenDonate .itemText{
-  font-size:9.5px; letter-spacing:.4px; line-height:1.05; font-weight:900;
+  flex:none; font-size:9.5px; letter-spacing:.2px; word-spacing:1px;
+  line-height:1.05; font-weight:800;
 }
 /* O selo ("VESTIARIO", "MODO TREINO") e informacao de lista, nao de icone. */
 #btnOpenCustomizer .itemBadge, #btnPlayTraining .itemBadge,
@@ -1928,25 +2140,44 @@ canvas{display:block;width:100%;height:100%}
 
 #btnPlayMatch, #btnPlayRanked{
   display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto;
-  align-items:center; gap:0 10px; width:100%; padding:10px 14px; border-radius:14px;
+  align-items:center; gap:1px 11px; width:100%; padding:11px 14px;
+  border-radius:var(--menu-r-lg);
 }
-#btnPlayMatch .itemIcon, #btnPlayRanked .itemIcon{ grid-row:1 / span 2; font-size:24px; }
-#btnPlayMatch .itemText, #btnPlayRanked .itemText{ font-size:15px; text-align:left; letter-spacing:.6px; }
+#btnPlayMatch .itemIcon, #btnPlayRanked .itemIcon{
+  grid-row:1 / span 2; width:26px; height:26px;
+}
+#btnPlayMatch .itemText, #btnPlayRanked .itemText{
+  font-size:15px; text-align:left; letter-spacing:.4px; line-height:1.15;
+}
+/* O selo vira legenda embaixo do titulo: e o subtitulo da acao, nao uma etiqueta
+   solta. Sem caixa nem borda, para nao competir com o proprio botao. */
 #btnPlayMatch .itemBadge, #btnPlayRanked .itemBadge{
-  grid-column:2; font-size:9.5px; text-align:left; opacity:.85; letter-spacing:.5px;
+  grid-column:2; justify-self:start;
+  background:none; border:0; padding:0;
+  font-size:9.5px; text-align:left; letter-spacing:.5px;
 }
-/* Acao principal: e a unica coisa da tela que precisa gritar. */
+/* Acao principal: a unica coisa da tela preenchida com a cor de destaque.
+   Solida, nao gradiente — e a diferenca entre "botao importante" e "adesivo". */
 #btnPlayMatch{
-  min-height:60px;
-  background:linear-gradient(135deg, rgba(0,214,168,0.96), rgba(0,120,95,0.98));
-  border:1.5px solid rgba(0,255,200,0.55);
-  box-shadow:0 8px 26px rgba(0,180,140,0.34);
+  min-height:62px;
+  background:var(--menu-acc);
+  border:1px solid rgba(255,255,255,0.20);
+  box-shadow:var(--menu-sombra);
+  color:#04231c;
 }
-#btnPlayMatch .itemText{ font-size:17px; }
+#btnPlayMatch:hover{ background:#0ae6b8; border-color:rgba(255,255,255,0.34); }
+#btnPlayMatch .itemIcon{ color:#04231c }
+#btnPlayMatch:hover .itemIcon{ color:#04231c }
+#btnPlayMatch .itemText{ font-size:17px; font-weight:900; }
+#btnPlayMatch .itemBadge{ color:rgba(4,35,28,0.72) }
+#btnPlayRanked .itemBadge{ color:var(--menu-txt-2) }
 
 .lobbyRolePick{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-.lobbyRolePick .lobbyRoleTitle{ font-size:9.5px; letter-spacing:.6px; opacity:.7; width:100%; }
-.lobbyRoleBtn{ flex:1; padding:6px 8px; font-size:10.5px; }
+.lobbyRolePick .lobbyRoleTitle{
+  font-size:9.5px; letter-spacing:1.2px; color:var(--menu-txt-2); width:100%;
+  text-transform:uppercase; font-weight:800;
+}
+.lobbyRoleBtn{ flex:1; padding:7px 8px; font-size:10.5px; }
 
 /* ── paisagem curta: mesma leitura, tudo mais justo ───────────────────────── */
 @media (max-height: 500px){
@@ -1967,8 +2198,13 @@ canvas{display:block;width:100%;height:100%}
 /* ── telas estreitas / retrato: o rail deita e vira faixa embaixo ─────────── */
 @media (max-width: 620px) and (min-height: 501px){
   .lobbyLeftCol{
-    grid-template-columns: repeat(4, 1fr);
+    /* DUAS colunas, nao quatro. Em quatro, cada alvo ficava com ~90px num
+       celular de 412px — menos do que "PERSONALIZACAO" ocupa, e a palavra
+       aparecia cortada como "RSONALIZAC". Em duas colunas sobram ~185px e o
+       rotulo cabe inteiro, com alvo de toque maior de quebra. */
+    grid-template-columns: repeat(2, 1fr);
     align-content:end; gap:8px;
+    padding-bottom:10px;
   }
   #matchResultBanner{ grid-column:1 / -1; grid-row:1; }
   .lobbyRolePick    { grid-column:1 / -1; grid-row:2; }
@@ -1976,8 +2212,23 @@ canvas{display:block;width:100%;height:100%}
   #btnPlayRanked    { grid-column:1 / -1; grid-row:4; }
   #btnOpenCustomizer{ grid-column:1; grid-row:5; }
   #btnPlayTraining  { grid-column:2; grid-row:5; }
-  #btnOpenControls  { grid-column:3; grid-row:5; }
-  #btnOpenDonate    { grid-column:4; grid-row:5; }
+  #btnOpenControls  { grid-column:1; grid-row:6; }
+  #btnOpenDonate    { grid-column:2; grid-row:6; }
+
+  /* Deitados, viram linha (icone + texto lado a lado): sobra largura e a
+     leitura fica igual a dos botoes grandes de cima. */
+  #btnOpenCustomizer, #btnPlayTraining, #btnOpenControls, #btnOpenDonate{
+    flex-direction:row; gap:9px; height:46px; padding:0 11px;
+    justify-content:flex-start; text-align:left;
+  }
+  #btnOpenCustomizer .itemText, #btnPlayTraining .itemText,
+  #btnOpenControls .itemText, #btnOpenDonate .itemText{
+    /* `flex:1 1 auto` + min-width:0 para o rótulo poder quebrar em duas linhas
+       em vez de escorrer para fora do botão: em 360px, "APOIAR O JOGO" tem 93px
+       e só sobram 59px depois do ícone e do padding. */
+    flex:1 1 auto; min-width:0;
+    font-size:10.5px; letter-spacing:.3px; word-spacing:1px; line-height:1.1;
+  }
 }
 /* ═══════════════════════════════════════════════════════════════════════════
    CONFRONTO DA PARTIDA — TELA BAIXA
@@ -2031,6 +2282,41 @@ canvas{display:block;width:100%;height:100%}
   .matchSetupActions{ flex:0 0 auto; margin-top:0; gap:8px; }
   .btnMatchSetupBack{ padding:8px 14px; font-size:11px; }
   .btnMatchSetupStart{ padding:9px 16px !important; font-size:13px !important; }
+}
+
+/* ── retrato estreito (celular em pé) ─────────────────────────────────────────
+   Só existia tratamento para paisagem baixa. Em retrato o cartão quebrava de
+   outro jeito: a vitrine é uma linha de três (casa · VS · visitante) que não
+   quebra, então o time visitante saía pela direita, e o "ENTRAR EM CAMPO" com
+   26px de Teko virava duas linhas e cobria a grade de escudos. */
+@media (max-width: 620px){
+  .matchSetupCard{ padding:16px 14px 14px; gap:10px; border-radius:16px; }
+  .matchSetupHeader h2{ font-size:24px !important; line-height:1 !important; }
+  .matchSetupHeader h2 + div{ font-size:11px !important; }
+
+  /* Vitrine em coluna: casa em cima, VS no meio, visitante embaixo. Cada um
+     ocupa a largura toda em vez de disputar 1/3 dela. */
+  .matchSetupShowcase{ flex-direction:column; gap:8px; padding:10px; border-radius:14px; }
+  .matchSetupTeamBox{ width:100%; flex:none; flex-direction:row; justify-content:flex-start;
+                      gap:10px; padding:8px 12px; text-align:left; }
+  .setupTeamBadgeWrap{ width:38px;height:38px;flex:none }
+  .setupTeamRole{ flex:none;white-space:nowrap;font-size:8.5px !important;opacity:.75 }
+  .setupTeamName{ font-size:20px !important; flex:1; min-width:0; }
+  /* "SELECIONADO (CASA)" repete o que o rótulo ao lado já diz, e deitado ele
+     não cabia: sobrava metade dele fora do cartão. É rótulo, não botão
+     (pointer-events:none), então some sem tirar função nenhuma. */
+  .setupChangeBtn{ display:none }
+  .setupTeamColors{ flex:none;margin:0 }
+  .matchSetupCenter{ flex-direction:row; width:100%; justify-content:center; gap:12px; }
+  .matchSetupVsBadge{ font-size:20px !important; }
+  .btnRandomDerbyBig{ flex:1; }
+
+  .matchSetupGrid{ grid-template-columns:repeat(3,1fr); max-height:none; flex:1 1 auto; min-height:80px; }
+
+  /* Rodapé não encolhe e não quebra em duas linhas. */
+  .matchSetupActions{ flex:0 0 auto; gap:8px; }
+  .btnMatchSetupBack{ padding:11px 14px; font-size:12px; }
+  .btnMatchSetupStart{ font-size:18px; padding:11px 14px; }
 }
 
 @media (max-height: 380px){
@@ -2115,6 +2401,15 @@ canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
+
+<!-- Primeira coisa do <body>: o navegador pinta isto antes de o jogo carregar. -->
+<div id="bootScreen">
+  <div class="bootMarca">CREATIVE FOOTBALL</div>
+  <div class="bootBola"></div>
+  <div class="bootBarraFora indeterminada"><div class="bootBarra" id="bootBarra"></div></div>
+  <div class="bootTexto" id="bootTexto">Montando a favela…</div>
+</div>
+
 <div id="game"></div>
 
 <!-- ═══════════ LOBBY PRINCIPAL ESTILO EA FC / UFL ═══════════ -->
@@ -2160,44 +2455,49 @@ canvas{display:block;width:100%;height:100%}
 
       <div class="lobbySectionTitle">MODOS DE JOGO</div>
       
+      <!-- Os ícones são SVG de traço herdando currentColor, não emoji.
+           Emoji num botão de menu vem com a cor, o peso e o estilo de desenho
+           de outra pessoa (e muda de cara em cada sistema operacional), o que
+           deixava o lobby parecendo uma colagem. Traço fino monocromático
+           acompanha o texto e o estado do botão. -->
       <div class="lobbyRolePick">
         <span class="lobbyRoleTitle">VOCÊ JOGA DE</span>
-        <button class="lobbyRoleBtn selected" data-mprole="field">⚽ LINHA</button>
-        <button class="lobbyRoleBtn" data-mprole="keeper">🧤 GOLEIRO</button>
+        <button class="lobbyRoleBtn selected" data-mprole="field">LINHA</button>
+        <button class="lobbyRoleBtn" data-mprole="keeper">GOLEIRO</button>
       </div>
 
       <button class="lobbyMenuItem primaryHighlight" id="btnPlayMatch">
-        <span class="itemIcon">⚽</span>
+        <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.4l3.9 2.8-1.5 4.6h-4.8L8.1 10.2z"/><path d="M12 3v4.4M20.6 10.2l-4.7-.1M18.1 19.4l-3.7-4.6M5.9 19.4l3.7-4.6M3.4 10.2l4.7-.1"/></svg></span>
         <span class="itemText">PARTIDA RÁPIDA</span>
         <span class="itemBadge">4 CONTRA 4</span>
       </button>
 
       <button class="lobbyMenuItem primaryHighlight" id="btnPlayRanked">
-        <span class="itemIcon">🌐</span>
+        <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.7 5.7 3.7 9S14.4 18.5 12 21c-2.4-2.5-3.7-5.7-3.7-9S9.6 5.5 12 3z"/></svg></span>
         <span class="itemText">MULTIPLAYER ONLINE</span>
         <span class="itemBadge" id="mpOnlineBadge">CRIAR / ENTRAR</span>
       </button>
 
       <button class="lobbyMenuItem" id="btnPlayTraining">
-        <span class="itemIcon">🎯</span>
+        <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg></span>
         <span class="itemText">PRATICAR</span>
         <span class="itemBadge">MODO TREINO</span>
       </button>
 
       <button class="lobbyMenuItem" id="btnOpenCustomizer">
-        <span class="itemIcon">🎨</span>
+        <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 3.5L4 5.8l1.6 4 2-.7V20h8.8V9.1l2 .7 1.6-4-4.6-2.3"/><path d="M8.6 3.5a3.4 3.4 0 006.8 0"/></svg></span>
         <span class="itemText">PERSONALIZAÇÃO</span>
         <span class="itemBadge">VESTIÁRIO</span>
       </button>
 
       <button class="lobbyMenuItem" id="btnOpenControls">
-        <span class="itemIcon">⚙️</span>
+        <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1" fill="var(--menu-sf-2,#1b1526)"/><circle cx="15.5" cy="12" r="2.1" fill="var(--menu-sf-2,#1b1526)"/><circle cx="8" cy="17" r="2.1" fill="var(--menu-sf-2,#1b1526)"/></svg></span>
         <span class="itemText">SISTEMA</span>
         <span class="itemBadge">CONTROLES</span>
       </button>
 
       <button class="lobbyMenuItem supportItem" id="btnOpenDonate">
-        <span class="itemIcon">💚</span>
+        <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.4-4.6-7.4-9.4A4.1 4.1 0 0112 8.4a4.1 4.1 0 017.4 2.2C19.4 15.4 12 20 12 20z"/></svg></span>
         <span class="itemText">APOIAR O JOGO</span>
         <span class="itemBadge">PIX • DOAÇÃO</span>
       </button>
@@ -2220,7 +2520,7 @@ canvas{display:block;width:100%;height:100%}
         <span>Selecionar</span>
       </div>
     </div>
-    <div>CREATIVE FOOTBALL • VOLTA EDITION</div>
+    <div class="lobbyFooterBrand">CREATIVE FOOTBALL • VOLTA EDITION</div>
   </div>
 </div>
 
@@ -2327,7 +2627,6 @@ canvas{display:block;width:100%;height:100%}
       <div class="matchSetupCenter">
         <div class="matchSetupVsBadge">VS</div>
         <button class="btnRandomDerbyBig" id="btnSetupRandomMatch" type="button">
-          <span>🎲</span>
           <span>SORTEAR CLÁSSICO</span>
         </button>
       </div>
@@ -2350,8 +2649,8 @@ canvas{display:block;width:100%;height:100%}
 
     <!-- Rodapé de Ação -->
     <div class="matchSetupActions">
-      <button class="btnMatchSetupBack" id="btnCancelMatchSetup">← VOLTAR</button>
-      <button class="btnMatchSetupStart" id="btnConfirmStartMatch">⚽ ENTRAR EM CAMPO</button>
+      <button class="btnMatchSetupBack" id="btnCancelMatchSetup">VOLTAR</button>
+      <button class="btnMatchSetupStart" id="btnConfirmStartMatch">ENTRAR EM CAMPO</button>
     </div>
   </div>
 </div>
@@ -2470,13 +2769,13 @@ canvas{display:block;width:100%;height:100%}
     </div>
 
     <div class="customTabs">
-      <button class="customTabBtn active" data-tab="tabFace">👤 Rosto</button>
-      <button class="customTabBtn" data-tab="tabJersey">👕 Camisa</button>
-      <button class="customTabBtn" data-tab="tabShorts">🩳 Shorts</button>
-      <button class="customTabBtn" data-tab="tabCleats">👟 Chuteiras</button>
-      <button class="customTabBtn" data-tab="tabBody">🏃 Físico</button>
-      <button class="customTabBtn" data-tab="tabPixel">🎨 Tatuagem</button>
-      <button class="customTabBtn" data-tab="tabCelebrations">🎉 Comemoração</button>
+      <button class="customTabBtn active" data-tab="tabFace">Rosto</button>
+      <button class="customTabBtn" data-tab="tabJersey">Camisa</button>
+      <button class="customTabBtn" data-tab="tabShorts">Shorts</button>
+      <button class="customTabBtn" data-tab="tabCleats">Chuteiras</button>
+      <button class="customTabBtn" data-tab="tabBody">Físico</button>
+      <button class="customTabBtn" data-tab="tabPixel">Tatuagem</button>
+      <button class="customTabBtn" data-tab="tabCelebrations">Comemoração</button>
     </div>
 
     <!-- Aba 1: Rosto & Cabelo -->
@@ -2489,17 +2788,17 @@ canvas{display:block;width:100%;height:100%}
         <label>Acessórios, Cabeças & Máscaras</label>
         <div class="choiceGrid" id="accessoryChoices">
           <button class="choiceBtn selected" data-acc="0">Nenhum</button>
-          <button class="choiceBtn" data-acc="4">💀 Máscara Caveira</button>
-          <button class="choiceBtn" data-acc="5">🥷 Balaclava Ghost</button>
+          <button class="choiceBtn" data-acc="4">Máscara Caveira</button>
+          <button class="choiceBtn" data-acc="5">Balaclava Ghost</button>
           <button class="choiceBtn" data-acc="1">Máscara Ninja</button>
           <button class="choiceBtn" data-acc="2">Máscara Zorro</button>
-          <button class="choiceBtn" data-acc="3">🕶️ Óculos Juliet</button>
-          <button class="choiceBtn" data-acc="6">👑 Coroa da Várzea</button>
-          <button class="choiceBtn" data-acc="7">🧢 Boné Aba Reta</button>
-          <button class="choiceBtn" data-acc="8">🎧 Fone / Headset</button>
-          <button class="choiceBtn" data-acc="9">🥋 Faixa de Cria</button>
-          <button class="choiceBtn" data-acc="10">🥽 Visor Cyberpunk</button>
-          <button class="choiceBtn" data-acc="11">🥸 Bigode Clássico</button>
+          <button class="choiceBtn" data-acc="3">Óculos Juliet</button>
+          <button class="choiceBtn" data-acc="6">Coroa da Várzea</button>
+          <button class="choiceBtn" data-acc="7">Boné Aba Reta</button>
+          <button class="choiceBtn" data-acc="8">Fone / Headset</button>
+          <button class="choiceBtn" data-acc="9">Faixa de Cria</button>
+          <button class="choiceBtn" data-acc="10">Visor Cyberpunk</button>
+          <button class="choiceBtn" data-acc="11">Bigode Clássico</button>
         </div>
       </div>
       <div class="customSection">
@@ -2537,24 +2836,24 @@ canvas{display:block;width:100%;height:100%}
       <div class="customSection">
         <label>Tipo de Peça / Manga</label>
         <div class="choiceGrid" id="sleeveTypeChoices">
-          <button class="choiceBtn selected" data-sleeve="short">👕 Manga Curta</button>
-          <button class="choiceBtn" data-sleeve="long">🧥 Manga Longa</button>
-          <button class="choiceBtn" data-sleeve="sleeveless">🎽 Regata de Cria</button>
-          <button class="choiceBtn" data-sleeve="shirtless">🏖️ Sem Camisa</button>
-          <button class="choiceBtn" data-sleeve="thermal" style="grid-column: span 2">🥋 Térmica Manga Longa</button>
+          <button class="choiceBtn selected" data-sleeve="short">Manga Curta</button>
+          <button class="choiceBtn" data-sleeve="long">Manga Longa</button>
+          <button class="choiceBtn" data-sleeve="sleeveless">Regata de Cria</button>
+          <button class="choiceBtn" data-sleeve="shirtless">Sem Camisa</button>
+          <button class="choiceBtn" data-sleeve="thermal" style="grid-column: span 2">Térmica Manga Longa</button>
         </div>
       </div>
 
       <div class="customSection">
         <label>Tatuagens de Cria no Corpo</label>
         <div class="choiceGrid" id="tattooStyleChoices">
-          <button class="choiceBtn selected" data-tattoo="none">🚫 Nenhuma</button>
-          <button class="choiceBtn" data-tattoo="sleeve_left">🦾 Fechamento Esq.</button>
-          <button class="choiceBtn" data-tattoo="sleeve_right">💪 Fechamento Dir.</button>
-          <button class="choiceBtn" data-tattoo="sleeves_both">🦾 2 Braços Fechados</button>
-          <button class="choiceBtn" data-tattoo="chest_wings">🦅 Asas no Peito</button>
-          <button class="choiceBtn" data-tattoo="chest_cross">✝️ Cruz & Fé Peito</button>
-          <button class="choiceBtn" data-tattoo="full_cria" style="grid-column: span 2">🐉 Tatuagem Completa de Cria</button>
+          <button class="choiceBtn selected" data-tattoo="none">Nenhuma</button>
+          <button class="choiceBtn" data-tattoo="sleeve_left">Fechamento Esq.</button>
+          <button class="choiceBtn" data-tattoo="sleeve_right">Fechamento Dir.</button>
+          <button class="choiceBtn" data-tattoo="sleeves_both">2 Braços Fechados</button>
+          <button class="choiceBtn" data-tattoo="chest_wings">Asas no Peito</button>
+          <button class="choiceBtn" data-tattoo="chest_cross">Cruz & Fé Peito</button>
+          <button class="choiceBtn" data-tattoo="full_cria" style="grid-column: span 2">Tatuagem Completa de Cria</button>
         </div>
       </div>
 
@@ -2569,9 +2868,9 @@ canvas{display:block;width:100%;height:100%}
           <button class="choiceBtn" data-style="halves">Meio a Meio</button>
           <button class="choiceBtn" data-style="hoops">Listras Horiz.</button>
           <button class="choiceBtn" data-style="camo">Camuflado Urb.</button>
-          <button class="choiceBtn" data-style="flames">🔥 Chamas Cria</button>
-          <button class="choiceBtn" data-style="lightning">⚡ Raios Neon</button>
-          <button class="choiceBtn" data-style="pinstripes" style="grid-column: span 2">👔 Retrô Gola V</button>
+          <button class="choiceBtn" data-style="flames">Chamas Cria</button>
+          <button class="choiceBtn" data-style="lightning">Raios Neon</button>
+          <button class="choiceBtn" data-style="pinstripes" style="grid-column: span 2">Retrô Gola V</button>
         </div>
       </div>
 
@@ -2603,14 +2902,14 @@ canvas{display:block;width:100%;height:100%}
       <div class="customSection">
         <label>Modelo & Estilo da Chuteira</label>
         <div class="choiceGrid" id="cleatStyleChoices">
-          <button class="choiceBtn selected" data-cleat="mercurial">⚡ Mercurial Speed</button>
-          <button class="choiceBtn" data-cleat="predator">🦖 Predator Control</button>
-          <button class="choiceBtn" data-cleat="copa">👑 Copa Couro Clássica</button>
-          <button class="choiceBtn" data-cleat="gold_r10">🏆 Chuteira de Ouro R10</button>
-          <button class="choiceBtn" data-cleat="future">🤖 Future Cyberpunk</button>
-          <button class="choiceBtn" data-cleat="futsal_gum">⚽ Futsal / Calçadão</button>
-          <button class="choiceBtn" data-cleat="phantom">🥷 Phantom Blackout</button>
-          <button class="choiceBtn" data-cleat="hypervenom">🔥 Hypervenom Chamas</button>
+          <button class="choiceBtn selected" data-cleat="mercurial">Mercurial Speed</button>
+          <button class="choiceBtn" data-cleat="predator">Predator Control</button>
+          <button class="choiceBtn" data-cleat="copa">Copa Couro Clássica</button>
+          <button class="choiceBtn" data-cleat="gold_r10">Chuteira de Ouro R10</button>
+          <button class="choiceBtn" data-cleat="future">Future Cyberpunk</button>
+          <button class="choiceBtn" data-cleat="futsal_gum">Futsal / Calçadão</button>
+          <button class="choiceBtn" data-cleat="phantom">Phantom Blackout</button>
+          <button class="choiceBtn" data-cleat="hypervenom">Hypervenom Chamas</button>
         </div>
       </div>
 
@@ -2668,11 +2967,11 @@ canvas{display:block;width:100%;height:100%}
       <div class="customSection">
         <label>Comemoração Padrão ao Fazer Gol</label>
         <div class="choiceGrid" id="customCelebrationChoices" style="grid-template-columns:1fr;gap:9px">
-          <button class="choiceBtn selected" data-celebration="0">🦅 1. Braços Abertos (Estátua / Bellingham)</button>
-          <button class="choiceBtn" data-celebration="1">🕺 2. Passinho do Cria (Funk / Samba)</button>
-          <button class="choiceBtn" data-celebration="2">💥 3. SIUUU! (Pulo, Giro 180° & Land)</button>
-          <button class="choiceBtn" data-celebration="3">❤️ 4. Coração na Torcida & Fé no Céu</button>
-          <button class="choiceBtn" data-celebration="4">🏄‍♂️ 5. Deslize de Joelhos (Knee Slide)</button>
+          <button class="choiceBtn selected" data-celebration="0">1. Braços Abertos (Estátua / Bellingham)</button>
+          <button class="choiceBtn" data-celebration="1">2. Passinho do Cria (Funk / Samba)</button>
+          <button class="choiceBtn" data-celebration="2">3. SIUUU! (Pulo, Giro 180° & Land)</button>
+          <button class="choiceBtn" data-celebration="3">4. Coração na Torcida & Fé no Céu</button>
+          <button class="choiceBtn" data-celebration="4">5. Deslize de Joelhos (Knee Slide)</button>
         </div>
       </div>
       <div class="customSection">
@@ -2684,8 +2983,8 @@ canvas{display:block;width:100%;height:100%}
     </div>
 
     <div class="customFooter">
-      <button class="randomBtn" id="btnRandomCustom">🎲 Aleatório</button>
-      <button class="saveBtn" id="btnSaveCustom">💾 SALVAR & JOGAR</button>
+      <button class="randomBtn" id="btnRandomCustom">Aleatório</button>
+      <button class="saveBtn" id="btnSaveCustom">SALVAR & JOGAR</button>
     </div>
   </div>
 </div>
@@ -2795,11 +3094,7 @@ canvas{display:block;width:100%;height:100%}
 
 <!-- ═══════════ OVERLAY DE CÂMERA LENTA / BULLET TIME ═══════════ -->
 <div id="bulletTimeOverlay">
-  <div class="bulletTimeBanner">
-    <div class="bulletTimeTitle">⚡ CÂMERA LENTA ATIVADA! 🔥</div>
-    <div class="bulletTimeSub">🎯 ESCOLHA O CANTO E SOLTE A BOMBA FLAMEJANTE!</div>
-    <div class="bulletTimeTimer" id="bulletTimeClock">2.2s</div>
-  </div>
+  <div class="bulletTimeBar" id="bulletTimeBar"></div>
 </div>
 
 <!-- ═══════════ MODAL DE PERFIL DO ATLETA & CARTAS ═══════════ -->
@@ -3897,10 +4192,10 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
    `aa` e o tamanho do mapa de sombra só valem na criação do renderer — trocar
    de preset em jogo aplica o que dá na hora e o resto no próximo carregamento. */
 const GFX_PRESETS = {
-  ultra: { aa:true,  maxPR:2.00, shadow:2048, soft:true,  aniso:16, floods:4, cristo:true,  vfx:1.00, minScale:0.85 },
-  alto:  { aa:true,  maxPR:1.50, shadow:1536, soft:false, aniso:8,  floods:4, cristo:false, vfx:0.80, minScale:0.68 },
-  medio: { aa:false, maxPR:1.25, shadow:1024, soft:false, aniso:4,  floods:2, cristo:false, vfx:0.50, minScale:0.58 },
-  baixo: { aa:false, maxPR:1.00, shadow:0,    soft:false, aniso:2,  floods:0, cristo:false, vfx:0.25, minScale:0.50 }
+  ultra: { aa:true,  maxPR:2.00, shadow:2048, soft:true,  aniso:16,  vfx:1.00, minScale:0.85 },
+  alto:  { aa:true,  maxPR:1.50, shadow:1536, soft:false, aniso:8, vfx:0.80, minScale:0.68 },
+  medio: { aa:false, maxPR:1.25, shadow:1024, soft:false, aniso:4, vfx:0.50, minScale:0.58 },
+  baixo: { aa:false, maxPR:1.00, shadow:0,    soft:false, aniso:2, vfx:0.25, minScale:0.50 }
 };
 let GFX_NOME = "alto";
 try {
@@ -4101,6 +4396,10 @@ const lobbyKeyLight = new THREE.DirectionalLight(0xffeedd, 1.4);
 lobbyKeyLight.position.set(1.5, 3.5, 4.0);
 scene.add(lobbyKeyLight);
 
+// SEM USO hoje: os holofotes da quadra foram removidos (custavam 69% da taxa
+// de quadros no celular). A funcao fica como receita, caso um dia se queira
+// uma luz dinamica de volta — mas cada chamada aqui cobra de TODO pixel da
+// cena, entao meca antes.
 function addFloodlight(x, y, z, tx, tz, color=0xffeedd){
   const light = new THREE.SpotLight(color, 280, 75, Math.PI/3.0, 0.45, 1.8);
   light.position.set(x, y, z);
@@ -4872,32 +5171,40 @@ function buildTropicalSun(){
   sunGroup.position.set(-125, 92, -175);
 
   // Núcleo solar incandescente
+  // Disco menor: o halo agora faz o volume, então o núcleo não precisa ser uma
+  // bola de 15m de raio disputando espaço com ele.
   const sunCore = new THREE.Mesh(
-    new THREE.SphereGeometry(15, 24, 24),
+    new THREE.SphereGeometry(11, 20, 16),
     new THREE.MeshBasicMaterial({ color: 0xfff6dd })
   );
   sunGroup.add(sunCore);
 
-  // Coroa de labaredas e brilho solar dourado / alaranjado
-  const coronaMat1 = new THREE.MeshBasicMaterial({
-    color: 0xffa020,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.75
-  });
-  const corona1 = new THREE.Mesh(new THREE.RingGeometry(14, 52, 32), coronaMat1);
-  corona1.lookAt(new THREE.Vector3(0, 0, 0));
-  sunGroup.add(corona1);
-
-  const coronaMat2 = new THREE.MeshBasicMaterial({
-    color: 0xff4500,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.40
-  });
-  const corona2 = new THREE.Mesh(new THREE.RingGeometry(24, 75, 32), coronaMat2);
-  corona2.lookAt(new THREE.Vector3(0, 0, 0));
-  sunGroup.add(corona2);
+  // Halo com queda suave, no lugar dos dois anéis.
+  //
+  // A coroa antiga eram dois RingGeometry opacos (0,75 e 0,40) com borda dura:
+  // na tela viravam duas argolas concêntricas em volta do sol — lia como um
+  // alvo desenhado no céu, não como brilho atmosférico. Um sprite com gradiente
+  // radial cai a zero na borda, que é o que o olho espera de luz.
+  const haloCanvas = document.createElement("canvas");
+  haloCanvas.width = haloCanvas.height = 256;
+  {
+    const g = haloCanvas.getContext("2d");
+    const grad = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+    grad.addColorStop(0.00, "rgba(255,246,221,0.95)");
+    grad.addColorStop(0.16, "rgba(255,205,120,0.55)");
+    grad.addColorStop(0.42, "rgba(255,140,50,0.22)");
+    grad.addColorStop(0.72, "rgba(255,90,25,0.07)");
+    grad.addColorStop(1.00, "rgba(255,70,20,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+  }
+  const haloTex = new THREE.CanvasTexture(haloCanvas);
+  haloTex.colorSpace = THREE.SRGBColorSpace;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9
+  }));
+  halo.scale.set(190, 190, 1);
+  sunGroup.add(halo);
 
   scene.add(sunGroup);
   if(typeof sun !== "undefined" && sun){
@@ -4908,80 +5215,6 @@ function buildTropicalSun(){
 }
 buildTropicalSun();
 
-/* ═══════════════ MONUMENTO CRISTO REDENTOR (CORCOVADO) ═══════════════ */
-function buildCristoRedentor(x, y, z, scale = 1.35){
-  const cristo = new THREE.Group();
-  cristo.position.set(x, y, z);
-  cristo.scale.set(scale, scale, scale);
-
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xd6dbe2, roughness: 0.82, metalness: 0.04 });
-  const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x6e7279, roughness: 0.90 });
-
-  // 1. Pedestal octogonal de concreto e granito
-  const base1 = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.8, 4.2, 8), darkStoneMat);
-  base1.position.y = 2.1; base1.castShadow = true; cristo.add(base1);
-
-  const base2 = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.4, 5.0, 8), stoneMat);
-  base2.position.y = 6.7; base2.castShadow = true; cristo.add(base2);
-
-  // 2. Túnica / Corpo de Pedra-Sabão
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 3.6, 21.0, 10), stoneMat);
-  body.position.y = 19.7; body.castShadow = true; cristo.add(body);
-
-  // 3. Manto drapeado nas costas
-  const mantle = new THREE.Mesh(new THREE.BoxGeometry(4.4, 17.0, 1.2), stoneMat);
-  mantle.position.set(0, 18.5, -1.1); mantle.castShadow = true; cristo.add(mantle);
-
-  // 4. Braços Abertos Monumentais (28 metros de envergadura abençoando o campo e a cidade)
-  const arms = new THREE.Mesh(new THREE.BoxGeometry(26.0, 1.9, 1.8), stoneMat);
-  arms.position.set(0, 27.5, 0); arms.castShadow = true; cristo.add(arms);
-
-  // Ombros reforçados
-  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.6, 3.2), stoneMat);
-  shoulders.position.set(0, 27.5, 0); cristo.add(shoulders);
-
-  // Mãos esculpidas abertas
-  [-13.2, 13.2].forEach(hx => {
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 1.8), stoneMat);
-    hand.position.set(hx, 27.3, 0.2); cristo.add(hand);
-  });
-
-  // 5. Pescoço e Cabeça serena
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 1.8, 8), stoneMat);
-  neck.position.y = 29.4; cristo.add(neck);
-
-  const head = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3.2, 2.6), stoneMat);
-  head.position.set(0, 31.5, 0.3); head.rotation.x = 0.08; cristo.add(head);
-
-  const hair = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3.4, 2.8), stoneMat);
-  hair.position.set(0, 31.6, 0); cristo.add(hair);
-
-  // 6. Auréola / Coroa sutil dourada
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.12, 8, 20), new THREE.MeshBasicMaterial({ color: 0xffe899 }));
-  halo.position.set(0, 33.6, 0.2); halo.rotation.x = Math.PI / 2; cristo.add(halo);
-
-  // 7. Holofotes de iluminação monumental apontando para o Cristo
-  //
-  // O Cristo fica a ~180m da quadra e ocupa poucos pixels em jogo, mas as duas
-  // spotlights dele encareciam CADA pixel da cena inteira — o shader de todo
-  // material padrão passa a iterar por mais duas luzes. Só o preset "ultra"
-  // paga essa conta; nos outros a estátua vive da luz do sol e da hemisférica,
-  // e a diferença na tela é imperceptível.
-  if(GFX.cristo){
-    const cristoLight1 = new THREE.SpotLight(0xfffae6, 350, 45, Math.PI/4, 0.4);
-    cristoLight1.position.set(x - 6, y + 8, z + 6);
-    cristoLight1.target.position.set(x, y + 25, z);
-    scene.add(cristoLight1, cristoLight1.target);
-
-    const cristoLight2 = new THREE.SpotLight(0xffeedd, 350, 45, Math.PI/4, 0.4);
-    cristoLight2.position.set(x + 6, y + 8, z + 6);
-    cristoLight2.target.position.set(x, y + 25, z);
-    scene.add(cristoLight2, cristoLight2.target);
-  }
-
-  staticBatch.add(cristo);
-  return cristo;
-}
 
 // Morros Esculpidos no Horizonte da Favela (Corcovado com Cristo, Dois Irmãos, Pão de Açúcar)
 function buildDistantMorros(){
@@ -5019,8 +5252,9 @@ function buildDistantMorros(){
     scene.add(morro);
   });
 
-  // Constrói o Cristo Redentor no topo do Morro do Corcovado
-  buildCristoRedentor(-70, 172, -205, 1.35);
+  // O Cristo saiu do cenário: a 205m de distância ele era uma silhueta
+  // difícil de ler, e as duas spotlights que o iluminavam custavam 16% da taxa
+  // de quadros no celular — pagando por um detalhe que quase não aparecia.
 }
 buildDistantMorros();
 
@@ -5116,6 +5350,11 @@ const metalMat = new THREE.MeshStandardMaterial({color:0x44444d, roughness:0.5, 
 const goldMat = new THREE.MeshStandardMaterial({color:0xffd700, roughness:0.25, metalness:0.95});
 const windowMat = new THREE.MeshStandardMaterial({color:0x14121a, roughness:0.3, emissive:0xffaa33, emissiveIntensity:0.5});
 const doorMat = new THREE.MeshStandardMaterial({color:0x3a2418, roughness:0.8});
+// Barro da encosta onde as casas se apoiam. Reaproveita a textura de vegetacao
+// dos morros para o morro de perto e o do fundo lerem como a mesma paisagem.
+const encostaMat = new THREE.MeshStandardMaterial({
+  map: morroTexture, roughness: 0.95, metalness: 0.03
+});
 // Roupa no varal: duas cores fixas em vez de um material novo por casa.
 const varalVermelhoMat = new THREE.MeshBasicMaterial({color:0xff4444});
 const varalAmareloMat  = new THREE.MeshBasicMaterial({color:0xffee33});
@@ -5175,9 +5414,10 @@ function buildCoqueiro(x, y, z, scale = 1.0, rot = 0){
   return tree;
 }
 
-function createFavelaHouse(x, y, z, w, h, d, colorMat){
+function createFavelaHouse(x, y, z, w, h, d, colorMat, giro = 0){
   const group = new THREE.Group();
   group.position.set(x, y, z);
+  group.rotation.y = giro;
 
   // 1. Corpo Principal da Casa
   const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), colorMat);
@@ -5263,35 +5503,186 @@ function createFavelaHouse(x, y, z, w, h, d, colorMat){
 }
 
 function buildFavelaNeighborhood(){
-  // 1. Casas ao redor da quadra e subindo os morros em múltiplos patamares (até 52m de altitude!)
+  // 1. Casas subindo a encosta ao redor da quadra.
+  //
+  // O arranjo antigo era uma GRADE: toda coluna punha 7 casas exatamente em
+  // `tier*6.8` de altura e `tier*9.5` de recuo, com a mesma coordenada lateral.
+  // O resultado eram sete fileiras perfeitamente alinhadas subindo uma rampa de
+  // 35 graus — lia como prateleira, não como morro, e as casas apareciam
+  // literalmente empilhadas uma em cima da outra.
+  //
+  // Agora cada coluna tem a SUA inclinação e o SEU ponto de partida, a linha do
+  // morro ondula (duas senoides de períodos diferentes, que dão uma crista e um
+  // vale em vez de um plano), cada casa gira um pouco (favela não é alinhada ao
+  // eixo) e nem todo lugar é preenchido. As fileiras de cima também rareiam, que
+  // é como uma encosta real se comporta: densa embaixo, esparsa no alto.
   const sides = [
-    {axis:'x', sign: 1, pos: TW/2 + 8, count: 22},
-    {axis:'x', sign:-1, pos:-(TW/2 + 8), count: 22},
-    {axis:'z', sign: 1, pos: TH/2 + 9, count: 18},
-    {axis:'z', sign:-1, pos:-(TH/2 + 9), count: 18}
+    {axis:'x', sign: 1, pos: TW/2 + 8, count: 22, fase: 0.0},
+    {axis:'x', sign:-1, pos:-(TW/2 + 8), count: 22, fase: 2.1},
+    {axis:'z', sign: 1, pos: TH/2 + 9, count: 18, fase: 4.3},
+    {axis:'z', sign:-1, pos:-(TH/2 + 9), count: 18, fase: 5.8}
   ];
 
+  const PATAMARES = 6;
+
+  // A encosta e' construida ANTES das casas, e as duas leem a MESMA tabela de
+  // colunas. Sem isso as casas ficavam no ar: elas subiam ate ~40m e embaixo
+  // nao havia nada. No arranjo antigo (grade densa) o vazio ficava escondido
+  // atras da propria fileira; com os vaos irregulares ele aparece.
+  //
+  // `colunas` guarda, por coluna, a inclinacao e o recuo proprios daquela faixa
+  // do morro. A malha do terreno interpola entre colunas vizinhas, e a casa e'
+  // assentada 0,6m ABAIXO da altura do terreno naquele ponto: casa encravada na
+  // encosta e' o que se ve num morro de verdade; casa flutuando, nunca.
+  function alturaEncosta(c, t){
+    return c.y0 + t * c.subida + c.relevo * 0.35;
+  }
+
+  // Altura E recuo do morro no ponto (spanAlvo, t), interpolando entre as duas
+  // colunas vizinhas — que e' exatamente a superficie que a malha desenha ali.
+  //
+  // E' isto que faltava: a casa tem deriva lateral de ate ~4m e as colunas estao
+  // a 6,2m uma da outra, entao ela quase sempre pousa ENTRE duas. Antes eu
+  // calculava a altura dela pela coluna de origem; se a vizinha estivesse mais
+  // baixa, a casa ficava pairando sobre o vao. Agora ela le a mesma superficie
+  // que o terreno, no ponto onde de fato esta.
+  function encostaEm(cols, spanAlvo, t){
+    const n = cols.length;
+    if(n === 1) return { alt: alturaEncosta(cols[0], t), recuo: cols[0].recuo };
+    let i = 0;
+    while(i < n - 2 && cols[i + 1].span < spanAlvo) i++;
+    const a = cols[i], b = cols[i + 1];
+    const d = b.span - a.span;
+    const u = d > 1e-4 ? clamp((spanAlvo - a.span) / d, 0, 1) : 0;
+    return {
+      alt:   alturaEncosta(a, t) * (1 - u) + alturaEncosta(b, t) * u,
+      recuo: a.recuo * (1 - u) + b.recuo * u
+    };
+  }
+
+  function construirEncosta(s, colsBase){
+    // Colunas-fantasma nas duas pontas: sem elas o morro acabava exatamente na
+    // ultima coluna, e a casa da ponta (que ainda tem deriva) ficava com meio
+    // corpo para fora do barro.
+    const borda = (c, lado) => ({ ...c, span: c.span + lado * 7.0 });
+    const cols = [borda(colsBase[0], -1), ...colsBase, borda(colsBase[colsBase.length-1], 1)];
+    const nC = cols.length;
+    // Saia para baixo (t = -0,7) para o morro encostar no chao junto a quadra,
+    // e um patamar extra em cima para nao terminar num corte reto.
+    const tIni = -0.7, tFim = PATAMARES + 0.6, passos = PATAMARES + 3;
+    const pos = [], uv = [], idx = [];
+
+    for(let li = 0; li < nC; li++){
+      const c = cols[li];
+      for(let k = 0; k <= passos; k++){
+        const t = tIni + (tFim - tIni) * (k / passos);
+        // Na saia a altura cai a zero: o morro nasce do gramado, nao de um degrau.
+        const alt = t < 0 ? alturaEncosta(c, 0) * Math.max(0, 1 + t / 0.7) : alturaEncosta(c, t);
+        const dist = t * c.recuo;
+        if(s.axis === 'x') pos.push(s.pos + s.sign * dist, alt, c.span);
+        else               pos.push(c.span, alt, s.pos + s.sign * dist);
+        uv.push(c.span * 0.06, dist * 0.06);
+      }
+    }
+    const fila = passos + 1;
+    for(let li = 0; li < nC - 1; li++){
+      for(let k = 0; k < passos; k++){
+        const a = li*fila + k, b = a + 1, cc = (li+1)*fila + k, dd = cc + 1;
+        // Winding conforme o lado, para a normal apontar para cima nos quatro.
+        if(s.sign > 0) idx.push(a, b, cc, b, dd, cc);
+        else           idx.push(a, cc, b, b, cc, dd);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+
+    // O winding certo depende do lado do campo, e eu tinha ADIVINHADO. Errado,
+    // a normal aponta para baixo: a face some por back-face culling e o morro
+    // deixa de existir para a luz e para qualquer raio vindo de cima. Medido,
+    // 154 das 330 casas ficavam sem chao por causa disso.
+    //
+    // Em vez de deduzir o sinal, olha o resultado: se a normal media aponta
+    // para baixo, inverte a ordem dos indices. Funciona para os quatro lados
+    // sem eu ter que acertar o palpite.
+    {
+      const n = geo.attributes.normal;
+      let somaY = 0;
+      for(let i = 0; i < n.count; i++) somaY += n.getY(i);
+      if(somaY < 0){
+        const id = geo.index.array;
+        for(let i = 0; i < id.length; i += 3){ const tmp = id[i+1]; id[i+1] = id[i+2]; id[i+2] = tmp; }
+        geo.index.needsUpdate = true;
+        geo.computeVertexNormals();
+      }
+    }
+    const m = new THREE.Mesh(geo, encostaMat);
+    m.receiveShadow = true;
+    scene.add(m);
+  }
+
   sides.forEach(s => {
-    for(let i=0; i<s.count; i++){
-      const span = (i - s.count/2) * 6.2 + (Math.random()-0.5)*2;
-      const mat = houseWallMats[Math.floor(Math.random()*houseWallMats.length)];
-      
-      // 7 patamares de altitude escalando os morros
-      for(let tier=0; tier<7; tier++){
-        const w = 4.8 + Math.random()*2.8;
-        const h = 3.6 + Math.random()*2.4;
-        const d = 4.8 + Math.random()*2.8;
-        const yOffset = tier * 6.8;
-        const distOffset = tier * 9.5;
+    // 1) tabela de colunas desta encosta
+    const cols = [];
+    for(let i = 0; i < s.count; i++){
+      const t = (i - s.count/2) / s.count;              // -0,5 .. 0,5
+      cols.push({
+        span:   (i - s.count/2) * 6.2 + (Math.random()-0.5)*2.2,
+        // Relevo: duas senoides de periodos diferentes fazem a crista ondular.
+        relevo: Math.sin(t*7.0 + s.fase)*3.4 + Math.sin(t*17.0 + s.fase*1.7)*1.5,
+        // A inclinacao varia por SENOIDE, nao por sorteio independente.
+        //
+        // Com `5.4 + random*2.6` duas colunas vizinhas podiam diferir 2,6 de
+        // subida por patamar: no sexto, 13m de desnivel entre pontos a 6,2m um
+        // do outro — uma parede, nao um morro. Sorteio independente nao faz
+        // relevo, faz serra. A senoide mantem vizinhas parecidas e ainda desce
+        // e sobe ao longo da encosta; o sorteio fica so como tempero.
+        subida: 5.7 + Math.sin(t*5.0 + s.fase*2.3)*1.0 + (Math.random()-0.5)*0.5,
+        recuo:  8.8 + Math.sin(t*3.0 + s.fase*1.1)*1.2 + (Math.random()-0.5)*0.6,
+        y0: 0
+      });
+      cols[i].y0 = Math.max(0, cols[i].relevo * 0.55);
+    }
+
+    // 2) o morro
+    construirEncosta(s, cols);
+
+    // 3) as casas, assentadas nele
+    for(let i = 0; i < s.count; i++){
+      const c = cols[i];
+      for(let tier = 0; tier < PATAMARES; tier++){
+        // A encosta rareia conforme sobe: no topo, ~45% dos lugares ficam vazios.
+        if(tier > 1 && Math.random() < tier * 0.13) continue;
+
+        const w = 4.6 + Math.random()*3.0;
+        const h = 3.4 + Math.random()*2.8;
+        const d = 4.6 + Math.random()*3.0;
+
+        // Deriva lateral por patamar: as casas de cima nao ficam sobre as de baixo.
+        const deriva = (Math.random()-0.5) * 4.2 + Math.sin(tier*1.9 + i*0.7) * 2.2;
+        const tCasa = tier + (Math.random()-0.5) * 0.3;
+        const spanCasa = c.span + deriva;
+        // Le a encosta no ponto onde a casa REALMENTE fica, nao na coluna de
+        // origem — inclusive o recuo, para ela nao sair da faixa do morro.
+        const solo = encostaEm(cols, spanCasa, tCasa);
+        const distOffset = tCasa * solo.recuo;
+        // 0,7m encravada: com a superficie certa embaixo, isto e' so a margem
+        // que garante contato mesmo nos cantos onde a malha e' mais inclinada.
+        const yOffset = solo.alt - 0.7;
+        const giro = (Math.random()-0.5) * 0.5;         // favela nao e' alinhada
 
         if(s.axis === 'x'){
-          createFavelaHouse(s.pos + s.sign*distOffset, yOffset, span, w, h, d, mat);
+          createFavelaHouse(s.pos + s.sign*distOffset, yOffset, spanCasa, w, h, d, mat(), giro);
         } else {
-          createFavelaHouse(span, yOffset, s.pos + s.sign*distOffset, w, h, d, mat);
+          createFavelaHouse(spanCasa, yOffset, s.pos + s.sign*distOffset, w, h, d, mat(), giro);
         }
       }
     }
   });
+
+  function mat(){ return houseWallMats[Math.floor(Math.random()*houseWallMats.length)]; }
 
   // 2. Coqueiros espalhados pelas encostas dos morros e arredores da comunidade
   for(let i=0; i<28; i++){
@@ -5310,7 +5701,6 @@ function buildFavelaNeighborhood(){
     {x: (HW+2.0), z: (HH+2.0), tx:  HW/2, tz:  HH/2}
   ];
 
-  const PRIORIDADE_HOLOFOTE = [0, 3, 1, 2];
   const bulbMat = new THREE.MeshStandardMaterial({color:0xfff0cc, emissive:0xffeedd, emissiveIntensity:2.5});
   const poleGeo = new THREE.CylinderGeometry(0.3, 0.38, 15, 8);
   const headGeo = new THREE.BoxGeometry(1.4, 0.8, 0.8);
@@ -5330,13 +5720,12 @@ function buildFavelaNeighborhood(){
     bulb.position.set(c.x, 14.5, c.z);
     staticBatch.add(bulb);
 
-    // Cada holofote é uma luz dinâmica a mais no shader de TODOS os materiais
-    // da cena. O preset decide quantos cabem: em "baixo" o campo fica só com o
-    // sol e a hemisférica, que é o que faz um PC de entrada respirar.
-    //
-    // A ordem [0,3,1,2] é diagonal de propósito: cortando pela metade, os dois
-    // que sobram ficam em cantos opostos e a quadra continua iluminada inteira.
-    if(PRIORIDADE_HOLOFOTE.indexOf(i) < GFX.floods) addFloodlight(c.x, 14.5, c.z, c.tx, c.tz, 0xffeedd);
+    // Sem spotlight aqui. Medido no aparelho (Redmi Note 14S, Mali-G57): os 4
+    // holofotes mais os 2 do Cristo custavam 69% da taxa de quadros — 33 fps
+    // com eles, 56 sem. A diferença na imagem foi de 1,5% por pixel, porque o
+    // sol e a luz hemisférica já dominam a cena. O poste continua lá, com a
+    // lâmpada acesa (material emissivo); o que saiu foi a luz DINÂMICA que
+    // fazia todo material da cena iterar mais uma fonte por pixel.
   });
 
   // 4. Fiação Aérea Típica da Favela
@@ -6879,12 +7268,23 @@ function vfxDevolver(pool, o){
   pool.livres.push(o);
 }
 
-const poolSprite = vfxPool(() => {
-  // Cada sprite carrega o SEU material (cor e opacidade são por partícula), mas
-  // ele nasce uma vez só e volta para a piscina em vez de ser destruído.
-  const m = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  return new THREE.Sprite(m);
-});
+// UMA PISCINA POR TEXTURA. Cada sprite carrega o seu material (cor e opacidade
+// são por partícula) e nasce uma vez só. O mapa é definido no nascimento e
+// nunca mais muda: trocar `material.map` num sprite reaproveitado obriga o
+// three.js a reavaliar o programa daquele material, e com faísca e vento na
+// mesma piscina isso acontecia a CADA reuso — medido, 204 buffers de GPU novos
+// a cada 8s de chute, com a piscina já quente. Cor e opacidade são uniformes:
+// mudam sem recompilar nada.
+function vfxPoolSprite(textura){
+  return vfxPool(() => {
+    const m = new THREE.SpriteMaterial({
+      map: textura, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    return new THREE.Sprite(m);
+  });
+}
+const poolFaisca = vfxPoolSprite(VFX.sparkTex);   // chute, rastro da bola, carrinho
+const poolVento  = vfxPoolSprite(VFX.windTex);    // linhas de vento da corrida
 const poolDust = vfxPool(() => new THREE.Mesh(vfxGeoDust,
   new THREE.MeshBasicMaterial({ color: 0xded8cb, transparent: true, opacity: 0.55, depthWrite: false })));
 const poolRing = vfxPool(() => new THREE.Mesh(vfxGeoRing,
@@ -6923,19 +7323,17 @@ function vfxSpawnWindLine(pos, vel){
   const speed = vel.length();
   if(speed < 5.0) return;
 
-  const sprite = vfxPegar(poolSprite);
+  const sprite = vfxPegar(poolVento);
   const mat = sprite.material;
-  mat.map = VFX.windTex;
   mat.color.setHex(0xffffff);
   mat.opacity = 0.55;
-  mat.needsUpdate = true;
 
   const sideOffset = (Math.random() - 0.5) * 0.35;
   const footHeight = 0.08 + Math.random() * 0.10; // Altura exclusiva dos pés
   sprite.position.set(pos.x + sideOffset, footHeight, pos.z);
   sprite.scale.set(0.95 + Math.random() * 0.45, 0.14, 1);
 
-  vfxEmitir(poolSprite, sprite, -vel.x * 0.20, 0.04, -vel.z * 0.20,
+  vfxEmitir(poolVento, sprite, -vel.x * 0.20, 0.04, -vel.z * 0.20,
             0.22 + Math.random() * 0.10, { fade: 0.80 });
 }
 
@@ -6961,17 +7359,15 @@ function vfxSpawnKickFire(pos, dir, intensity = 1.0){
   const sparkCount = Math.max(2, Math.floor((10 + intensity * 14) * GFX.vfx));
   const spread = 2.4 * intensity;
   for(let i = 0; i < sparkCount; i++){
-    const s = vfxPegar(poolSprite);
+    const s = vfxPegar(poolFaisca);
     const mat = s.material;
-    mat.map = VFX.sparkTex;
     mat.color.setHex(Math.random() > 0.3 ? 0xff6600 : 0xffdd33);
     mat.opacity = 0.95;
-    mat.needsUpdate = true;
     s.position.copy(pos);
     const sz = (0.28 + Math.random() * 0.35) * intensity;
     s.scale.set(sz, sz, sz);
 
-    vfxEmitir(poolSprite, s,
+    vfxEmitir(poolFaisca, s,
       dir.x * (6.0 + Math.random()*10.0) + (Math.random()-0.5)*spread,
       1.5 + Math.random() * 4.5,
       dir.z * (6.0 + Math.random()*10.0) + (Math.random()-0.5)*spread,
@@ -7002,12 +7398,10 @@ function vfxSpawnBallFireTrail(ballPos, ballVel){
   if(agora - vfxUltimoRastro < 26) return;
   vfxUltimoRastro = agora;
 
-  const s = vfxPegar(poolSprite);
+  const s = vfxPegar(poolFaisca);
   const mat = s.material;
-  mat.map = VFX.sparkTex;
   mat.color.setHex(speed > 30 ? 0xff3b30 : 0xffa500);
   mat.opacity = 0.85;
-  mat.needsUpdate = true;
   s.position.set(
     ballPos.x + (Math.random()-0.5)*0.15,
     ballPos.y + (Math.random()-0.5)*0.15,
@@ -7016,7 +7410,7 @@ function vfxSpawnBallFireTrail(ballPos, ballVel){
   const sz = 0.25 + (speed / 45) * 0.22;
   s.scale.set(sz, sz, sz);
 
-  vfxEmitir(poolSprite, s,
+  vfxEmitir(poolFaisca, s,
     -ballVel.x * 0.08 + (Math.random()-0.5),
     -ballVel.y * 0.08 + 0.3,
     -ballVel.z * 0.08 + (Math.random()-0.5),
@@ -7031,12 +7425,10 @@ function vfxSpawnSuperShotFire(ballPos, ballVel){
 
   // 1. Bola de fogo densa (múltiplas camadas de fogo e plasma)
   for(let i = 0; i < 4; i++){
-    const s = vfxPegar(poolSprite);
+    const s = vfxPegar(poolFaisca);
     const mat = s.material;
-    mat.map = VFX.sparkTex;
     mat.color.setHex(VFX_CORES_PLASMA[i]);
     mat.opacity = 0.95;
-    mat.needsUpdate = true;
     s.position.set(
       ballPos.x + (Math.random()-0.5)*0.25,
       ballPos.y + (Math.random()-0.5)*0.25,
@@ -7045,7 +7437,7 @@ function vfxSpawnSuperShotFire(ballPos, ballVel){
     const sz = 0.55 + Math.random() * 0.45;
     s.scale.set(sz, sz, sz);
 
-    vfxEmitir(poolSprite, s,
+    vfxEmitir(poolFaisca, s,
       -ballVel.x * 0.12 + (Math.random()-0.5)*1.8,
       -ballVel.y * 0.12 + 0.8 + (Math.random()-0.5)*1.2,
       -ballVel.z * 0.12 + (Math.random()-0.5)*1.8,
@@ -7092,16 +7484,14 @@ function vfxSpawnTackleTrail(char, footSign){
   // 2. Faíscas de atrito metálico/concreto
   const nFaiscas = Math.max(1, Math.round(3 * GFX.vfx));
   for(let i = 0; i < nFaiscas; i++){
-    const sp = vfxPegar(poolSprite);
+    const sp = vfxPegar(poolFaisca);
     const mat = sp.material;
-    mat.map = VFX.sparkTex;
     mat.color.setHex(0xffaa00);
     mat.opacity = 0.95;
-    mat.needsUpdate = true;
     sp.position.set(p.x + (Math.random()-0.5)*0.3, 0.08, p.z + (Math.random()-0.5)*0.3);
     sp.scale.set(0.18, 0.18, 0.18);
 
-    vfxEmitir(poolSprite, sp,
+    vfxEmitir(poolFaisca, sp,
       -vel.x * 0.4 + (Math.random()-0.5)*3.0,
       1.2 + Math.random()*2.2,
       -vel.z * 0.4 + (Math.random()-0.5)*3.0,
@@ -8294,9 +8684,34 @@ const bulletTimeState = {
   timeLeft: 0,
   totalTime: 2.2
 };
+let bulletTimeBarEl = null;   // achado uma vez, na primeira câmera lenta
 
 const camF = new THREE.Vector3(0,0,-1), camR = new THREE.Vector3(1,0,0);
 const tA = new THREE.Vector3(), tB = new THREE.Vector3(), tC = new THREE.Vector3();
+
+/* ═══════════ MARCAÇÃO SEGURADA (BOTÃO DE DESARME NO CELULAR) ═══════════
+   Antes o botão DESARME era um toque só: dava o bote onde você estivesse e
+   pronto. No celular isso quase nunca funcionava — para tomar a bola era
+   preciso, ao mesmo tempo, mirar o analógico no adversário, acompanhar a
+   corrida dele e ainda acertar o instante do bote, com três dedos ocupados.
+
+   Agora SEGURAR o botão marca: enquanto o dedo estiver nele e a bola for do
+   outro time, o atleta persegue o portador sozinho e dá o bote assim que
+   alcança. Soltar o dedo devolve o controle. O toque curto continua valendo
+   como o bote de sempre, porque doSteal() é chamado no pointerdown também. */
+let marcandoSegurado = false;
+const vecMarcacao = new THREE.Vector3();
+
+// Quem está com a bola do outro time (ou null). Serve aos dois modos.
+function alvoDaMarcacao(){
+  if(gameMode === "multiplayer"){
+    if(!mp.ownerId || mp.ownerId === mp.entId) return null;
+    const c = mp.chars.get(mp.ownerId);
+    return (c && c.team !== mp.team) ? c : null;
+  }
+  if(!owner || owner === player || owner.team === player.team) return null;
+  return owner;
+}
 const tDir = new THREE.Vector3(), dribbleSideVec = new THREE.Vector3(), mpBallVel = new THREE.Vector3();
 
 let isMouseLooking = true;
@@ -8309,6 +8724,39 @@ let targetDist = 8.5;
 const camFocus = new THREE.Vector3(0, 1.45, 7.0);
 let prevMouseX = null, prevMouseY = null;
 let touchCamId = null, touchPrevX = null, touchPrevY = null;
+
+/* ═══════════ CÂMERA QUE ACOMPANHA O ANALÓGICO (SÓ NO TOQUE) ═══════════
+   No PC o mouse gira a câmera o tempo todo, então ela nunca fica "atrás" de
+   você por acidente. No celular era preciso um terceiro dedo: um no analógico,
+   um nos botões e um arrastando a tela só para virar a câmera — e correndo
+   para o próprio gol você ficava de costas para onde estava indo.
+
+   Agora, quando o analógico manda o atleta para algum lado e ninguém está
+   arrastando a tela, a câmera gira sozinha para olhar naquela direção. É a
+   volta padrão de terceira pessoa: quem quiser continuar mirando à mão só
+   encosta na tela — o toque manual tranca o automático por um tempo.
+
+   No PC nada muda: EH_TOQUE é falso e a função sai na primeira linha. */
+const EH_TOQUE = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+let camUltimoToqueManual = -1e9;      // instante do último arrasto de câmera
+const CAM_SEGUE = {
+  esperaAposToque: 1.6,   // s de trégua depois que o dedo solta a tela
+  velMin:          2.2,   // abaixo disto o atleta está parado: não gira nada
+  suavidade:       2.6,   // rad/s de convergência (baixo = calmo)
+  suavidadeMirando: 0.7   // com o chute carregando, quase trava: mirar exige estabilidade
+};
+
+// Gira camYaw na direcao do movimento. Mexe no estado global.
+function camSeguirMovimento(dt, vx, vz, mirando){
+  if(!EH_TOQUE) return;                                  // no PC quem manda é o mouse
+  if(touchCamId !== null) return;                        // dedo arrastando agora
+  if(nowSec() - camUltimoToqueManual < CAM_SEGUE.esperaAposToque) return;
+  const vel = Math.hypot(vx, vz);
+  if(vel < CAM_SEGUE.velMin) return;
+  const alvo = Math.atan2(vx, vz);
+  const k = mirando ? CAM_SEGUE.suavidadeMirando : CAM_SEGUE.suavidade;
+  camYaw = angleLerp(camYaw, alvo, 1 - Math.exp(-k * dt));
+}
 
 function fitCamera(){
   const aspect = innerWidth/innerHeight;
@@ -8478,7 +8926,29 @@ function updatePlayer(dt){
     if(keys[userKeyBindings.down] || keys.arrowdown) ky += 1;
     if(kx || ky){ const l = Math.hypot(kx,ky); ix = kx/l; iy = ky/l; }
   }
-  const mag = Math.min(1, Math.hypot(ix,iy));
+  let mag = Math.min(1, Math.hypot(ix,iy));
+
+  // Marcação segurada: o botão vira "persiga quem está com a bola". A direção
+  // do analógico é substituída pela direção do portador, convertida de volta
+  // para o espaço da câmera (ix = eixo direito, iy = eixo de frente invertido)
+  // porque é assim que o resto da função lê o direcional.
+  {
+    const alvoM = marcandoSegurado ? alvoDaMarcacao() : null;
+    if(alvoM){
+      vecMarcacao.set(alvoM.root.position.x - player.root.position.x, 0,
+                      alvoM.root.position.z - player.root.position.z);
+      const dAlvo = vecMarcacao.length();
+      if(dAlvo > 0.5){
+        vecMarcacao.normalize();
+        ix = vecMarcacao.dot(camR);
+        iy = -vecMarcacao.dot(camF);
+        mag = 1;                       // vai com tudo: marcação é corrida
+      }
+      // O bote sai sozinho ao alcançar. doSteal() já tem cooldown de 0,40s,
+      // então chamar todo quadro não vira metralhadora.
+      if(dAlvo < 2.5) doSteal();
+    }
+  }
 
   // Direção de caminhada no mundo, guardada para o chute ler no instante do
   // disparo: empurrar o direcional pro lado ao soltar é o que curva a bola.
@@ -8705,11 +9175,28 @@ function updateAimIndicators(playerPos, isOwner, isCharging, charge, dt=0.016, t
       targetGoalZ + (team === 0 ? 0.15 : -0.15)
     );
     goalTargetGroup.visible = true;
+    goalTargetGroup.rotation.x = 0;          // de pe, no plano da meta
     goalTargetRing.rotation.z += dt * 3.0;
     goalTargetRingMat.color.setHex(col);
     goalTargetRingMat.opacity = isCharging ? 0.95 : 0.75;
-    const gScale = isCharging ? (1.0 + Math.sin(t * 3) * 0.12) : 0.85;
+    // Escala pela carga: dá para ver a força subindo sem tirar o olho do canto.
+    const gScale = isCharging ? (1.0 + charge * 0.55 + Math.sin(t * 3) * 0.12) : 0.85;
     goalTargetGroup.scale.set(gScale, gScale, gScale);
+  } else if(isCharging){
+    // Carregando o chute mirando FORA do gol: em vez de sumir com o alvo, ele
+    // desce para o gramado no ponto mirado. Antes o alvo só existia apontando
+    // para a meta — no celular, onde a mira é a própria câmera, você segurava o
+    // botão sem nenhuma referência de para onde a bola ia, e só descobria
+    // soltando. Agora sempre há um ponto na tela dizendo "é aqui".
+    goalTargetGroup.position.set(aimPt.x, 0.09, aimPt.z);
+    goalTargetGroup.visible = true;
+    goalTargetGroup.rotation.x = -Math.PI/2;   // deitado no gramado
+    goalTargetRing.rotation.z += dt * 3.0;
+    goalTargetRingMat.color.setHex(col);
+    goalTargetRingMat.opacity = 0.85;
+    // Cresce com a carga: o tamanho do alvo é a própria força do chute.
+    const gs = (0.9 + charge * 0.75) * (1 + Math.sin(t * 3) * 0.08);
+    goalTargetGroup.scale.set(gs, gs, gs);
   } else {
     goalTargetGroup.visible = false;
   }
@@ -9575,8 +10062,6 @@ function triggerSuperShot(){
 
   const overlay = $("#bulletTimeOverlay");
   if(overlay) overlay.classList.add("active");
-
-  flash("⏱️ CÂMERA LENTA! 🎯", "#ffd700", "ESCOLHA O CANTO E SOLTE A BOMBA!");
 }
 
 function executeSuperShotLaunch(){
@@ -10795,6 +11280,12 @@ function updateKeeper(gk, dt){
 
 /* ═══════════════ CÂMERA ORBITAL LIVRE 360° ESTILO ROBLOX ═══════════════ */
 function updateCamera(dt){
+  // Câmera acompanhando o analógico (celular). Fica antes de tudo para o
+  // quadro já ser montado com o ângulo novo.
+  if(!celebration && !setPiece){
+    camSeguirMovimento(dt, player.vel.x, player.vel.z, !!input.charging);
+  }
+
   // Suavização do zoom da câmera com scroll
   camDistance = THREE.MathUtils.damp(camDistance, targetDist, 14, dt);
 
@@ -11920,6 +12411,21 @@ function returnToMainMenu(){
   $("#customizerModal").style.display = "none";
   $("#topWrap").style.display = "none";
   const hf = $("#hudFullscreenBtn"); if(hf) hf.style.display = "none";
+
+  // O HUD DE JOGO INTEIRO sai junto. Antes so o placar e o HUD de treino eram
+  // escondidos: os botoes de toque, o joystick, o minimapa, a mira e a barra de
+  // folego ficavam na tela por cima do lobby. No celular isso e grave — os
+  // botoes de acao caem exatamente em cima de "PARTIDA RAPIDA" e "MULTIPLAYER
+  // ONLINE", e nao da para clicar no menu. (Visto no aparelho: sair do treino
+  // pelo MENU deixava PEDIR BOLA / SUPER / CARRINHO / DESARME sobre o lobby.)
+  for(const id of ["#btnGrid", "#joy", "#miniWrap", "#crosshairWrap", "#staminaHud", "#voiceBtn"]){
+    const el = $(id); if(el) el.style.display = "none";
+  }
+  // A roda de comemoracoes abre sozinha quando voce faz um gol. Ninguem a
+  // fechava ao voltar para o menu, entao ela ficava plantada por cima do lobby
+  // cobrindo PARTIDA RAPIDA e MULTIPLAYER ONLINE (visto no aparelho).
+  if(typeof closeCelebrationMenu === "function") closeCelebrationMenu();
+
   $("#start").style.display = "flex";
   gameMode = "menu";
 }
@@ -12268,8 +12774,13 @@ function atualizarQuadro(now){
   // Câmera Lenta (Bullet Time): quando ativo, desacelera a física do mundo para 0.12x!
   if(bulletTimeState.active){
     bulletTimeState.timeLeft -= realDt;
-    const clockEl = $("#bulletTimeClock");
-    if(clockEl) clockEl.textContent = `${Math.max(0, bulletTimeState.timeLeft).toFixed(1)}s`;
+    // Barra escoando na borda de cima. Só transform: não force layout todo
+    // quadro num momento em que a tela já está com o mundo em câmera lenta.
+    const barra = bulletTimeBarEl || (bulletTimeBarEl = $("#bulletTimeBar"));
+    if(barra){
+      const p = Math.max(0, bulletTimeState.timeLeft) / bulletTimeState.totalTime;
+      barra.style.transform = `scaleX(${p})`;
+    }
     if(bulletTimeState.timeLeft <= 0){
       executeSuperShotLaunch();
     }
@@ -12676,6 +13187,7 @@ window.addEventListener("touchmove", e=>{
         const sensitivity = 0.0055;
         camYaw -= dx * sensitivity;
         camPitch = clamp(camPitch - dy * sensitivity, -0.45, 1.35);
+        camUltimoToqueManual = nowSec();   // segura o automatico por um tempo
       }
       break;
     }
@@ -12853,7 +13365,7 @@ if(mainBtn){
         return;
       }
       if(mpComBola() || mpDistBola() < 3.2){ startCharge(); }
-      else { mpMarcarToque("steal"); mainBtn.classList.add("activeKey"); }
+      else { mpMarcarToque("steal"); marcandoSegurado = true; mainBtn.classList.add("activeKey"); }
       return;
     }
     if(player.role === "keeper"){
@@ -12867,16 +13379,18 @@ if(mainBtn){
       if(!registerKickPress()){ startCharge(); }
     } else {
       doSteal();
+      // Segurar mantém a perseguição; o toque curto continua sendo só o bote.
+      marcandoSegurado = true;
       mainBtn.classList.add("activeKey");
     }
   });
   mainBtn.addEventListener("pointerup", (e)=>{
-    mpSegurando.steal = false; gkSeguraEncaixe = false;
+    mpSegurando.steal = false; gkSeguraEncaixe = false; marcandoSegurado = false;
     if(input.charging){ releaseCharge(); }
     else { mainBtn.classList.remove("activeKey"); }
   });
   mainBtn.addEventListener("pointercancel", (e)=>{
-    mpSegurando.steal = false; gkSeguraEncaixe = false;
+    mpSegurando.steal = false; gkSeguraEncaixe = false; marcandoSegurado = false;
     mainBtn.classList.remove("activeKey");
     cancelCharge();
   });
@@ -14479,6 +14993,23 @@ function mpGatherInput(){
     const dl = Math.hypot(mpInputState.dx, mpInputState.dz)||1;
     mpInputState.dx/=dl; mpInputState.dz/=dl;
   } else { mpInputState.dx = 0; mpInputState.dz = 0; }
+  // Marcação segurada no online: o direcional passa a apontar para o portador
+  // e o botão de desarme fica pressionado, então o servidor recebe a mesma
+  // intenção que o jogador teria se estivesse mirando à mão.
+  if(marcandoSegurado){
+    const alvoM = alvoDaMarcacao();
+    if(alvoM){
+      vecMarcacao.set(alvoM.root.position.x - mp.localX, 0,
+                      alvoM.root.position.z - mp.localZ);
+      if(vecMarcacao.lengthSq() > 0.25){
+        vecMarcacao.normalize();
+        mpInputState.dx = vecMarcacao.x;
+        mpInputState.dz = vecMarcacao.z;
+      }
+      if(vecMarcacao.length() < 2.5) mpMarcarToque("steal");
+    }
+  }
+
   mpInputState.sprint = !!mpKeys[userKeyBindings.sprint] || !!input.sprint;
   mpBruto.steal   = !!mpKeys[userKeyBindings.steal] || mpSegurando.steal;
   mpBruto.tackle  = !!mpKeys[userKeyBindings.tackle];
@@ -14608,6 +15139,7 @@ function mpAimPoint(){
 }
 
 function mpCamera(dt, target){
+  camSeguirMovimento(dt, mp.localVx, mp.localVz, !!mpInputState.shoot);
   camDistance = THREE.MathUtils.damp(camDistance, targetDist, 14, dt);
   tA.set(target.x, target.y+1.65, target.z);
   camFocus.lerp(tA, smooth(24, dt));
@@ -15199,7 +15731,85 @@ applyPlayerCustomization();
 updateScore(); updateClock(); kickoff(1); drawMini();
 for(let i=0; i<40; i++) updateCamera(0.05);
 last = performance.now();
+
+/* ═══════════════ ARRANQUE: SÓ MOSTRA O JOGO QUANDO ELE ESTIVER PRONTO ═══════════════
+   O sintoma era coisa aparecendo depois: o céu e os tijolos trocavam de textura
+   no meio do lobby, as fontes reflowavam o texto e, pior, o three.js compila o
+   shader de cada material NA PRIMEIRA VEZ que ele é desenhado — então os
+   primeiros segundos eram uma sucessão de engasgos com objetos surgindo.
+
+   Aqui a tela de carregamento fica de pé até as quatro coisas terminarem, e só
+   então some. Nenhuma delas é espera cega: cada uma tem um sinal real para
+   aguardar e um teto de tempo para não travar o jogo se algo não responder. */
+const bootEl = document.getElementById("bootScreen");
+const bootBarraEl = document.getElementById("bootBarra");
+const bootTextoEl = document.getElementById("bootTexto");
+const bootForaEl = bootEl ? bootEl.querySelector(".bootBarraFora") : null;
+
+function bootPasso(frac, texto){
+  if(bootForaEl) bootForaEl.classList.remove("indeterminada");
+  if(bootBarraEl) bootBarraEl.style.transform = `scaleX(${Math.max(0, Math.min(1, frac))})`;
+  if(bootTextoEl && texto) bootTextoEl.textContent = texto;
+}
+// Devolve a thread para o navegador pintar o passo antes de bloquear de novo.
+const bootRespira = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+
+// Espera uma promessa, mas nunca alem do tempo dado. Serve para tudo que depende de
+// rede: sem teto, um Wi-Fi ruim seguraria o jogo para sempre.
+function bootComTeto(promessa, ms){
+  return Promise.race([promessa, new Promise(r => setTimeout(r, ms))]);
+}
+
+async function arrancar(){
+  try {
+    // 1. Fontes. Sem isto o texto do lobby nasce numa fonte e troca na outra.
+    bootPasso(0.45, "Carregando fontes…");
+    await bootRespira();
+    await bootComTeto(document.fonts.ready, 4000);
+
+    // 2. Texturas externas (céu, mata, tijolo). O TextureLoader do three.js
+    //    passa pelo DefaultLoadingManager, então dá para saber quando acabaram
+    //    de verdade — e se não acabarem, o fallback procedural já está na tela.
+    bootPasso(0.62, "Baixando texturas…");
+    await bootRespira();
+    await bootComTeto(new Promise(resolve => {
+      const mgr = THREE.DefaultLoadingManager;
+      if(!mgr.itemsTotal || mgr.itemsLoaded >= mgr.itemsTotal) return resolve();
+      const antesLoad = mgr.onLoad, antesErro = mgr.onError;
+      mgr.onLoad = () => { if(antesLoad) antesLoad(); resolve(); };
+      mgr.onError = (u) => { if(antesErro) antesErro(u); };
+    }), 6000);
+
+    // 3. Compilação de shaders. É a que mais pesa na impressão de "imperfeito":
+    //    sem ela, cada material novo trava um quadro na primeira aparição.
+    bootPasso(0.80, "Preparando materiais…");
+    await bootRespira();
+    try { renderer.compile(scene, camera); } catch(e){ console.warn("[arranque] compile:", e); }
+
+    // 4. Alguns quadros de aquecimento: enche o pipeline e sobe as texturas
+    //    para a GPU antes de a primeira imagem valer.
+    bootPasso(0.93, "Aquecendo…");
+    for(let i = 0; i < 4; i++){
+      await bootRespira();
+      renderer.render(scene, camera);
+    }
+
+    bootPasso(1, "Pronto");
+    await bootRespira();
+  } catch(e){
+    // Uma tela de carregamento nunca pode ser o motivo de o jogo não abrir.
+    console.warn("[arranque] seguiu mesmo com erro:", e);
+  }
+
+  last = performance.now();          // o relógio do jogo começa agora, não antes
+  if(bootEl){
+    bootEl.classList.add("saindo");
+    setTimeout(() => bootEl.classList.add("fim"), 500);
+  }
+}
+
 requestAnimationFrame(loop);
+arrancar();
 </script>
 </body>
 </html>

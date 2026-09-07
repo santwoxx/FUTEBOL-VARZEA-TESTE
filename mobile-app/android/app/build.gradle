@@ -10,6 +10,11 @@ android {
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        // O jogo é só em português. androidx e play-services trazem ~80 idiomas
+        // de strings cada um; sem esta linha todos entram no APK sem nunca
+        // serem lidos. Não muda nada na tela — só para de empacotar o que não
+        // se usa.
+        resourceConfigurations += ["pt", "pt-rBR", "en"]
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
@@ -18,9 +23,27 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 ligado com as regras de `proguard-rules.pro`, que protegem a
+            // ponte @JavascriptInterface do login Google e a descoberta de
+            // plugins do Capacitor (as duas coisas que o R8 quebraria em
+            // silêncio, porque quem as chama é uma string no index.html).
+            //
+            // TESTE O LOGIN COM O GOOGLE numa build de release assinada antes
+            // de publicar: é o único caminho que essas regras protegem e o
+            // único que não aparece numa build de debug.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+
+    packagingOptions {
+        // Metadados de build das bibliotecas — nada disso é lido em execução.
+        resources.excludes += [
+            "META-INF/*.version", "META-INF/*.kotlin_module",
+            "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*",
+            "kotlin/**", "DebugProbesKt.bin"
+        ]
     }
 }
 

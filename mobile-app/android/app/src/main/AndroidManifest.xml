@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  android:largeHeap="true" no <application>:
+
+  O jogo nao e uma pagina, e uma cena 3D dentro da WebView. Alem dos buffers da
+  GPU, ele mantem no heap um monte de <canvas> de textura gerado em codigo (a
+  quadra em 2048px, o ceu em 2048x1024, os morros em 1024, camisa e chuteira de
+  cada atleta em 256/512) mais os buffers de geometria dos humanoides. Com o
+  heap padrao do Android, um aparelho de 8GB ainda da so ~256MB ao processo, e
+  o coletor passa a rodar no meio da partida — que aparece como engasgo, nao
+  como falta de memoria. Com largeHeap o teto dobra e o coletor para de brigar
+  por espaco. Nao muda um pixel do que e desenhado.
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
         android:allowBackup="true"
         android:hardwareAccelerated="true"
+        android:largeHeap="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"

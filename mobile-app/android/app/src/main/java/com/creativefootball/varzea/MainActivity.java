@@ -79,7 +79,24 @@ public class MainActivity extends BridgeActivity {
                 settings.setJavaScriptEnabled(true);
                 settings.setDomStorageEnabled(true);
                 settings.setDatabaseEnabled(true);
-                
+
+                // O jogo ocupa a tela inteira e nunca rola. Sem isto, cada
+                // arrasto do dedo no joystick ainda paga o cálculo de rolagem e
+                // pode acender o brilho de overscroll por cima da partida.
+                webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                webView.setHorizontalScrollBarEnabled(false);
+                webView.setVerticalScrollBarEnabled(false);
+
+                // Fundo preto em vez do branco padrão da WebView: enquanto o
+                // primeiro quadro do WebGL não sai, o que aparece é um flash
+                // branco na tela inteira.
+                webView.setBackgroundColor(android.graphics.Color.BLACK);
+
+                // A camada da WebView já é composta pela GPU; dizer isso
+                // explicitamente evita que alguma ROM caia no caminho de
+                // software durante as animações de tela cheia.
+                webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
                 CookieManager cookieManager = CookieManager.getInstance();
                 cookieManager.setAcceptCookie(true);
                 cookieManager.setAcceptThirdPartyCookies(webView, true);

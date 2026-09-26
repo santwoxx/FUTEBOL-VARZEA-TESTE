@@ -2339,7 +2339,7 @@ canvas{display:block;width:100%;height:100%}
        exatamente como os botoes que ja foram limpos — sai por custo e por
        estilo (FIFA usa placa chapada, nao vidro fosco);
      · o placar de 36px e o nome de 22px viram 17px e 12px: a sigla ja e curta
-       (o JS usa team.short — PSG, BAYERN), entao nao ha o que espremer no texto;
+       (o JS usa team.short — SNP, ISP), entao nao ha o que espremer no texto;
      · o relogio deixa de ser pilula com borda e vira um segmento separado por
        uma divisoria, que e como o FIFA agrupa tempo e placar.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -2398,6 +2398,267 @@ canvas{display:block;width:100%;height:100%}
   #clock{ font-size:9.5px; padding:2px 6px; }
   .hudBadgeIcon{ width:13px; height:13px; }
 }
+/* ═══════════════════════════════════════════════════════════════════════════
+   LIGA DOS CRIAS — painel da competição
+
+   Mesmo sistema visual do Confronto: cartão escuro com a linha dourada no
+   topo, dourado = selecionado/você, verde-água = avançou. O fundo é sólido,
+   sem backdrop-filter: este painel fica aberto por minutos (tabela, chave) e o
+   blur re-borraria o 3D inteiro a cada quadro.
+   ═══════════════════════════════════════════════════════════════════════════ */
+#copaModal{
+  position:fixed;inset:0;z-index:66;background:rgba(6,4,12,0.94);
+  display:none;align-items:center;justify-content:center;padding:14px;
+}
+#copaModal.show{display:flex}
+.copaCard{
+  width:min(96vw,880px);height:min(94vh,740px);background:#171020;
+  border:1px solid var(--menu-linha);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,0.85);
+  padding:18px 20px 14px;color:#fff;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;gap:12px;box-sizing:border-box;
+}
+.copaCard::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--menu-sel)}
+.copaHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.copaTitulo{font-family:'Teko',sans-serif;font-size:32px;font-weight:700;letter-spacing:1.5px;color:var(--menu-sel);margin:0;line-height:.9}
+.copaSub{font-size:10.5px;font-weight:800;letter-spacing:1.2px;color:var(--menu-txt-2);text-transform:uppercase;margin-top:4px}
+.copaCorpo{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
+.copaRodape{flex:none;display:flex;align-items:center;gap:12px}
+.copaRodape .btnMatchSetupStart{font-size:22px}
+#copaReiniciar.armado{border-color:#ff4d5e;color:#ffb3bb;background:rgba(255,77,94,0.12)}
+
+/* Resultado do último jogo */
+.copaBanner{flex:none;padding:10px 14px;border-radius:12px;font-weight:800;font-size:12.5px;line-height:1.35}
+.copaBanner.v{background:rgba(0,214,168,0.13);border:1px solid rgba(0,214,168,0.45);color:#8dffe4}
+.copaBanner.e{background:rgba(255,255,255,0.06);border:1px solid var(--menu-linha);color:var(--menu-txt)}
+.copaBanner.d{background:rgba(255,77,94,0.12);border:1px solid rgba(255,77,94,0.45);color:#ffb8c0}
+
+/* Próximo jogo */
+.copaHero{
+  flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,215,0,0.25);border-radius:16px;padding:12px 14px;
+}
+.copaHeroTime{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
+.copaHeroTime svg{filter:drop-shadow(0 4px 10px rgba(0,0,0,0.6))}
+.copaHeroNome{font-family:'Teko',sans-serif;font-size:22px;font-weight:700;letter-spacing:.6px;line-height:1}
+.copaHeroTag{font-size:9px;font-weight:900;letter-spacing:1.1px;color:var(--menu-txt-2);display:flex;align-items:center;gap:5px}
+.copaHeroMeio{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;max-width:260px}
+.copaHeroInfo{font-size:10px;font-weight:900;letter-spacing:1.2px;color:var(--menu-txt);text-transform:uppercase}
+.copaHeroVs{font-family:'Teko',sans-serif;font-size:30px;font-weight:900;color:var(--menu-sel);line-height:.9}
+.copaHeroOnde{font-size:9.5px;font-weight:900;letter-spacing:1.2px;color:var(--menu-acc)}
+.copaHeroAgg{font-size:11px;font-weight:700;color:var(--menu-txt);line-height:1.3;margin-top:2px}
+.copaDif{display:inline-flex;gap:3px}
+.copaDif i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.16)}
+.copaDif i.on{background:#ff4d5e}
+.copaHeroFim .copaHeroTime svg{width:52px;height:52px}
+.copaCampeao{display:flex;align-items:center;gap:8px;font-family:'Teko',sans-serif;font-size:26px;font-weight:700;line-height:1}
+
+/* Abas e painel */
+.copaAbas{display:flex;gap:6px;flex:none}
+.copaAba{
+  padding:8px 14px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid var(--menu-linha);
+  color:var(--menu-txt-2);font-family:'Outfit',sans-serif;font-weight:800;font-size:11px;letter-spacing:1px;cursor:pointer;
+}
+.copaAba:hover{border-color:var(--menu-linha-f);color:#fff}
+.copaAba.ativa{background:rgba(255,215,0,0.12);border-color:var(--menu-sel);color:#fff}
+.copaPainel{
+  flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--menu-linha);border-radius:14px;
+  background:rgba(255,255,255,0.02);overscroll-behavior:contain;
+}
+.copaVazio{padding:34px 18px;text-align:center;color:var(--menu-txt-2);font-size:13px;font-weight:700;line-height:1.6}
+
+/* Classificação */
+.copaTabela{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.copaTabela th{
+  position:sticky;top:0;z-index:1;background:#1d1528;color:var(--menu-txt-2);
+  font-size:9.5px;letter-spacing:1px;font-weight:900;padding:7px 6px;text-align:center;
+}
+.copaTabela td{padding:4px 6px;text-align:center;border-top:1px solid rgba(255,255,255,0.05);color:var(--menu-txt)}
+.copaTabela .time{text-align:left}
+.copaTabela td.pos{width:26px;color:var(--menu-txt-2);font-weight:800}
+.copaTabela td.pts{font-weight:900;color:#fff}
+.copaTabela tr.z1 td.pos{box-shadow:inset 3px 0 0 var(--menu-acc)}
+.copaTabela tr.z2 td.pos{box-shadow:inset 3px 0 0 #ffb020}
+.copaTabela tr.z3 td.pos{box-shadow:inset 3px 0 0 #ff4d5e}
+.copaTabela tr.eu td{background:rgba(255,215,0,0.13);color:#fff;font-weight:800}
+.copaTimeCel{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.copaTimeCel svg{flex:none}
+.copaTabela .nomeCurto{display:none}
+.copaLegenda{display:flex;flex-wrap:wrap;gap:14px;padding:9px 12px;font-size:10px;font-weight:800;color:var(--menu-txt-2);letter-spacing:.5px}
+.copaLegenda i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.copaLegenda i.z1{background:var(--menu-acc)} .copaLegenda i.z2{background:#ffb020} .copaLegenda i.z3{background:#ff4d5e}
+
+/* Chaveamento */
+.copaChave{display:grid;grid-template-columns:repeat(5,minmax(132px,1fr));gap:10px;padding:10px;min-width:700px;min-height:100%;box-sizing:border-box}
+.copaChaveCol{display:flex;flex-direction:column;gap:6px}
+.copaChaveTitulo{font-size:9.5px;font-weight:900;letter-spacing:1.4px;color:var(--menu-sel);text-align:center}
+.copaChaveLista{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:6px}
+.copaDuelo{background:rgba(255,255,255,0.04);border:1px solid var(--menu-linha);border-radius:9px;padding:4px 7px}
+.copaDuelo.meu{border-color:var(--menu-sel);background:rgba(255,215,0,0.08)}
+.copaDuelo.vazio{color:var(--menu-txt-2);font-size:10px;font-weight:700;text-align:center;padding:9px 6px;opacity:.6}
+.copaDueloLinha{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--menu-txt-2);padding:2px 0}
+.copaDueloLinha span{flex:1}
+.copaDueloLinha b{font-variant-numeric:tabular-nums;color:var(--menu-txt-2)}
+.copaDueloLinha.venc, .copaDueloLinha.venc b{color:#fff}
+.copaDueloLinha.eu span{color:var(--menu-sel)}
+.copaDueloNota{font-size:9px;font-weight:800;color:var(--menu-txt-2);text-align:right;letter-spacing:.4px}
+
+/* Seus jogos */
+.copaJogos{display:flex;flex-direction:column}
+.copaJogo{
+  display:grid;grid-template-columns:62px 52px 1fr auto;align-items:center;gap:8px;
+  padding:7px 12px;border-top:1px solid rgba(255,255,255,0.05);font-size:12px;
+}
+.copaJogo:first-child{border-top:0}
+.copaJogoRot{font-weight:900;font-size:10px;letter-spacing:.8px;color:var(--menu-txt-2);text-transform:uppercase}
+.copaJogoOnde{font-size:9px;font-weight:900;letter-spacing:1px;color:var(--menu-txt-2)}
+.copaJogoAdv{display:flex;align-items:center;gap:7px;font-weight:700;min-width:0}
+.copaJogoAdv span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copaJogoPlacar{font-weight:900;font-variant-numeric:tabular-nums;text-align:right}
+.copaJogoPlacar small{display:block;font-size:9px;color:var(--menu-txt-2);font-weight:800}
+.copaJogo.v .copaJogoPlacar{color:var(--menu-acc)}
+.copaJogo.d .copaJogoPlacar{color:#ff6b78}
+
+/* Apresentação e sorteio */
+.copaIntro{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 4px}
+.copaIntroLead{margin:0;text-align:center;font-size:15px;font-weight:700;line-height:1.45;max-width:560px;color:var(--menu-txt)}
+.copaRegras{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px;max-width:600px;width:100%}
+.copaRegras li{
+  background:rgba(255,255,255,0.04);border:1px solid var(--menu-linha);border-radius:10px;
+  padding:9px 12px;font-size:12.5px;line-height:1.4;color:var(--menu-txt)
+}
+.copaRegras b{color:var(--menu-sel);margin-right:4px}
+.copaSorteio{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:4px}
+.copaSorteio.revelado{justify-content:flex-start}
+.copaSorteioRotulo{font-size:11px;font-weight:900;letter-spacing:2px;color:var(--menu-txt-2)}
+.copaSorteioSlot svg{width:120px;height:120px;filter:drop-shadow(0 8px 22px rgba(0,0,0,0.7))}
+.copaSorteio.revelado .copaSorteioSlot svg{width:96px;height:96px;animation:copaRevela .5s cubic-bezier(0.16,1,0.3,1) both}
+@keyframes copaRevela{from{transform:scale(1.5);opacity:0}to{transform:scale(1);opacity:1}}
+.copaSorteioNome{font-family:'Teko',sans-serif;font-size:40px;font-weight:700;letter-spacing:1px;line-height:.9}
+.copaSorteioPote{font-size:10px;font-weight:900;letter-spacing:1.5px;color:var(--menu-sel)}
+.copaAdvTitulo{margin-top:10px;font-size:10px;font-weight:900;letter-spacing:1.5px;color:var(--menu-txt-2)}
+.copaAdvGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.copaAdvCol{display:flex;flex-direction:column;gap:6px}
+.copaAdvPote{font-size:9px;font-weight:900;letter-spacing:1.4px;color:var(--menu-sel)}
+.copaAdv{
+  display:flex;align-items:center;gap:8px;text-align:left;padding:7px 8px;border-radius:10px;
+  background:rgba(255,255,255,0.04);border:1px solid var(--menu-linha)
+}
+.copaAdv svg{flex:none}
+.copaAdvNome{font-size:11.5px;font-weight:800;line-height:1.15}
+.copaAdvInfo{font-size:9px;font-weight:800;letter-spacing:.8px;color:var(--menu-txt-2);margin-top:2px}
+
+/* Pênaltis */
+.copaPen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.copaPenTitulo{font-family:'Teko',sans-serif;font-size:38px;font-weight:700;letter-spacing:1.5px;color:var(--menu-sel);line-height:.9}
+.copaPenSub{font-size:12px;font-weight:800;color:var(--menu-txt-2);letter-spacing:.6px}
+.copaPenPlacar{display:flex;flex-direction:column;gap:8px;width:min(100%,460px)}
+.copaPenLinha{
+  display:grid;grid-template-columns:30px 48px 1fr 28px;align-items:center;gap:10px;
+  background:rgba(255,255,255,0.04);border:1px solid var(--menu-linha);border-radius:12px;padding:8px 12px;
+  font-weight:900;font-size:13px;text-align:left
+}
+.copaPenLinha b{font-family:'Teko',sans-serif;font-size:28px;line-height:1;text-align:right}
+.copaPenBolas{display:flex;gap:6px;flex-wrap:wrap}
+.copaPenBolas i{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.28)}
+.copaPenBolas i.gol{background:var(--menu-acc);border-color:var(--menu-acc)}
+.copaPenBolas i.erro{background:#ff4d5e;border-color:#ff4d5e}
+.copaPenMsg{font-family:'Teko',sans-serif;font-size:44px;font-weight:700;line-height:1;min-height:44px}
+.copaPenMsg.v{color:var(--menu-acc)} .copaPenMsg.d{color:#ff6b78}
+.copaPenPergunta{font-size:11px;font-weight:900;letter-spacing:1.5px;color:var(--menu-txt)}
+.copaPenBotoes{display:flex;gap:10px;width:min(100%,460px)}
+.copaPenBotoes button{
+  flex:1;padding:14px 8px;border-radius:12px;background:var(--menu-sf);border:1px solid var(--menu-linha-f);
+  color:#fff;font-family:'Outfit',sans-serif;font-weight:900;font-size:13px;letter-spacing:.8px;cursor:pointer;
+}
+.copaPenBotoes button:hover:not(:disabled){background:rgba(255,215,0,0.14);border-color:var(--menu-sel)}
+.copaPenBotoes button:disabled{opacity:.4;cursor:default}
+
+/* Aviso durante a partida (início do jogo e prorrogação) */
+#copaAviso{
+  position:fixed;top:calc(max(10px, env(safe-area-inset-top)) + 56px);left:50%;transform:translateX(-50%);
+  z-index:9;pointer-events:none;background:rgba(14,11,20,0.94);border:1px solid rgba(255,215,0,0.55);
+  border-radius:12px;padding:8px 18px;text-align:center;opacity:0;transition:opacity .35s ease;
+  display:flex;flex-direction:column;gap:2px;max-width:88vw;
+}
+#copaAviso.show{opacity:1}
+#copaAviso b{font-family:'Teko',sans-serif;font-size:24px;letter-spacing:1.2px;color:var(--menu-sel);line-height:1;font-weight:700}
+#copaAviso span{font-size:11px;font-weight:800;color:var(--menu-txt);letter-spacing:.4px}
+
+/* Telas estreitas: sem colunas V/E/D/gols, siglas no lugar dos nomes */
+@media (max-width: 620px){
+  #copaModal{padding:8px}
+  .copaCard{width:100%;height:100%;border-radius:16px;padding:14px 12px 10px;gap:9px}
+  .copaTitulo{font-size:26px}
+  .copaHero{padding:10px 8px;gap:6px}
+  .copaHeroTime svg{width:38px;height:38px}
+  .copaHeroNome{font-size:17px}
+  .copaHeroMeio{max-width:130px}
+  .copaTabela .opc{display:none}
+  .copaAba{padding:8px 10px;font-size:10px;flex:1}
+  .copaAdvGrid{grid-template-columns:repeat(2,1fr)}
+  .copaJogo{grid-template-columns:52px 44px 1fr auto;padding:7px 9px}
+  .copaRodape .btnMatchSetupStart{font-size:19px;padding:11px 10px}
+  .copaRodape .btnMatchSetupBack{padding:11px 12px;font-size:11px}
+}
+@media (max-width: 380px){
+  .copaTabela .nomeLongo{display:none}
+  .copaTabela .nomeCurto{display:inline}
+}
+/* Paisagem baixa (celular deitado): o que é fixo encolhe para a tabela respirar */
+@media (max-height: 500px){
+  #copaModal{padding:6px}
+  .copaCard{height:100%;padding:10px 14px 8px;gap:7px;border-radius:14px}
+  .copaTitulo{font-size:24px}
+  .copaSub{margin-top:1px}
+  /* O cartão do próximo jogo deita: escudo ao lado do nome, sem as etiquetas
+     miúdas. Em 412px de altura ele comia metade da tela e a tabela mostrava 4 linhas. */
+  .copaHero{padding:5px 10px}
+  .copaHeroTime{flex-direction:row;justify-content:center;gap:8px}
+  .copaHeroTime svg{width:26px;height:26px}
+  .copaHeroTag{display:none}
+  .copaHeroNome{font-size:16px}
+  .copaHeroMeio{gap:1px}
+  .copaHeroVs{font-size:20px}
+  .copaHeroAgg{font-size:10px;margin-top:0}
+  .copaBanner{padding:6px 10px;font-size:11.5px}
+  .copaAba{padding:6px 12px}
+  .copaSorteioSlot svg{width:80px;height:80px}
+  .copaSorteio.revelado .copaSorteioSlot svg{width:56px;height:56px}
+  .copaSorteioNome{font-size:30px}
+  .copaPen{gap:6px}
+  .copaPenTitulo{font-size:28px}
+  .copaPenMsg{font-size:32px;min-height:32px}
+  .copaPenBotoes button{padding:9px 8px}
+  .copaRodape .btnMatchSetupStart{font-size:19px;padding:8px 12px}
+  .copaRodape .btnMatchSetupBack{padding:8px 14px}
+}
+
+/* Lobby: o botão da Liga entra entre a partida rápida e o online, com a
+   mesma cara do MULTIPLAYER (título + legenda embaixo). Estas regras vêm depois
+   das do lobby e só sobrepõem a posição na grade. */
+#btnPlayCopa{
+  grid-column:3; grid-row:4;
+  display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto;
+  align-items:center; gap:1px 11px; width:100%; padding:11px 14px;
+  border-radius:var(--menu-r-lg);
+}
+#btnPlayRanked{ grid-row:5; }
+#btnPlayCopa .itemIcon{ grid-row:1 / span 2; width:26px; height:26px; }
+#btnPlayCopa .itemText{ font-size:15px; text-align:left; letter-spacing:.4px; line-height:1.15; }
+#btnPlayCopa .itemBadge{
+  grid-column:2; justify-self:start; background:none; border:0; padding:0;
+  font-size:9.5px; text-align:left; letter-spacing:.5px; color:var(--menu-sel);
+}
+@media (max-height: 500px){
+  #btnPlayCopa{ padding:8px 12px; }
+}
+@media (max-width: 620px) and (min-height: 501px){
+  #btnPlayCopa{ grid-column:1 / -1; grid-row:4; }
+  #btnPlayRanked{ grid-row:5; }
+  #btnOpenCustomizer, #btnPlayTraining{ grid-row:6; }
+  #btnOpenControls, #btnOpenDonate{ grid-row:7; }
+}
+
 </style>
 </head>
 <body>
@@ -2470,6 +2731,11 @@ canvas{display:block;width:100%;height:100%}
         <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.4l3.9 2.8-1.5 4.6h-4.8L8.1 10.2z"/><path d="M12 3v4.4M20.6 10.2l-4.7-.1M18.1 19.4l-3.7-4.6M5.9 19.4l3.7-4.6M3.4 10.2l4.7-.1"/></svg></span>
         <span class="itemText">PARTIDA RÁPIDA</span>
         <span class="itemBadge">4 CONTRA 4</span>
+      </button>
+      <button class="lobbyMenuItem primaryHighlight" id="btnPlayCopa">
+        <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 4h9v5.2a4.5 4.5 0 01-9 0z"/><path d="M7.5 6H4.6a3.2 3.2 0 003.3 3.6M16.5 6h2.9a3.2 3.2 0 01-3.3 3.6"/><path d="M12 13.7V17M8.5 20h7M9.6 17h4.8"/></svg></span>
+        <span class="itemText">LIGA DOS CRIAS</span>
+        <span class="itemBadge" id="copaBadge">36 CLUBES</span>
       </button>
 
       <button class="lobbyMenuItem primaryHighlight" id="btnPlayRanked">
@@ -2603,6 +2869,25 @@ canvas{display:block;width:100%;height:100%}
 </div>
 
 <!-- ═══════════ MODAL DE CONFRONTO / ESCOLHA DE TIMES (PARTIDA RÁPIDA) ═══════════ -->
+<!-- Liga dos Crias: painel da competição (o conteúdo é montado pelo JS) -->
+<div id="copaModal" role="dialog" aria-modal="true" aria-labelledby="copaTitulo">
+  <div class="copaCard">
+    <div class="copaHeader">
+      <div>
+        <h2 class="copaTitulo" id="copaTitulo">LIGA DOS CRIAS</h2>
+        <div class="copaSub" id="copaSub"></div>
+      </div>
+      <button class="closeCustomBtn" id="copaFechar" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div class="copaCorpo" id="copaCorpo"></div>
+    <div class="copaRodape" id="copaRodape">
+      <button class="btnMatchSetupBack" id="copaReiniciar" type="button">REINICIAR</button>
+      <button class="btnMatchSetupStart" id="copaJogar" type="button">JOGAR</button>
+    </div>
+  </div>
+</div>
+<div id="copaAviso" aria-live="polite"></div>
+
 <div id="matchSetupModal">
   <div class="matchSetupCard">
     <div class="matchSetupHeader">
@@ -2618,7 +2903,7 @@ canvas{display:block;width:100%;height:100%}
       <div class="matchSetupTeamBox activeTarget" id="setupHomeCard" title="Clique para trocar seu time">
         <div class="setupTeamBadgeWrap" id="setupHomeBadge"></div>
         <div class="setupTeamRole">CASA (SEU TIME)</div>
-        <div class="setupTeamName" id="setupHomeName">FLAMENGO</div>
+        <div class="setupTeamName" id="setupHomeName">GUANABARA FAÍSCA</div>
         <div class="setupTeamColors" id="setupHomeColors"></div>
         <button class="setupChangeBtn" type="button">SELECIONADO (CASA)</button>
       </div>
@@ -2635,7 +2920,7 @@ canvas{display:block;width:100%;height:100%}
       <div class="matchSetupTeamBox" id="setupAwayCard" title="Clique para trocar time rival">
         <div class="setupTeamBadgeWrap" id="setupAwayBadge"></div>
         <div class="setupTeamRole">VISITANTE (ADVERSÁRIO)</div>
-        <div class="setupTeamName" id="setupAwayName">PALMEIRAS</div>
+        <div class="setupTeamName" id="setupAwayName">PAULISTA ATLAS</div>
         <div class="setupTeamColors" id="setupAwayColors"></div>
         <button class="setupChangeBtn" type="button">TROCAR RIVAL</button>
       </div>
@@ -2686,7 +2971,7 @@ canvas{display:block;width:100%;height:100%}
       <label>SEU TIME / CLUBE PREFERIDO</label>
       <div class="mpTeamPickerRow" id="mpTeamSelectBtn" title="Clique para escolher seu clube favorito">
         <span class="mpTeamBadge" id="mpTeamBadge"></span>
-        <span class="mpTeamName" id="mpTeamName">FLAMENGO</span>
+        <span class="mpTeamName" id="mpTeamName">GUANABARA FAÍSCA</span>
         <button class="mpTeamChangeBtn" type="button">MUDAR TIME</button>
       </div>
     </div>
@@ -2861,8 +3146,8 @@ canvas{display:block;width:100%;height:100%}
         <label>Estilo do Uniforme</label>
         <div class="choiceGrid" id="jerseyStyleChoices">
           <button class="choiceBtn selected" data-style="solid">Lisa Clássica</button>
-          <button class="choiceBtn" data-style="stripes">Listras Fla</button>
-          <button class="choiceBtn" data-style="sash">Faixa Vasco</button>
+          <button class="choiceBtn" data-style="stripes">Listras Vert.</button>
+          <button class="choiceBtn" data-style="sash">Faixa Diagonal</button>
           <button class="choiceBtn" data-style="gradient">Degradê RJ</button>
           <button class="choiceBtn" data-style="checkered">Quadriculado</button>
           <button class="choiceBtn" data-style="halves">Meio a Meio</button>
@@ -2994,13 +3279,13 @@ canvas{display:block;width:100%;height:100%}
     <div id="top">
       <div class="teamBadge" id="hudTeamHome">
         <span class="hudBadgeIcon" id="hudBadgeHome"></span>
-        <span class="hudTeamName" id="hudNameHome">FLAMENGO</span>
+        <span class="hudTeamName" id="hudNameHome">GFA</span>
         <span class="teamDot" id="hudDotHome"></span>
       </div>
       <div id="score">0 — 0</div>
       <div class="teamBadge" id="hudTeamAway">
         <span class="teamDot" id="hudDotAway"></span>
-        <span class="hudTeamName" id="hudNameAway">PALMEIRAS</span>
+        <span class="hudTeamName" id="hudNameAway">PAT</span>
         <span class="hudBadgeIcon" id="hudBadgeAway"></span>
       </div>
       <div id="clock">02:00</div>
@@ -4687,109 +4972,6 @@ function makeSkinNormalMap(){
 const fabricNormalMap = makeFabricNormalMap();
 const skinNormalMap = makeSkinNormalMap();
 
-function makeFlaJerseyTexture(){
-  const c = document.createElement("canvas"); c.width = 1024; c.height = 1024;
-  const g = c.getContext("2d");
-  
-  // 5 faixas largas e limpas como na referência
-  const stripes = 5, sh = 1024/stripes;
-  for(let i=0; i<stripes; i++){
-    g.fillStyle = i%2 === 0 ? "#ba1122" : "#18181b";
-    g.fillRect(0, i*sh, 1024, sh);
-  }
-
-  // Barra da cintura verde neon da referência
-  g.fillStyle = "#22c55e";
-  g.fillRect(0, 1024 - 70, 1024, 70);
-
-  // Escudo CRF e 10 estilizado na frente
-  g.fillStyle = "#ffffff";
-  g.font = "900 64px 'Outfit', sans-serif";
-  g.textAlign = "center";
-  g.fillText("CRIA 021", 512, 260);
-
-  g.font = "900 180px 'Teko', sans-serif";
-  g.fillText("10", 512, 430);
-
-  // Número 10 Grande e PLAYER nas Costas
-  g.font = "900 360px 'Teko', sans-serif";
-  g.fillText("10", 512, 850);
-
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-function makeVascoJerseyTexture(){
-  const c = document.createElement("canvas"); c.width = 1024; c.height = 1024;
-  const g = c.getContext("2d");
-  g.fillStyle = "#0d0d12"; g.fillRect(0,0,1024,1024);
-
-  // Faixa diagonal branca clássica
-  g.fillStyle = "#f5f5fa";
-  g.beginPath();
-  g.moveTo(0, 120); g.lineTo(1024, 880); g.lineTo(1024, 1024); g.lineTo(0, 280);
-  g.closePath(); g.fill();
-
-  // Borda dourada na faixa diagonal
-  g.strokeStyle = "#ffd700"; g.lineWidth = 8;
-  g.beginPath();
-  g.moveTo(0, 120); g.lineTo(1024, 880);
-  g.moveTo(0, 280); g.lineTo(1024, 1024);
-  g.stroke();
-
-  // Gola esportiva
-  g.fillStyle = "#f5f5fa";
-  g.beginPath();
-  g.moveTo(360, 0); g.lineTo(664, 0); g.lineTo(512, 200);
-  g.closePath(); g.fill();
-  g.fillStyle = "#0d0d12";
-  g.beginPath();
-  g.moveTo(390, 0); g.lineTo(634, 0); g.lineTo(512, 170);
-  g.closePath(); g.fill();
-
-  // Cruz de Malta bordada em vermelho vivo com borda branca
-  g.fillStyle = "#c81424";
-  g.font = "bold 180px serif";
-  g.textAlign = "center";
-  g.fillText("✠", 270, 350);
-  g.strokeStyle = "#ffffff"; g.lineWidth = 6;
-  g.strokeText("✠", 270, 350);
-
-  // Patrocínio Master
-  g.fillStyle = "#ffffff";
-  g.font = "900 72px 'Teko', sans-serif";
-  g.fillText("VASCO DA GAMA • 021", 512, 480);
-
-  // Número 9 Oficial nas Costas
-  g.font = "900 340px 'Teko', sans-serif";
-  g.fillStyle = "#f5f5fa";
-  g.fillText("9", 512, 840);
-  g.strokeStyle = "#c81424"; g.lineWidth = 12;
-  g.strokeText("9", 512, 840);
-
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-function makeShortsTexture(team=0){
-  const c = document.createElement("canvas"); c.width = 512; c.height = 512;
-  const g = c.getContext("2d");
-  g.fillStyle = team === 0 ? "#0d0d12" : "#f0f0f5";
-  g.fillRect(0,0,512,512);
-
-  // Faixa lateral esportiva
-  g.fillStyle = team === 0 ? "#ba1122" : "#0d0d12";
-  g.fillRect(0, 0, 48, 512);
-  g.fillStyle = "#ffd700";
-  g.fillRect(48, 0, 16, 512);
-
-  // Escudo na perna direita
-  g.fillStyle = "#ffd700";
-  g.font = "900 48px 'Outfit', sans-serif";
-  g.textAlign = "center";
-  g.fillText(team === 0 ? "CRF" : "✠", 380, 380);
-
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
 function makeHairFadeTexture(){
   const c = document.createElement("canvas"); c.width = 256; c.height = 256;
   const g = c.getContext("2d");
@@ -5982,35 +6164,6 @@ function makeCleatTexture(colorHex="#ef4444", secColorHex="#ffffff", style="merc
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-function makeSockTexture(team=0){
-  const c = document.createElement("canvas"); c.width = 256; c.height = 512;
-  const g = c.getContext("2d");
-  g.fillStyle = team === 0 ? "#111116" : "#f0f0f5";
-  g.fillRect(0, 0, 256, 512);
-
-  // Punho superior duplo com cores do time
-  g.fillStyle = team === 0 ? "#ba1122" : "#111116";
-  g.fillRect(0, 0, 256, 96);
-  g.fillStyle = "#ffd700";
-  g.fillRect(0, 96, 256, 20);
-
-  // Canelagem vertical e textura de compressão
-  g.strokeStyle = team === 0 ? "rgba(255,255,255,0.09)" : "rgba(0,0,0,0.09)";
-  g.lineWidth = 3;
-  for(let x=8; x<256; x+=12){
-    g.beginPath(); g.moveTo(x, 120); g.lineTo(x, 480); g.stroke();
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-const flaJerseyMat = new THREE.MeshStandardMaterial({map:makeFlaJerseyTexture(), normalMap:fabricNormalMap, normalScale:new THREE.Vector2(0.35,0.35), roughness:0.52, metalness:0.06});
-const vascoJerseyMat = new THREE.MeshStandardMaterial({map:makeVascoJerseyTexture(), normalMap:fabricNormalMap, normalScale:new THREE.Vector2(0.35,0.35), roughness:0.52, metalness:0.06});
-const flaShortsMat = new THREE.MeshStandardMaterial({map:makeShortsTexture(0), normalMap:fabricNormalMap, roughness:0.55});
-const vascoShortsMat = new THREE.MeshStandardMaterial({map:makeShortsTexture(1), normalMap:fabricNormalMap, roughness:0.55});
-const flaCleatMat = new THREE.MeshStandardMaterial({map:makeCleatTexture("#ff2b40"), roughness:0.28, metalness:0.35});
-const vascoCleatMat = new THREE.MeshStandardMaterial({map:makeCleatTexture("#00d0ff"), roughness:0.28, metalness:0.35});
-const flaSockMat = new THREE.MeshStandardMaterial({map:makeSockTexture(0), normalMap:fabricNormalMap, roughness:0.62});
-const vascoSockMat = new THREE.MeshStandardMaterial({map:makeSockTexture(1), normalMap:fabricNormalMap, roughness:0.62});
 const hairFadeTexture = makeHairFadeTexture();
 const hairMat = new THREE.MeshStandardMaterial({map:hairFadeTexture, roughness:0.82});
 const wristbandMat = new THREE.MeshStandardMaterial({color:0xffffff, normalMap:fabricNormalMap, roughness:0.75});
@@ -6299,6 +6452,17 @@ function makePixelTattooTexture(pixelMatrix){
   return tex;
 }
 
+// Molde de uma sobrancelha: cabeça grossa perto do nariz, arco no meio e cauda
+// afinando para fora. É o formato que faz o traço ler como sobrancelha — o rosto
+// não tem olhos, e um bloco reto ali parecia fenda de olho. O lado -1 é o molde
+// espelhado. Só serve para fundir as duas numa malha por boneco (nunca vai à cena).
+function moldeSobrancelha(lado){
+  const pts = [[-0.036, -0.012], [-0.036, 0.014], [0.006, 0.017], [0.038, 0.003], [0.010, -0.006]];
+  const forma = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * lado, y)));
+  return new THREE.ExtrudeGeometry(forma, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011);
+}
+const SOBRANCELHA_GEO = new Map([[-1, moldeSobrancelha(-1)], [1, moldeSobrancelha(1)]]);
+
 function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
   const root = new THREE.Group();
   // Ordem YXZ, e nao a padrao XYZ. Com XYZ o Three aplica o X POR ULTIMO, ou
@@ -6436,6 +6600,59 @@ function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
   headMesh.castShadow = true;
   head.add(headMesh);
 
+  // ════════════ SOBRANCELHAS GROSSAS ════════════
+  // Só de rosto limpo: qualquer item de "Acessórios, Cabeças & Máscaras" as
+  // esconde (ver rebuildAccessoryMeshes). Usam o material do cabelo para seguir
+  // a cor escolhida, e as duas vão fundidas numa malha só — são 10 bonecos em
+  // campo, e cada malha a mais é um draw call a mais por quadro.
+  const browMesh = new THREE.Mesh(new THREE.BufferGeometry(), hairLowPolyMat);
+  browMesh.name = "Brows";
+  head.add(browMesh);
+
+  // A cabeça é uma esfera low-poly esticada pelo formato do rosto: a frente é
+  // facetada e a profundidade muda de um formato para outro. Em vez de chutar
+  // um z, um raio acha a superfície de verdade e cada sobrancelha assenta rente
+  // à faceta, com a mesma inclinação dela. Roda de novo quando o formato muda.
+  function ajustarSobrancelhas(){
+    const sonda = new THREE.Mesh(headMesh.geometry, headMesh.material);
+    sonda.position.copy(headMesh.position);
+    sonda.scale.copy(headMesh.scale);
+    sonda.updateMatrixWorld(true);
+    const normalMat = new THREE.Matrix3().getNormalMatrix(sonda.matrixWorld);
+    const raio = new THREE.Raycaster();
+    const y = 0.05 * headMesh.scale.y;    // altura da testa acompanha o rosto
+    const pecas = [-1, 1].map(lado => {
+      const peca = new THREE.Mesh(SOBRANCELHA_GEO.get(lado), hairLowPolyMat);
+      peca.rotation.order = "YXZ";
+      raio.set(new THREE.Vector3(lado * 0.062, y, 1), new THREE.Vector3(0, 0, -1));
+      const hit = raio.intersectObject(sonda)[0];
+      if(hit){
+        const n = hit.face.normal.clone().applyMatrix3(normalMat).normalize();
+        peca.position.copy(hit.point).addScaledVector(n, 0.004);
+        peca.rotation.y = Math.atan2(n.x, n.z);
+        peca.rotation.x = -Math.asin(n.y);
+      } else {
+        peca.position.set(lado * 0.062, y, 0.16);
+      }
+      // Ponta de dentro mais baixa que a de fora: cara de concentração.
+      peca.rotation.z = lado * 0.12;
+      peca.updateMatrixWorld(true);
+      return peca;
+    });
+    // Junta as duas peças numa geometria só. A junção é local de propósito: a
+    // cópia do app (mobile-app/www) não tem o fundirGeometrias do cenário, e
+    // depender dele quebrava a criação de todo boneco lá.
+    const partes = pecas.map(p => p.geometry.clone().applyMatrix4(p.matrixWorld));
+    const geo = new THREE.BufferGeometry();
+    for(const [nome, k] of [["position", 3], ["normal", 3], ["uv", 2]]){
+      geo.setAttribute(nome, new THREE.BufferAttribute(new Float32Array(partes.flatMap(g => Array.from(g.attributes[nome].array))), k));
+    }
+    partes.forEach(g => g.dispose());
+    browMesh.geometry.dispose();
+    browMesh.geometry = geo;
+  }
+  ajustarSobrancelhas();
+
   // Cabelo / Penteados
   const hairGroup = new THREE.Group();
   hairGroup.name = "HairGroup";
@@ -6562,6 +6779,7 @@ function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
     // Quando for Caveira (acc === 4), a cabeça e o cabelo do modelo base são 100% substituídos pelo crânio
     headMesh.visible = (acc !== 4);
     hairGroup.visible = (acc !== 4 && acc !== 5);
+    browMesh.visible = (acc === 0);
 
     if(acc === 0) return;
 
@@ -7034,6 +7252,7 @@ function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
     rebuildHairMeshes,
     accessoryGroup,
     rebuildAccessoryMeshes,
+    ajustarSobrancelhas,
     updateJerseyAndTattoos,
     skinMat,
     hairLowPolyMat,
@@ -10256,136 +10475,242 @@ function toggleCelebration(){
   }
 }
 
-/* ═══════════════ SISTEMA DOS 10 TIMES CLÁSSICOS & ESCUDOS SVG ═══════════════ */
+/* ═══════════════ SISTEMA DOS 10 TIMES CLÁSSICOS & ESCUDOS SVG ═══════════════
+   Os times são FICTÍCIOS de propósito: nome, sigla e escudo lembram o clube
+   pelas cores e pela cidade, mas nenhum deles usa nome, monograma ou símbolo
+   de clube real — é isso que evita problema de marca registrada. Cada escudo
+   foi desenhado do zero (formato + símbolo próprios), sem letras: letras não
+   se leem a 22px e eram justamente o que copiava os originais. */
 const TEAMS = [
-  { id: "psg", name: "PSG", short: "PSG", primary: "#001e40", secondary: "#da291c", accent: "#ffffff", shorts: "#ffffff", socks: "#001e40", gkColor: "#00c853", style: "stripes", icon: "🗼" },
-  { id: "real_madrid", name: "REAL MADRID", short: "REAL", primary: "#ffffff", secondary: "#e0b115", accent: "#2c2a74", shorts: "#ffffff", socks: "#ffffff", gkColor: "#111111", style: "solid", icon: "👑" },
-  { id: "chelsea", name: "CHELSEA", short: "CHELSEA", primary: "#034694", secondary: "#ffffff", accent: "#d1ab3e", shorts: "#034694", socks: "#ffffff", gkColor: "#ff8800", style: "solid", icon: "🦁" },
-  { id: "inter", name: "INTER", short: "INTER", primary: "#010e80", secondary: "#111111", accent: "#cba052", shorts: "#111111", socks: "#010e80", gkColor: "#e91e63", style: "stripes", icon: "🐍" },
-  { id: "bayern", name: "BAYERN", short: "BAYERN", primary: "#dc052d", secondary: "#ffffff", accent: "#0066b2", shorts: "#dc052d", socks: "#dc052d", gkColor: "#263238", style: "solid", icon: "⭐" },
-  { id: "barcelona", name: "BARCELONA", short: "BARÇA", primary: "#a50044", secondary: "#004d98", accent: "#edbb00", shorts: "#004d98", socks: "#a50044", gkColor: "#00e5ff", style: "stripes", icon: "🔵🔴" },
-  { id: "arsenal", name: "ARSENAL", short: "ARSENAL", primary: "#db0007", secondary: "#ffffff", accent: "#9c824a", shorts: "#ffffff", socks: "#db0007", gkColor: "#fbc02d", style: "halves", icon: "💣" },
-  { id: "flamengo", name: "FLAMENGO", short: "FLA", primary: "#c3281e", secondary: "#111111", accent: "#ffffff", shorts: "#ffffff", socks: "#c3281e", gkColor: "#f5f5f5", style: "hoops", icon: "🔴⚫" },
-  { id: "palmeiras", name: "PALMEIRAS", short: "PALMEIRAS", primary: "#006437", secondary: "#ffffff", accent: "#c5a059", shorts: "#ffffff", socks: "#006437", gkColor: "#0288d1", style: "solid", icon: "🐷" },
-  { id: "dortmund", name: "DORTMUND", short: "BVB", primary: "#fde100", secondary: "#111111", accent: "#ffffff", shorts: "#111111", socks: "#fde100", gkColor: "#e040fb", style: "halves", icon: "🐝" }
+  { id: "seine_pulse", name: "SEINE PULSE", short: "SNP", primary: "#001e40", secondary: "#da291c", accent: "#ffffff", shorts: "#ffffff", socks: "#001e40", gkColor: "#00c853", style: "stripes", icon: "🌊" },
+  { id: "aurora_madrid", name: "AURORA MADRID", short: "AUM", primary: "#ffffff", secondary: "#e0b115", accent: "#2c2a74", shorts: "#ffffff", socks: "#ffffff", gkColor: "#111111", style: "solid", icon: "🌅" },
+  { id: "thames_ravens", name: "THAMES RAVENS", short: "THR", primary: "#034694", secondary: "#ffffff", accent: "#d1ab3e", shorts: "#034694", socks: "#ffffff", gkColor: "#ff8800", style: "solid", icon: "🪶" },
+  { id: "milano_vortex", name: "MILANO VORTEX", short: "MVX", primary: "#010e80", secondary: "#111111", accent: "#cba052", shorts: "#111111", socks: "#010e80", gkColor: "#e91e63", style: "stripes", icon: "🌀" },
+  { id: "isar_peak", name: "ISAR PEAK", short: "ISP", primary: "#dc052d", secondary: "#ffffff", accent: "#0066b2", shorts: "#dc052d", socks: "#dc052d", gkColor: "#263238", style: "solid", icon: "🏔️" },
+  { id: "brisa_catalana", name: "BRISA CATALANA", short: "BRC", primary: "#a50044", secondary: "#004d98", accent: "#edbb00", shorts: "#004d98", socks: "#a50044", gkColor: "#00e5ff", style: "stripes", icon: "💨" },
+  { id: "forge_united", name: "FORGE UNITED", short: "FGU", primary: "#db0007", secondary: "#ffffff", accent: "#9c824a", shorts: "#ffffff", socks: "#db0007", gkColor: "#fbc02d", style: "halves", icon: "⚒️" },
+  { id: "guanabara_faisca", name: "GUANABARA FAÍSCA", short: "GFA", primary: "#c3281e", secondary: "#111111", accent: "#ffffff", shorts: "#ffffff", socks: "#c3281e", gkColor: "#f5f5f5", style: "hoops", icon: "✨" },
+  { id: "paulista_atlas", name: "PAULISTA ATLAS", short: "PAT", primary: "#006437", secondary: "#ffffff", accent: "#c5a059", shorts: "#ffffff", socks: "#006437", gkColor: "#0288d1", style: "solid", icon: "🌎" },
+  { id: "ruhr_volt", name: "RUHR VOLT", short: "RVT", primary: "#fde100", secondary: "#111111", accent: "#ffffff", shorts: "#111111", socks: "#fde100", gkColor: "#e040fb", style: "halves", icon: "⚡" }
 ];
 
 const CLASSIC_DERBIES = [
-  ["real_madrid", "barcelona"],
-  ["flamengo", "palmeiras"],
-  ["psg", "bayern"],
-  ["arsenal", "chelsea"],
-  ["dortmund", "bayern"],
-  ["inter", "barcelona"],
-  ["real_madrid", "psg"],
-  ["dortmund", "real_madrid"],
-  ["flamengo", "real_madrid"],
-  ["chelsea", "barcelona"]
+  ["aurora_madrid", "brisa_catalana"],
+  ["guanabara_faisca", "paulista_atlas"],
+  ["seine_pulse", "isar_peak"],
+  ["forge_united", "thames_ravens"],
+  ["ruhr_volt", "isar_peak"],
+  ["milano_vortex", "brisa_catalana"],
+  ["aurora_madrid", "seine_pulse"],
+  ["ruhr_volt", "aurora_madrid"],
+  ["guanabara_faisca", "aurora_madrid"],
+  ["thames_ravens", "brisa_catalana"]
 ];
+
+/* ═══════════════ OS OUTROS 26 CLUBES DA LIGA DOS CRIAS ═══════════════
+   A competição tem 36 clubes; os 10 de cima são os da partida rápida. Os
+   escudos destes 26 saem de um gerador (formato + fundo + símbolo), combinados
+   um a um à mão: cada clube usa as cores que o identificam, mas NUNCA o símbolo
+   do escudo real (nada de pássaro no vermelho de Liverpool, listras no escudo do
+   Atlético, cruz no do Milan, trevo no do Celtic...). Mesma regra dos de cima.
+   b: [formato, fundo, símbolo, cor do fundo, 2ª cor do fundo, cor do símbolo, borda] */
+const TIMES_EXTRAS = [
+  { id: "mancunia_celeste", name: "MANCÚNIA CELESTE", short: "MCC", primary: "#6cabdd", secondary: "#ffffff", accent: "#1c2c5b", shorts: "#ffffff", socks: "#6cabdd", gkColor: "#ffd400", style: "solid", icon: "⭐", b: ["arco", "liso", "estrela", "#6cabdd", null, "#1c2c5b", "#ffffff"] },
+  { id: "mersey_rovers", name: "MERSEY ROVERS", short: "MRS", primary: "#c8102e", secondary: "#ffffff", accent: "#f6eb61", shorts: "#c8102e", socks: "#c8102e", gkColor: "#1c1c1c", style: "solid", icon: "⚽", b: ["arco", "liso", "bola", "#c8102e", null, "#ffffff", "#f6eb61"] },
+  { id: "elbe_cervos", name: "ELBE CERVOS", short: "ELC", primary: "#ffffff", secondary: "#dd0741", accent: "#001f47", shorts: "#ffffff", socks: "#ffffff", gkColor: "#00c853", style: "solid", icon: "🦌", b: ["losango", "liso", "chevron", "#ffffff", null, "#dd0741", "#001f47"] },
+  { id: "rhein_falken", name: "RHEIN FALKEN", short: "RHF", primary: "#e32221", secondary: "#111111", accent: "#ffffff", shorts: "#111111", socks: "#e32221", gkColor: "#00b0ff", style: "sash", icon: "🦅", b: ["ponta", "metades", "ave", "#e32221", "#111111", "#ffffff", "#111111"] },
+  { id: "manzanares_furia", name: "MANZANARES FÚRIA", short: "MZF", primary: "#cb3524", secondary: "#ffffff", accent: "#272e61", shorts: "#272e61", socks: "#cb3524", gkColor: "#ffd400", style: "stripes", icon: "🔥", b: ["redondo", "liso", "chama", "#cb3524", null, "#ffffff", "#272e61"] },
+  { id: "bergamo_dea", name: "BÉRGAMO DEA", short: "BGD", primary: "#1e71b8", secondary: "#111111", accent: "#ffffff", shorts: "#111111", socks: "#111111", gkColor: "#ff9800", style: "stripes", icon: "🌙", b: ["arco", "listras", "lua", "#1e71b8", "#111111", "#ffffff", "#ffffff"] },
+  { id: "piemonte_zebre", name: "PIEMONTE ZEBRE", short: "PZB", primary: "#ffffff", secondary: "#111111", accent: "#d4af37", shorts: "#ffffff", socks: "#ffffff", gkColor: "#ffd400", style: "stripes", icon: "🦓", b: ["retangulo", "liso", "zigue", "#111111", null, "#ffffff", "#d4af37"] },
+  { id: "tejo_aguias", name: "TEJO ÁGUIAS", short: "TEA", primary: "#e8112d", secondary: "#ffffff", accent: "#f5c518", shorts: "#ffffff", socks: "#e8112d", gkColor: "#00c853", style: "solid", icon: "🌊", b: ["hexagono", "liso", "onda", "#e8112d", null, "#ffffff", "#f5c518"] },
+  { id: "flandres_mar", name: "FLANDRES MAR", short: "FDM", primary: "#0066b3", secondary: "#111111", accent: "#ffffff", shorts: "#111111", socks: "#0066b3", gkColor: "#ffeb3b", style: "stripes", icon: "💎", b: ["retangulo", "liso", "joia", "#0066b3", null, "#ffffff", "#111111"] },
+  { id: "donets_mineiros", name: "DONETS MINEIROS", short: "DNM", primary: "#f37021", secondary: "#111111", accent: "#ffffff", shorts: "#111111", socks: "#f37021", gkColor: "#2979ff", style: "stripes", icon: "⚙️", b: ["pentagono", "liso", "engrenagem", "#f37021", null, "#111111", "#111111"] },
+  { id: "navigli_diavoli", name: "NAVIGLI DIAVOLI", short: "NVD", primary: "#d0021b", secondary: "#111111", accent: "#ffffff", shorts: "#ffffff", socks: "#111111", gkColor: "#ffd400", style: "stripes", icon: "😈", b: ["losango", "listras", "chama", "#d0021b", "#111111", "#ffffff", "#ffffff"] },
+  { id: "maas_haven", name: "MAAS HAVEN", short: "MSH", primary: "#e2001a", secondary: "#ffffff", accent: "#111111", shorts: "#111111", socks: "#111111", gkColor: "#00c853", style: "halves", icon: "⚓", b: ["pentagono", "liso", "ancora", "#e2001a", null, "#ffffff", "#111111"] },
+  { id: "estuario_verde", name: "ESTUÁRIO VERDE", short: "ETV", primary: "#008057", secondary: "#ffffff", accent: "#111111", shorts: "#111111", socks: "#008057", gkColor: "#ff9800", style: "hoops", icon: "🍃", b: ["redondo", "liso", "folha", "#008057", null, "#ffffff", "#ffffff"] },
+  { id: "vesuvio_azzurri", name: "VESUVIO AZZURRI", short: "VSA", primary: "#12a0d7", secondary: "#ffffff", accent: "#003c82", shorts: "#ffffff", socks: "#12a0d7", gkColor: "#ff5722", style: "solid", icon: "🌋", b: ["ponta", "liso", "vulcao", "#12a0d7", null, "#ffffff", "#003c82"] },
+  { id: "tevere_lupi", name: "TEVERE LUPI", short: "TVL", primary: "#8e1f2f", secondary: "#f0bc42", accent: "#ffffff", shorts: "#ffffff", socks: "#111111", gkColor: "#00c853", style: "solid", icon: "🐺", b: ["redondo", "liso", "louros", "#8e1f2f", null, "#f0bc42", "#f0bc42"] },
+  { id: "douro_dragoes", name: "DOURO DRAGÕES", short: "DDR", primary: "#003893", secondary: "#ffffff", accent: "#ffd700", shorts: "#003893", socks: "#003893", gkColor: "#ff9800", style: "stripes", icon: "🐉", b: ["chanfrado", "liso", "torre", "#003893", null, "#ffffff", "#ffffff"] },
+  { id: "amstel_lanceiros", name: "AMSTEL LANCEIROS", short: "AML", primary: "#ffffff", secondary: "#d2122e", accent: "#111111", shorts: "#ffffff", socks: "#ffffff", gkColor: "#00c853", style: "sash", icon: "🗡️", b: ["pentagono", "liso", "lanca", "#ffffff", null, "#d2122e", "#d2122e"] },
+  { id: "irwell_united", name: "IRWELL UNITED", short: "IWU", primary: "#da291c", secondary: "#ffffff", accent: "#111111", shorts: "#ffffff", socks: "#111111", gkColor: "#00c853", style: "solid", icon: "⚙️", b: ["escudo", "liso", "engrenagem", "#da291c", null, "#ffffff", "#111111"] },
+  { id: "clyde_verde", name: "CLYDE VERDE", short: "CLV", primary: "#018749", secondary: "#ffffff", accent: "#111111", shorts: "#ffffff", socks: "#ffffff", gkColor: "#ffd400", style: "hoops", icon: "🌊", b: ["escudo", "liso", "onda", "#018749", null, "#ffffff", "#ffffff"] },
+  { id: "bosforo_leoes", name: "BÓSFORO LEÕES", short: "BSL", primary: "#fdb912", secondary: "#a90432", accent: "#ffffff", shorts: "#ffffff", socks: "#a90432", gkColor: "#00b0ff", style: "halves", icon: "🦁", b: ["escudo", "metades", "estrela", "#fdb912", "#a90432", "#ffffff", "#a90432"] },
+  { id: "anatolia_canarios", name: "ANATÓLIA CANÁRIOS", short: "ANC", primary: "#ffed00", secondary: "#002d72", accent: "#ffffff", shorts: "#ffffff", socks: "#002d72", gkColor: "#e91e63", style: "stripes", icon: "🐤", b: ["hexagono", "liso", "ave", "#002d72", null, "#ffed00", "#ffed00"] },
+  { id: "massilia_azul", name: "MASSÍLIA AZUL", short: "MSA", primary: "#ffffff", secondary: "#2faee0", accent: "#b39b69", shorts: "#ffffff", socks: "#ffffff", gkColor: "#111111", style: "solid", icon: "⚓", b: ["chanfrado", "liso", "ancora", "#ffffff", null, "#2faee0", "#2faee0"] },
+  { id: "rodano_leoes", name: "RÓDANO LEÕES", short: "RDL", primary: "#ffffff", secondary: "#da0812", accent: "#14387f", shorts: "#ffffff", socks: "#ffffff", gkColor: "#00c853", style: "sash", icon: "🦁", b: ["ponta", "faixa", null, "#ffffff", "#da0812", null, "#14387f"] },
+  { id: "riviera_principes", name: "RIVIERA PRÍNCIPES", short: "RVP", primary: "#e51b22", secondary: "#ffffff", accent: "#111111", shorts: "#ffffff", socks: "#e51b22", gkColor: "#ffd400", style: "halves", icon: "🏖️", b: ["hexagono", "faixa", null, "#e51b22", "#ffffff", null, "#ffffff"] },
+  { id: "guadalquivir_sol", name: "GUADALQUIVIR SOL", short: "GDS", primary: "#ffffff", secondary: "#d6001c", accent: "#111111", shorts: "#ffffff", socks: "#111111", gkColor: "#00b0ff", style: "solid", icon: "☀️", b: ["hexagono", "liso", "sol", "#ffffff", null, "#d6001c", "#d6001c"] },
+  { id: "tiete_alvinegro", name: "TIETÊ ALVINEGRO", short: "TTA", primary: "#ffffff", secondary: "#111111", accent: "#c8102e", shorts: "#111111", socks: "#111111", gkColor: "#ffd400", style: "solid", icon: "⭐", b: ["arco", "liso", "lanca", "#111111", null, "#ffffff", "#ffffff"] }
+];
+
+// Contornos dos escudos gerados (os mesmos traços dos 10 desenhados à mão) e o
+// centro visual onde o símbolo assenta em cada um.
+const BRASAO_FORMAS = {
+  escudo:    { d: "M6.5 5.5H33.5V18C33.5 27 27.5 33.5 20 36.5C12.5 33.5 6.5 27 6.5 18V5.5Z", c: [20, 19], s: 1 },
+  redondo:   { d: "M20 2A18 18 0 1 1 20 38A18 18 0 1 1 20 2Z", c: [20, 20], s: 1 },
+  hexagono:  { d: "M20 2.5L35.2 11.25V28.75L20 37.5L4.8 28.75V11.25Z", c: [20, 20], s: 1 },
+  losango:   { d: "M20 2.5L37.5 20L20 37.5L2.5 20Z", c: [20, 20], s: 0.85 },
+  pentagono: { d: "M6 5H34V20.5L20 36.5L6 20.5Z", c: [20, 17.5], s: 0.9 },
+  chanfrado: { d: "M11 4H29L34.5 9.5V21C34.5 28.5 28.2 34 20 37C11.8 34 5.5 28.5 5.5 21V9.5Z", c: [20, 19.5], s: 1 },
+  ponta:     { d: "M20 3.5L33.5 7.5V19C33.5 27.5 27.8 33.6 20 36.5C12.2 33.6 6.5 27.5 6.5 19V7.5L20 3.5Z", c: [20, 19.5], s: 1 },
+  arco:      { d: "M20 3C25.8 3 30.6 4.3 33.8 6V19C33.8 27.8 27.6 33.8 20 36.8C12.4 33.8 6.2 27.8 6.2 19V6C9.4 4.3 14.2 3 20 3Z", c: [20, 19], s: 1 },
+  retangulo: { d: "M9 4H31C32.7 4 34 5.3 34 7V21C34 28.5 27.8 34 20 37C12.2 34 6 28.5 6 21V7C6 5.3 7.3 4 9 4Z", c: [20, 19.5], s: 1 }
+};
+
+// Símbolos desenhados em torno de (0,0), cabendo num raio de ~9.
+// `c` = cor do símbolo, `f` = cor do fundo (para vazados e detalhes).
+const estrelaPts = Array.from({ length: 10 }, (_, i) => {
+  const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.7 : 8.6;
+  return `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
+}).join("L");
+const BRASAO_SIMBOLOS = {
+  estrela: (c) => `<path d="M${estrelaPts}Z" fill="${c}"/>`,
+  onda: (c) => `<path d="M-9 -3.5Q-6.75 -6.5 -4.5 -3.5T0 -3.5T4.5 -3.5T9 -3.5M-9 3.5Q-6.75 0.5 -4.5 3.5T0 3.5T4.5 3.5T9 3.5" stroke="${c}" stroke-width="2.3" stroke-linecap="round"/>`,
+  chama: (c) => `<path d="M0.5 -9C3.5 -5 7 -2.2 7 2.8C7 6.8 3.8 9.2 0 9.2C-3.8 9.2 -7 6.8 -7 2.8C-7 -0.4 -5 -2.6 -3.2 -4.2C-3.2 -1.6 -2 0 -0.4 0.6C-1.6 -2.8 -1 -6.2 0.5 -9Z" fill="${c}"/>`,
+  ancora: (c) => `<g stroke="${c}" stroke-width="2" stroke-linecap="round" fill="none"><circle cx="0" cy="-6.6" r="2"/><path d="M0 -4.6V8.4M-4.2 -1.6H4.2M-7.4 2.6C-6.6 6.6 -3.4 8.4 0 8.4C3.4 8.4 6.6 6.6 7.4 2.6"/></g>`,
+  joia: (c, f) => `<path d="M-7.5 -2.6L-3.8 -7.2H3.8L7.5 -2.6L0 8.6Z" fill="${c}"/><path d="M-7.5 -2.6H7.5M-3.8 -7.2L-1.6 -2.6L0 8.6M3.8 -7.2L1.6 -2.6L0 8.6" stroke="${f}" stroke-width="0.9" stroke-linejoin="round"/>`,
+  sol: (c) => `<circle r="4.3" fill="${c}"/><g stroke="${c}" stroke-width="2" stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4; return `<path d="M${(Math.cos(a) * 6.2).toFixed(2)} ${(Math.sin(a) * 6.2).toFixed(2)}L${(Math.cos(a) * 8.8).toFixed(2)} ${(Math.sin(a) * 8.8).toFixed(2)}"/>`; }).join("")}</g>`,
+  ave: (c) => `<g transform="translate(-19.8 -19.5)"><path d="M12 15.5L15.5 13.8C16.3 12.2 18 11.4 19.6 11.8C21.4 12.2 22.4 13.6 22.6 15.2C25 16.4 26.6 18.8 27.2 21.6L27.4 24.4L25.2 23.4C24 24.6 22.2 25.3 20.4 25.1L19.8 27.2H18.6L19 24.8C17 24 15.9 22.4 15.9 20.4C15.9 18.8 16.4 17.4 17 16.6Z" fill="${c}"/></g>`,
+  lua: (c) => `<path d="M2.5 -8.12A8.5 8.5 0 1 0 2.5 8.12A9.5 9.5 0 0 1 2.5 -8.12Z" fill="${c}"/>`,
+  engrenagem: (c, f) => `<g fill="${c}">${Array.from({ length: 8 }, (_, i) => `<rect x="-1.7" y="-9" width="3.4" height="4.2" rx="0.6" transform="rotate(${i * 45})"/>`).join("")}<circle r="6.2"/></g><circle r="2.5" fill="${f}"/>`,
+  lanca: (c) => `<path d="M0 -9.2L2.8 -3.6H1V9H-1V-3.6H-2.8Z" fill="${c}"/><path d="M-3.4 -1.4H3.4" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`,
+  zigue: (c) => `<path d="M-8.5 -5.5L-4.25 -0.5L0 -5.5L4.25 -0.5L8.5 -5.5M-8.5 2L-4.25 7L0 2L4.25 7L8.5 2" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  chevron: (c) => `<path d="M-7.5 -5.5L0 0.5L7.5 -5.5M-7.5 1.5L0 7.5L7.5 1.5" stroke="${c}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+  bola: (c, f) => {
+    const pent = Array.from({ length: 5 }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [Math.cos(a) * 3, Math.sin(a) * 3]; });
+    const raios = pent.map(([x, y]) => `M${x.toFixed(2)} ${y.toFixed(2)}L${(x * 2.45).toFixed(2)} ${(y * 2.45).toFixed(2)}`).join("");
+    return `<circle r="8" fill="${c}"/><path d="M${pent.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join("L")}Z" fill="${f}"/><path d="${raios}" stroke="${f}" stroke-width="1.1"/>`;
+  },
+  torre: (c, f) => `<path d="M-5.6 8.6V-3.4H-6.8V-8.6H-4.1V-6.4H-1.35V-8.6H1.35V-6.4H4.1V-8.6H6.8V-3.4H5.6V8.6Z" fill="${c}"/><path d="M-1.9 8.6V4.1A1.9 1.9 0 0 1 1.9 4.1V8.6Z" fill="${f}"/>`,
+  folha: (c, f) => `<path d="M0 -9.2C6.4 -5 7.2 3.4 0 9.2C-7.2 3.4 -6.4 -5 0 -9.2Z" fill="${c}"/><path d="M0 -5.6V7" stroke="${f}" stroke-width="1.1" stroke-linecap="round"/>`,
+  louros: (c) => {
+    // Coroa de louros: dois ramos subindo pelos lados de um círculo, presos
+    // embaixo. t = ângulo a partir do ponto de baixo; cada folha deita na tangente.
+    const folhas = [];
+    for (const lado of [-1, 1]) for (const t of [22, 52, 82, 112, 142]) {
+      const r = t * Math.PI / 180;
+      const x = (lado * 7 * Math.sin(r)).toFixed(2), y = (0.6 + 7 * Math.cos(r)).toFixed(2);
+      folhas.push(`<ellipse cx="${x}" cy="${y}" rx="1.35" ry="2.7" transform="rotate(${lado * (90 - t)} ${x} ${y})" fill="${c}"/>`);
+    }
+    return folhas.join("") + `<path d="M-2.2 8.6L0 7.1L2.2 8.6" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  },
+  vulcao: (c) => `<path d="M-9 8.4L-3.2 -2.6H3.2L9 8.4Z" fill="${c}"/><path d="M-2.4 -2.6L-1 -8.2L0.6 -4.6L2.2 -8.8L3 -2.6Z" fill="#ff7043"/>`
+};
+
+let brasaoSeq = 0;
+function brasaoGerado(t, size) {
+  const [formaId, fundo, simbolo, cor1, cor2, corSimb, borda] = t.b;
+  const forma = BRASAO_FORMAS[formaId] || BRASAO_FORMAS.escudo;
+  // clipPath precisa de id único: o mesmo escudo aparece várias vezes na tela.
+  const clip = `bclip${++brasaoSeq}`;
+  let padrao = "";
+  if (fundo === "metades") padrao = `<rect x="20" y="0" width="20" height="40" fill="${cor2}"/>`;
+  else if (fundo === "listras") padrao = [7.1, 17.4, 27.7].map(x => `<rect x="${x}" y="0" width="5.15" height="40" fill="${cor2}"/>`).join("");
+  else if (fundo === "faixa") padrao = `<path d="M0 26L26 0H38L0 38Z" fill="${cor2}"/>`;
+  // Símbolo por cima de fundo com padrão ganha um disco liso, senão some nas listras.
+  const disco = (simbolo && fundo === "listras") ? `<circle r="10.4" fill="${cor2}"/>` : "";
+  const [cx, cy] = forma.c;
+  const simb = simbolo ? `<g transform="translate(${cx} ${cy}) scale(${forma.s})">${disco}${BRASAO_SIMBOLOS[simbolo](corSimb, fundo === "listras" ? cor2 : cor1)}</g>` : "";
+  return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs><clipPath id="${clip}"><path d="${forma.d}"/></clipPath></defs>
+    <path d="${forma.d}" fill="${cor1}"/>
+    ${padrao ? `<g clip-path="url(#${clip})">${padrao}</g>` : ""}
+    ${simb}
+    <path d="${forma.d}" stroke="${borda}" stroke-width="1.9" stroke-linejoin="round"/>
+  </svg>`;
+}
 
 function getTeamBadgeSvg(id, size=28) {
   switch(id) {
-    case 'psg':
+    case 'seine_pulse': // escudo de ponta: batimento (pulse) sobre o rio
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="20" cy="20" r="19" fill="#001e40" stroke="#da291c" stroke-width="2"/>
-        <circle cx="20" cy="20" r="14" fill="#ffffff" fill-opacity="0.15" stroke="#ffd700" stroke-width="1"/>
-        <path d="M20 7L20 33" stroke="#da291c" stroke-width="5" stroke-linecap="round"/>
-        <path d="M17 7L17 33M23 7L23 33" stroke="#ffffff" stroke-width="1.5"/>
-        <path d="M20 10L14 30H26L20 10Z" fill="#da291c" stroke="#ffffff" stroke-width="1"/>
-        <path d="M17 23H23" stroke="#ffffff" stroke-width="1.5"/>
-        <circle cx="20" cy="15" r="1.5" fill="#ffd700"/>
+        <path d="M20 3.5L33.5 7.5V19C33.5 27.5 27.8 33.6 20 36.5C12.2 33.6 6.5 27.5 6.5 19V7.5L20 3.5Z" fill="#001e40" stroke="#da291c" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M20 6.2L30.8 9.4V19C30.8 26 26.2 31 20 33.6C13.8 31 9.2 26 9.2 19V9.4L20 6.2Z" stroke="#ffffff" stroke-opacity="0.3" stroke-width="0.8"/>
+        <path d="M9.5 18.5H14.2L16.4 12.5L20 25L23.2 15L25.2 18.5H30.5" stroke="#da291c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12.5 27.5C14.2 26.3 15.8 26.3 17.5 27.5S20.8 28.7 22.5 27.5S25.8 26.3 27.5 27.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
       </svg>`;
-    case 'real_madrid':
+    case 'aurora_madrid': // medalhão: sol nascendo no horizonte
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 11L14 6L20 9L26 6L28 11H12Z" fill="#e0b115" stroke="#ffffff" stroke-width="1"/>
-        <circle cx="20" cy="5" r="1.5" fill="#ffffff"/>
-        <circle cx="14" cy="5" r="1" fill="#da291c"/>
-        <circle cx="26" cy="5" r="1" fill="#0066b2"/>
-        <circle cx="20" cy="23" r="15" fill="#ffffff" stroke="#e0b115" stroke-width="2"/>
-        <path d="M9 13L29 33" stroke="#2c2a74" stroke-width="4.5" stroke-linecap="round"/>
-        <circle cx="20" cy="23" r="11" fill="none" stroke="#e0b115" stroke-width="1.2"/>
-        <text x="20" y="27" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="900" fill="#e0b115">RMCF</text>
+        <circle cx="20" cy="20" r="18" fill="#ffffff" stroke="#e0b115" stroke-width="2"/>
+        <path d="M4.28 23H35.72A16 16 0 0 1 4.28 23Z" fill="#2c2a74"/>
+        <path d="M13 23A7 7 0 0 1 27 23Z" fill="#e0b115"/>
+        <path d="M20 13.5V10.5M24.75 14.77L26.25 12.17M15.25 14.77L13.75 12.17M28.23 18.25L30.83 16.75M11.77 18.25L9.17 16.75" stroke="#e0b115" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M4.3 23H35.7" stroke="#e0b115" stroke-width="1.2"/>
+        <path d="M14 27H26M16.5 30.5H23.5" stroke="#e0b115" stroke-opacity="0.7" stroke-width="1.2" stroke-linecap="round"/>
       </svg>`;
-    case 'chelsea':
+    case 'thames_ravens': // escudo clássico: corvo pousado, de perfil, num disco branco
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="20" cy="20" r="19" fill="#034694" stroke="#d1ab3e" stroke-width="2"/>
-        <circle cx="20" cy="20" r="14" fill="#ffffff" stroke="#d1ab3e" stroke-width="1"/>
-        <path d="M17 12C17 12 21 11 23 14C24 16 22 18 20 19L24 28H21L19 23L17 28H14L16 19C14 18 15 14 17 12Z" fill="#034694" stroke="#d1ab3e" stroke-width="0.8"/>
-        <circle cx="24" cy="14" r="1.2" fill="#da291c"/>
-        <path d="M23 10L25 15" stroke="#d1ab3e" stroke-width="1.5"/>
+        <path d="M6.5 5.5H33.5V18C33.5 27 27.5 33.5 20 36.5C12.5 33.5 6.5 27 6.5 18V5.5Z" fill="#034694" stroke="#d1ab3e" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="20" cy="18.5" r="10" fill="#ffffff"/>
+        <path d="M12 15.5L15.5 13.8C16.3 12.2 18 11.4 19.6 11.8C21.4 12.2 22.4 13.6 22.6 15.2C25 16.4 26.6 18.8 27.2 21.6L27.4 24.4L25.2 23.4C24 24.6 22.2 25.3 20.4 25.1L19.8 27.2H18.6L19 24.8C17 24 15.9 22.4 15.9 20.4C15.9 18.8 16.4 17.4 17 16.6Z" fill="#0b1426"/>
+        <circle cx="17.7" cy="14.3" r="0.75" fill="#ffffff"/>
+        <path d="M15 31L20 33L25 31" stroke="#d1ab3e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>`;
-    case 'inter':
+    case 'milano_vortex': // hexágono: redemoinho dourado
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="20" cy="20" r="19" fill="#111111" stroke="#cba052" stroke-width="2"/>
-        <circle cx="20" cy="20" r="15" fill="#010e80" stroke="#ffffff" stroke-width="1"/>
-        <circle cx="20" cy="20" r="12" fill="#111111" stroke="#cba052" stroke-width="1"/>
-        <text x="20" y="24.5" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="900" fill="#ffffff" letter-spacing="1">IM</text>
-        <circle cx="20" cy="20" r="6" fill="none" stroke="#cba052" stroke-width="1"/>
+        <path d="M20 2.5L35.2 11.25V28.75L20 37.5L4.8 28.75V11.25Z" fill="#111111" stroke="#cba052" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M20 6L32.1 13V27L20 34L7.9 27V13Z" fill="#010e80"/>
+        <path d="M20 19A2 2 0 0 1 24 19A4 4 0 0 1 16 19A6 6 0 0 1 28 19A8 8 0 0 1 12 19" stroke="#cba052" stroke-width="2.2" stroke-linecap="round"/>
       </svg>`;
-    case 'bayern':
+    case 'isar_peak': // escudo de cantos redondos: pico nevado e o rio
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="20" cy="20" r="19" fill="#dc052d" stroke="#ffffff" stroke-width="2"/>
-        <circle cx="20" cy="20" r="13" fill="#ffffff" stroke="#0066b2" stroke-width="1.5"/>
-        <g transform="translate(13, 13) rotate(45)">
-          <rect x="0" y="0" width="5" height="5" fill="#0066b2"/>
-          <rect x="5" y="0" width="5" height="5" fill="#ffffff"/>
-          <rect x="0" y="5" width="5" height="5" fill="#ffffff"/>
-          <rect x="5" y="5" width="5" height="5" fill="#0066b2"/>
-        </g>
-        <circle cx="20" cy="20" r="13" fill="none" stroke="#dc052d" stroke-width="2"/>
+        <path d="M9 4H31C32.7 4 34 5.3 34 7V21C34 28.5 27.8 34 20 37C12.2 34 6 28.5 6 21V7C6 5.3 7.3 4 9 4Z" fill="#dc052d" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M8.5 27L16 15.5L19.5 20.5L23.5 12L31.5 27Z" fill="#ffffff"/>
+        <path d="M23.5 12L31.5 27H26.5L22 19Z" fill="#0066b2" fill-opacity="0.35"/>
+        <path d="M12 30.5C14.7 29.3 17.3 29.3 20 30.5S25.3 31.7 28 30.5" stroke="#ffffff" stroke-opacity="0.85" stroke-width="1.5" stroke-linecap="round"/>
       </svg>`;
-    case 'barcelona':
+    case 'brisa_catalana': // losango grená/azul: rajadas de vento
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M8 8C14 6 26 6 32 8V20C32 28 20 34 20 34C20 34 8 28 8 20V8Z" fill="#a50044" stroke="#edbb00" stroke-width="2"/>
-        <path d="M8 8H20V17H8V8Z" fill="#ffffff"/>
-        <path d="M13 8V17M8 12.5H20" stroke="#da291c" stroke-width="2"/>
-        <path d="M20 8H32V17H20V8Z" fill="#edbb00"/>
-        <path d="M23 8V17M26 8V17M29 8V17" stroke="#da291c" stroke-width="1.5"/>
-        <path d="M8 17H32V19H8V17Z" fill="#edbb00"/>
-        <path d="M12 19V30M16 19V32M24 19V32M28 19V30" stroke="#004d98" stroke-width="2.5"/>
-        <circle cx="20" cy="25" r="2.5" fill="#edbb00" stroke="#ffffff" stroke-width="0.8"/>
+        <path d="M20 2.5L37.5 20L20 37.5L2.5 20Z" fill="#004d98"/>
+        <path d="M20 2.5V37.5L2.5 20Z" fill="#a50044"/>
+        <path d="M8.5 16.5C13 13.5 18.5 19.5 25 15.5C27 14.3 29 14.3 30.5 15.2M6.5 21C12 17.8 17.5 24 24.5 20C27.5 18.4 30.5 18.6 33 20M10 25.5C14.5 23.2 19 27.5 24 24.8C25.6 24 27.2 23.9 28.5 24.4" stroke="#edbb00" stroke-width="1.9" stroke-linecap="round"/>
+        <path d="M20 2.5L37.5 20L20 37.5L2.5 20Z" stroke="#edbb00" stroke-width="1.8" stroke-linejoin="round"/>
       </svg>`;
-    case 'arsenal':
+    case 'forge_united': // escudo chanfrado: bigorna soltando faísca
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M8 6C14 5 26 5 32 6V22C32 29 20 35 20 35C20 35 8 29 8 22V6Z" fill="#db0007" stroke="#9c824a" stroke-width="2"/>
-        <path d="M10 8C15 7 25 7 30 8V21C30 27 20 32 20 32C20 32 10 27 10 21V8Z" fill="#db0007" stroke="#ffffff" stroke-width="1"/>
-        <path d="M28 17L14 19L13 21L28 20V17Z" fill="#9c824a" stroke="#ffffff" stroke-width="0.8"/>
-        <circle cx="19" cy="22" r="3.5" fill="#9c824a" stroke="#ffffff" stroke-width="1"/>
-        <circle cx="19" cy="22" r="1.5" fill="#db0007"/>
+        <path d="M11 4H29L34.5 9.5V21C34.5 28.5 28.2 34 20 37C11.8 34 5.5 28.5 5.5 21V9.5Z" fill="#db0007" stroke="#9c824a" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M12 6.8H28L31.8 10.6V21C31.8 27 26.8 31.6 20 34.2C13.2 31.6 8.2 27 8.2 21V10.6Z" stroke="#ffffff" stroke-opacity="0.3" stroke-width="0.8"/>
+        <path d="M9.5 17H30V20H26.2C25 20 24.4 20.8 24.4 22V24.6H27V27.6H14.6V24.6H17.2V22C17.2 20.8 16.6 20 15.4 20H13.2C11.2 20 9.9 18.8 9.5 17Z" fill="#ffffff"/>
+        <path d="M19.5 14L18.6 10.8M22.3 13.6L23.2 10.4M25 14.4L27 12" stroke="#ffd54a" stroke-width="1.6" stroke-linecap="round"/>
       </svg>`;
-    case 'flamengo':
+    case 'guanabara_faisca': // medalhão: morros da baía e a faísca
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M8 8C14 6 26 6 32 8V20C32 28 20 34 20 34C20 34 8 28 8 20V8Z" fill="#111111" stroke="#c3281e" stroke-width="2"/>
-        <path d="M8 12H32M8 18H32M8 24H32M8 30H28" stroke="#c3281e" stroke-width="3"/>
-        <path d="M8 8H20V18H8V8Z" fill="#c3281e"/>
-        <text x="14" y="15" text-anchor="middle" font-family="serif" font-size="7.5" font-weight="900" fill="#ffffff">CRF</text>
+        <circle cx="20" cy="20" r="18" fill="#111111" stroke="#c3281e" stroke-width="2.2"/>
+        <circle cx="20" cy="20" r="14.8" stroke="#ffffff" stroke-opacity="0.18" stroke-width="0.9"/>
+        <path d="M6.5 28.5C9 28.5 10.2 22.5 13.2 22.5C15.4 22.5 16 26 17.6 26C18.8 26 19.8 16.5 24.6 16.5C29.2 16.5 30.6 28.5 33.5 28.5Z" fill="#c3281e"/>
+        <path d="M11.5 31.6C13.5 30.7 15.5 30.7 17.5 31.6S21.5 32.5 23.5 31.6S27.5 30.7 29.5 31.6" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M13 7L14.4 11.1L18.5 12.5L14.4 13.9L13 18L11.6 13.9L7.5 12.5L11.6 11.1Z" fill="#ffffff"/>
+        <circle cx="18.5" cy="8.5" r="0.9" fill="#ffffff"/>
       </svg>`;
-    case 'palmeiras':
+    case 'paulista_atlas': // escudo de topo curvo: globo sobre os ombros do Atlas
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="20" cy="20" r="19" fill="#006437" stroke="#ffffff" stroke-width="2"/>
-        <circle cx="20" cy="20" r="14" fill="#ffffff" stroke="#006437" stroke-width="1.5"/>
-        <circle cx="20" cy="20" r="11" fill="#006437" stroke="#c5a059" stroke-width="1"/>
-        <path d="M17 13H22C24 13 25.5 14.5 25.5 16.5C25.5 18.5 24 20 22 20H19V27H17V13ZM19 15V18H21.5C22.3 18 23 17.3 23 16.5C23 15.7 22.3 15 21.5 15H19Z" fill="#ffffff" stroke="#c5a059" stroke-width="0.5"/>
+        <path d="M20 3C25.8 3 30.6 4.3 33.8 6V19C33.8 27.8 27.6 33.8 20 36.8C12.4 33.8 6.2 27.8 6.2 19V6C9.4 4.3 14.2 3 20 3Z" fill="#006437" stroke="#c5a059" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle cx="20" cy="18" r="8.6" stroke="#ffffff" stroke-width="1.7"/>
+        <ellipse cx="20" cy="18" rx="3.8" ry="8.6" stroke="#ffffff" stroke-width="1.1"/>
+        <path d="M11.4 18H28.6" stroke="#ffffff" stroke-width="1.1"/>
+        <path d="M12.6 13.6H27.4M12.6 22.4H27.4" stroke="#ffffff" stroke-opacity="0.8" stroke-width="1"/>
+        <path d="M12 30C16.5 27 23.5 27 28 30" stroke="#c5a059" stroke-width="2.2" stroke-linecap="round"/>
       </svg>`;
-    case 'dortmund':
+    case 'ruhr_volt': // pentágono preto: raio amarelo
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="20" cy="20" r="19" fill="#fde100" stroke="#111111" stroke-width="2.5"/>
-        <circle cx="20" cy="20" r="15" fill="#fde100" stroke="#111111" stroke-width="1.2"/>
-        <text x="20" y="22" text-anchor="middle" font-family="sans-serif" font-size="8.5" font-weight="900" fill="#111111" letter-spacing="0.5">BVB</text>
-        <text x="20" y="29" text-anchor="middle" font-family="sans-serif" font-size="6.5" font-weight="900" fill="#111111">09</text>
+        <path d="M6 5H34V20.5L20 36.5L6 20.5Z" fill="#111111" stroke="#fde100" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M23 7.5L13.5 20H19.2L17.2 29L26.5 16.5H20.9Z" fill="#fde100"/>
       </svg>`;
-    default:
+    default: {
+      const extra = TIMES_EXTRAS.find(t => t.id === id);
+      if(extra) return brasaoGerado(extra, size);
       return `<svg width="${size}" height="${size}" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" fill="#ffd700"/></svg>`;
+    }
   }
 }
 
 function getTeamById(id) {
-  return TEAMS.find(t => t.id === id) || TEAMS[7];
+  return TEAMS.find(t => t.id === id) || TIMES_EXTRAS.find(t => t.id === id) || TEAMS[7];
 }
 
 let matchTeams = {
-  home: getTeamById("flamengo"),
-  away: getTeamById("palmeiras")
+  home: getTeamById("guanabara_faisca"),
+  away: getTeamById("paulista_atlas")
 };
 
 let setupTargetSide = "home"; // 'home' | 'away'
@@ -10406,10 +10731,17 @@ function setMatchTeams(homeIdOrObj, awayIdOrObj) {
 
 function initSavedMatchTeams() {
   try {
-    const sHome = localStorage.getItem("fut_cria_home_team");
-    const sAway = localStorage.getItem("fut_cria_away_team");
-    if(sHome) matchTeams.home = getTeamById(sHome);
-    if(sAway) matchTeams.away = getTeamById(sAway);
+    // Só aceita id que ainda existe. Quem salvou um time antes da troca de
+    // nomes tem ids antigos guardados; passar isso ao getTeamById cairia no
+    // fallback para os DOIS lados, e casa e visitante entrariam em campo com o
+    // mesmo uniforme.
+    const sHome = TEAMS.find(t => t.id === localStorage.getItem("fut_cria_home_team"));
+    const sAway = TEAMS.find(t => t.id === localStorage.getItem("fut_cria_away_team"));
+    if(sHome) matchTeams.home = sHome;
+    if(sAway) matchTeams.away = sAway;
+    if(matchTeams.home === matchTeams.away) {
+      matchTeams.away = getTeamById(matchTeams.home.id === "paulista_atlas" ? "guanabara_faisca" : "paulista_atlas");
+    }
   } catch(e){}
   updateMpTeamUI();
   updateHudTeamBadges();
@@ -10422,22 +10754,35 @@ function updateMpTeamUI() {
   if(nameEl) nameEl.textContent = matchTeams.home.name;
 }
 
+// Cor do nome no placar: a da camisa, desde que dê para ler no fundo escuro.
+// Camisa branca vira dourado (como sempre foi); camisa escura (azul-marinho,
+// preto, a reserva preta da Liga dos Crias) cai para outra cor do clube — antes
+// o nome desses times sumia no placar.
+function corDoPlacar(team){
+  if(team.primary === "#ffffff") return "#ffd700";
+  const luz = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126*r + 0.7152*g + 0.0722*b; };
+  for(const c of [team.primary, team.secondary, team.accent]){
+    if(c && /^#[0-9a-f]{6}$/i.test(c) && c.toLowerCase() !== "#ffffff" && luz(c) > 0.18) return c;
+  }
+  return "#ffd700";
+}
+
 function updateHudTeamBadges(team0 = matchTeams.home, team1 = matchTeams.away) {
   const hBadge0 = $("#hudBadgeHome"), hName0 = $("#hudNameHome"), hDot0 = $("#hudDotHome");
   const hBadge1 = $("#hudBadgeAway"), hName1 = $("#hudNameAway"), hDot1 = $("#hudDotAway");
   if(hBadge0) hBadge0.innerHTML = getTeamBadgeSvg(team0.id, 24);
   if(hName0) {
     hName0.textContent = team0.short;
-    hName0.style.color = team0.primary === "#ffffff" ? "#ffd700" : team0.primary;
+    hName0.style.color = corDoPlacar(team0);
   }
-  if(hDot0) hDot0.style.backgroundColor = team0.primary === "#ffffff" ? "#ffd700" : team0.primary;
+  if(hDot0) hDot0.style.backgroundColor = corDoPlacar(team0);
 
   if(hBadge1) hBadge1.innerHTML = getTeamBadgeSvg(team1.id, 24);
   if(hName1) {
     hName1.textContent = team1.short;
-    hName1.style.color = team1.primary === "#ffffff" ? "#ffd700" : team1.primary;
+    hName1.style.color = corDoPlacar(team1);
   }
-  if(hDot1) hDot1.style.backgroundColor = team1.primary === "#ffffff" ? "#ffd700" : team1.primary;
+  if(hDot1) hDot1.style.backgroundColor = corDoPlacar(team1);
 }
 
 function renderMatchSetupShowcase() {
@@ -10497,17 +10842,17 @@ function renderMatchSetupGrid() {
 
     item.innerHTML = `
       <div class="matchSetupItemSvg">${getTeamBadgeSvg(team.id, 32)}</div>
-      <div class="matchSetupItemName">${team.short}</div>
+      <div class="matchSetupItemName">${team.name}</div>
       ${tag}
     `;
 
     item.addEventListener("click", () => {
       if(setupTargetSide === "home") {
-        const newAway = (matchTeams.away.id === team.id) ? (team.id === "real_madrid" ? "barcelona" : "real_madrid") : matchTeams.away.id;
+        const newAway = (matchTeams.away.id === team.id) ? (team.id === "aurora_madrid" ? "brisa_catalana" : "aurora_madrid") : matchTeams.away.id;
         setMatchTeams(team.id, newAway);
         setupTargetSide = "away"; // Alterna automaticamente para facilitar a escolha do adversário
       } else {
-        const newHome = (matchTeams.home.id === team.id) ? (team.id === "flamengo" ? "palmeiras" : "flamengo") : matchTeams.home.id;
+        const newHome = (matchTeams.home.id === team.id) ? (team.id === "guanabara_faisca" ? "paulista_atlas" : "guanabara_faisca") : matchTeams.home.id;
         setMatchTeams(newHome, team.id);
       }
       renderMatchSetupShowcase();
@@ -10566,7 +10911,7 @@ function openTeamPicker(side = "home") {
     `;
     item.addEventListener("click", () => {
       if(pickingTeamSide === "mp" || pickingTeamSide === "home") {
-        setMatchTeams(team.id, matchTeams.away.id === team.id ? (team.id === "real_madrid" ? "barcelona" : "real_madrid") : matchTeams.away.id);
+        setMatchTeams(team.id, matchTeams.away.id === team.id ? (team.id === "aurora_madrid" ? "brisa_catalana" : "aurora_madrid") : matchTeams.away.id);
       } else {
         setMatchTeams(matchTeams.home.id, team.id);
       }
@@ -11020,10 +11365,351 @@ function nearestOpponentDist(c){
   return best;
 }
 
+/* ═══════════════ IA DA LIGA DOS CRIAS ═══════════════
+   A IA de sempre (updateField, abaixo) decide por sorteio a cada quadro:
+   chuta "quando dá" com a mira espalhada pelo gol, só toca a bola sob pressão
+   e, sem ela, fica num desenho fixo em volta da bola. Na Liga dos Crias o time
+   rival joga com esta aqui, que decide com critério:
+
+     · com a bola: finaliza quando a linha até o canto está livre, mirando o
+       lado aberto do goleiro com a MESMA balística do chute do jogador (altura
+       resolvida e curva compensada); toca na frente de quem está correndo, só
+       por linha de passe livre; conduz desviando do marcador e dribla para o
+       lado aberto;
+     · sem a bola: o mais perto pressiona pelo lado do gol, os outros marcam os
+       atacantes mais perigosos cortando a linha de passe, e perto da área a
+       pressão dobra; bola solta, vai quem CHEGA antes (interceptação
+       calculada), não quem está mais perto;
+     · no ataque, os homens de frente atacam o espaço e o volante segura atrás.
+
+   Todos os bots da Liga jogam assim: o rival no nível `iaRivalNivel` (0,6 a
+   1,0, pelo pote e pela fase), os seus companheiros num nível fixo e menor
+   (`iaAliadoNivel`). Com os companheiros na IA antiga — que nem vai ao
+   encontro do passe — o seu time não conseguia trocar dois toques. O nível
+   regula reação, precisão, velocidade e pressão. A partida rápida não passa
+   por aqui (nível 0). */
+
+let iaAliadoNivel = 0;
+const iaNivel = (c) => c.team === 1 ? iaRivalNivel : iaAliadoNivel;
+
+// Quanto o rival corre a mais que a IA comum (até +7% no nível máximo).
+const iaVel = (dif) => 1 + 0.07 * dif;
+
+// Algum adversário de `time` no corredor a→b (largura `larg`)?
+function iaLinhaLivre(ax, az, bx, bz, time, larg, ignoraGoleiro = true){
+  const dx = bx - ax, dz = bz - az, L2 = dx*dx + dz*dz;
+  if(L2 < 0.01) return true;
+  for(const o of chars){
+    if(o.team === time) continue;
+    if(ignoraGoleiro && o.role === "keeper") continue;
+    if(o.state === "fall" || o.state === "foul" || o.stunned > 0) continue;
+    const px = o.root.position.x - ax, pz = o.root.position.z - az;
+    const t = (px*dx + pz*dz) / L2;
+    if(t < 0.06 || t > 1) continue;
+    const qx = px - t*dx, qz = pz - t*dz;
+    if(qx*qx + qz*qz < larg*larg) return false;
+  }
+  return true;
+}
+
+// Adversário de linha (de quem é do `time`) mais perto do ponto.
+function iaMaisPerto(x, z, time){
+  let o = null, d = 1e9;
+  for(const c of chars){
+    if(c.team === time || c.role === "keeper" || c.state === "fall" || c.state === "foul") continue;
+    const dd = Math.hypot(c.root.position.x - x, c.root.position.z - z);
+    if(dd < d){ d = dd; o = c; }
+  }
+  return { o, d };
+}
+
+function iaGoleiroContra(time){
+  for(const c of chars) if(c.team !== time && c.role === "keeper") return c;
+  return null;
+}
+
+// Onde `c`, correndo a `vmax`, alcança a bola. A bola é projetada com o mesmo
+// atrito de updateBall (no chão ~5,7/s, no ar ~0,24/s).
+function iaInterceptar(c, vmax){
+  const lam = ball.position.y > 0.6 ? 0.24 : 5.66;
+  let x = ball.position.x, z = ball.position.z;
+  for(let i = 1; i <= 26; i++){
+    const t = i * 0.08, k = (1 - Math.exp(-lam * t)) / lam;
+    x = clamp(ball.position.x + ballVel.x * k, -HW + 0.8, HW - 0.8);
+    z = clamp(ball.position.z + ballVel.z * k, -HH + 0.8, HH - 0.8);
+    if(Math.hypot(x - c.root.position.x, z - c.root.position.z) / vmax <= t + 0.05) return { t, x, z };
+  }
+  return { t: 2.4 + Math.hypot(x - c.root.position.x, z - c.root.position.z) / vmax, x, z };
+}
+
+function iaLadoAberto(c, o){
+  let lado = c.root.position.x - o.root.position.x >= 0 ? 1 : -1;
+  if(Math.abs(c.root.position.x + lado * 4) > HW - 3) lado = -lado;   // não se espremer na lateral
+  return lado;
+}
+
+// Canto para finalizar: o lado com mais espaço entre o goleiro e a trave. Só
+// devolve alvo se a linha estiver livre e valer a pena daqui.
+function iaAvaliarChute(c, atk, dif, goalDist){
+  if(goalDist > 24) return null;
+  const bx = ball.position.x, gz = atk * HH;
+  if(Math.abs(bx) > GHW + goalDist * 0.55) return null;            // ângulo fechado demais
+  const gk = iaGoleiroContra(c.team);
+  const gx = gk ? gk.root.position.x : 0;
+  const lado = (GHW - gx) >= (gx + GHW) ? 1 : -1;
+  const alvoX = lado * (GHW - 1.8 - Math.random() * 2.6);
+  const livre = iaLinhaLivre(bx, ball.position.z, alvoX, gz, c.team, 0.75);
+  // Com a linha livre, quanto mais perto mais vontade. Travado, só na cara do
+  // gol — ou de vez em quando de média distância, que rende rebote e confusão.
+  let p = livre ? clamp(1.1 - goalDist / 13, 0.03, 0.9) : (goalDist < 6 ? 0.4 : goalDist < 13 ? 0.08 : 0);
+  p *= 0.55 + 0.35 * dif;   // quem é melhor arrisca mais
+  if(livre && gk && Math.abs(gk.root.position.x - alvoX) > 6) p += 0.2;   // goleiro fora do lance
+  if(Math.random() > p) return null;
+  return { x: alvoX, z: gz, y: 0.6 + Math.random() * 2.3 };
+}
+
+function iaChutar(c, alvo, dif){
+  const dx = alvo.x - ball.position.x, dz = alvo.z - ball.position.z, d = Math.hypot(dx, dz);
+  const sp = 25 + 5 * dif + Math.random() * 5;
+  // Colocado com efeito: a saída abre e a curva traz a bola de volta ao canto
+  // (mesma conta do chute do jogador). O mais habilidoso entorta mais.
+  const spin = (Math.random() < 0.5 ? -1 : 1) * CHUTE.curvaTec * (0.2 + 0.5 * dif) * Math.random();
+  const tVoo = tempoDeVoo(d + CHUTE.folgaGol, sp);
+  const abertura = clamp(Math.atan2(desvioCurva(spin, sp, tVoo), d), -CHUTE.aberturaMax, CHUTE.aberturaMax);
+  const erro = 0.6 + (1 - dif) * 3.0 + d * 0.06;   // metros de erro na linha do gol
+  const ang = Math.atan2(dx, dz) + abertura + (Math.random() - 0.5) * 2 * erro / Math.max(1, d);
+  ball.position.y = Math.max(ball.position.y, 0.35);
+  ballVel.set(Math.sin(ang) * sp, 0, Math.cos(ang) * sp);
+  ballVel.y = Math.max(CHUTE.alturaMin, (alvo.y - ball.position.y) / tVoo + 0.5 * 18 * tVoo);
+  ballSpin.set(0, spin, 0);
+  c.yaw = Math.atan2(dx, dz);
+  c.state = "shot_power"; c.cool = 0.35; c.act = 0.30; c.kick = 1.5; owner = null; shake = 0.14;
+  lastToucher = c;
+  sfx.playKick(0.9);
+}
+
+// Melhor passe: onde o companheiro VAI estar quando a bola chegar, por linha livre.
+function iaMelhorPasse(c, atk, dif){
+  let melhor = null;
+  for(const m of chars){
+    if(m.team !== c.team || m === c || m.role === "keeper") continue;
+    if(m.state === "fall" || m.state === "foul" || m.stunned > 0) continue;
+    const d0 = flat(ball.position, m.root.position);
+    if(d0 < 3.2 || d0 > 30) continue;
+    const t = d0 / (velocidadePasse(d0, 0.5).sp * 0.8) + 0.1;
+    const lead = 0.6 + 0.35 * dif;
+    const ax = clamp(m.root.position.x + m.vel.x * t * lead, -HW + 1.5, HW - 1.5);
+    const az = clamp(m.root.position.z + m.vel.z * t * lead, -HH + 1.5, HH - 1.5);
+    if(!iaLinhaLivre(ball.position.x, ball.position.z, ax, az, c.team, 1.7 - 0.4 * dif, false)) continue;
+    const livre = Math.min(iaMaisPerto(ax, az, c.team).d, 9);
+    let valor = (az - ball.position.z) * atk * 0.55 + livre * 1.4 - Math.abs(az - atk * HH) * 0.22 - d0 * 0.06;
+    if(pediuPasse(m)) valor += 1.5;
+    if(!melhor || valor > melhor.valor) melhor = { m, x: ax, z: az, d: Math.hypot(ax - ball.position.x, az - ball.position.z), valor, livre };
+  }
+  return melhor;
+}
+
+function iaPassar(c, p){
+  tA.set(p.x - ball.position.x, 0, p.z - ball.position.z).normalize();
+  c.yaw = Math.atan2(tA.x, tA.z);
+  ball.position.y = Math.max(ball.position.y, 0.3);
+  const { sp, vy } = velocidadePasse(p.d, 0.5);
+  ballVel.copy(tA).multiplyScalar(sp);
+  ballVel.y = vy;
+  p.m.callT = 0;
+  c.state = "pass"; c.act = 0.26; c.cool = 0.25; c.kick = 0.8; c.noBall = RECUO_TOQUE;
+  owner = null; lastToucher = c;
+  sfx.playKick(0.55);
+}
+
+function iaComBola(c, dt, dif, atk){
+  const vel = iaVel(dif), pos = c.root.position, gz = atk * HH;
+  if(c.state && c.state.startsWith("dribble_")){
+    dribble(c, dt);
+    tC.set(clamp(ball.position.x * 0.35, -GHW + 2, GHW - 2), 0, gz);
+    moveChar(c, tC, 12.5 * vel, dt);
+    return;
+  }
+  const marc = iaMaisPerto(pos.x, pos.z, c.team);
+  const naFrente = marc.o && (marc.o.root.position.z - pos.z) * atk > -0.5 && marc.d < 4.2;
+
+  // Para onde conduzir: ao gol, ou em diagonal para longe de quem está na frente.
+  tC.set(clamp(ball.position.x * 0.35, -GHW + 2, GHW - 2), 0, gz);
+  if(naFrente){
+    const lado = iaLadoAberto(c, marc.o);
+    tC.set(clamp(pos.x + lado * 5, -HW + 2, HW - 2), 0, pos.z + atk * 4);
+  }
+  c.yaw = angleLerp(c.yaw, Math.atan2(tC.x - pos.x, tC.z - pos.z), smooth(10, dt));
+  dribble(c, dt);
+
+  // Decide num ritmo de reação, não a cada quadro — e mais rápido quanto melhor.
+  c.iaT = (c.iaT || 0) - dt;
+  if(c.iaT <= 0 && c.kick <= 0){
+    c.iaT = 0.36 - 0.16 * dif;
+    const goalDist = Math.abs(pos.z - gz);
+    const chute = iaAvaliarChute(c, atk, dif, goalDist);
+    if(chute){ iaChutar(c, chute, dif); return; }
+    const passe = iaMelhorPasse(c, atk, dif);
+    const valorMeu = Math.min(marc.d, 9) * 1.4 - goalDist * 0.22;
+    if(passe && (marc.d < 2.3 || passe.valor > valorMeu + (3.6 - 1.4 * dif))){ iaPassar(c, passe); return; }
+    if(naFrente && marc.d < 2.8 && c.cool <= 0 && Math.random() < 0.45 + 0.4 * dif){
+      // Drible para o lado aberto: o giro sai na diagonal, não de frente pro marcador
+      c.yaw = Math.atan2(iaLadoAberto(c, marc.o) * 0.8, atk);
+      botStartDribble(c);
+      return;
+    }
+  }
+  moveChar(c, tC, 9.4 * vel, dt);
+}
+
+// Sem a bola, time dele com ela: atacar o espaço (o volante segura atrás).
+function iaApoio(c, dt, dif, atk){
+  const car = owner, vel = iaVel(dif);
+  let tx, tz;
+  if(c.side === 0){
+    tx = clamp(car.root.position.x * 0.5, -HW + 4, HW - 4);
+    tz = clamp(car.root.position.z - atk * 6, -HH + 5, HH - 5);
+  } else {
+    tx = clamp(c.side * 10 + car.root.position.x * 0.25, -HW + 3, HW - 3);
+    tz = clamp(car.root.position.z + atk * (9 + 3 * dif), -HH + 5, HH - 5);
+    if(Math.abs(atk * HH - car.root.position.z) < 22) tz = atk * (HH - 7);   // perto do gol: entra na área
+    const marc = iaMaisPerto(tx, tz, c.team);
+    if(marc.o && marc.d < 3.5) tx = clamp(tx + (tx - marc.o.root.position.x >= 0 ? 1 : -1) * (3.5 - marc.d) * 1.6, -HW + 2, HW - 2);
+    if(!pediuPasse(c) && c.kick <= 0 && Math.random() < dt * 0.8 && nearestOpponentDist(c) > 4.5) marcarPedido(c);
+  }
+  tC.set(tx, 0, tz);
+  moveChar(c, tC, (c.side === 0 ? 8.6 : 9.6) * vel, dt);
+}
+
+// Sem a bola, adversário com ela: pressão pelo lado do gol + marcação.
+function iaDefesa(c, dt, dif, atk){
+  const car = owner, vel = iaVel(dif);
+  const golZ = -atk * HH;
+  const nossos = chars.filter(m => m.team === c.team && m.role !== "keeper" && !(m.stunned > 0) && m.state !== "fall" && m.state !== "foul");
+  nossos.sort((a, b) => flat(a.root.position, car.root.position) - flat(b.root.position, car.root.position));
+  const perto = Math.abs(car.root.position.z - golZ) < 12;
+  const pressiona = car.role !== "keeper" && (c === nossos[0] || (c === nossos[1] && perto && dif >= 0.95));
+
+  if(pressiona){
+    // Contém entre o portador e o gol, a ~2 m, fechando o caminho — e só dá o
+    // bote quando decide (ver iaDisputa). Colar na bola não é marcar: com o
+    // defensor a 1 m, a bola (que anda ~0,9 m à frente do pé) ficava no raio do
+    // desarme o tempo todo e ninguém conseguia conduzir.
+    c.iaBote = Math.max(0, (c.iaBote || 0) - dt);
+    c.iaT = (c.iaT || 0) - dt;
+    if(c.iaT <= 0){
+      c.iaT = 0.36 - 0.16 * dif;
+      const dBola = flat(c.root.position, ball.position);
+      if(c === nossos[0] && dBola < 2.8 && c.cool <= 0 && Math.random() < 0.2 + 0.15 * dif) c.iaBote = 0.45;
+    }
+    if(c.iaBote > 0){
+      tC.set(ball.position.x, 0, ball.position.z);
+    } else {
+      tA.set(-car.root.position.x, 0, golZ - car.root.position.z).normalize();
+      const folga = c === nossos[0] ? 2.3 - 0.2 * dif : 2.6;
+      tC.set(car.root.position.x + tA.x * folga + car.vel.x * 0.25, 0, car.root.position.z + tA.z * folga + car.vel.z * 0.25);
+    }
+    moveChar(c, tC, 10.6 * vel, dt);
+    return;
+  }
+  // Marcação: quem não pressiona pega os atacantes mais perigosos, do mais
+  // perto do nosso gol ao mais longe. Todos chegam à mesma divisão no quadro.
+  const livres = nossos.filter(m => m !== nossos[0] && !(m === nossos[1] && perto && dif >= 0.95)).sort((a, b) => a.side - b.side);
+  const alvos = chars.filter(o => o.team !== c.team && o.role !== "keeper" && o !== car)
+    .sort((a, b) => Math.abs(a.root.position.z - golZ) - Math.abs(b.root.position.z - golZ));
+  let meu = null;
+  const usados = new Set();
+  for(const m of livres){
+    let esc = null, ed = 1e9;
+    for(const o of alvos){ if(usados.has(o)) continue; const d = flat(m.root.position, o.root.position); if(d < ed){ ed = d; esc = o; } }
+    if(esc){ usados.add(esc); if(m === c) meu = esc; }
+  }
+  if(meu){
+    // Do lado do gol, puxado para a linha de passe entre o portador e ele.
+    tA.set(-meu.root.position.x, 0, golZ - meu.root.position.z).normalize();
+    const gx = meu.root.position.x + tA.x * 2.0, gz2 = meu.root.position.z + tA.z * 2.0;
+    const lx = THREE.MathUtils.lerp(meu.root.position.x, car.root.position.x, 0.35);
+    const lz = THREE.MathUtils.lerp(meu.root.position.z, car.root.position.z, 0.35);
+    const k = 0.05 + 0.1 * dif;
+    tC.set(THREE.MathUtils.lerp(gx, lx, k), 0, THREE.MathUtils.lerp(gz2, lz, k));
+  } else {
+    tC.set(clamp(ball.position.x * 0.5, -GHW, GHW), 0, golZ + atk * 9);   // cobre a entrada da área
+  }
+  moveChar(c, tC, 9.2 * vel, dt);
+}
+
+function iaDisputa(c, dt, dif){
+  if(!owner || owner.team === c.team || c.cool > 0) return;
+  if(owner.state && owner.state.startsWith("dribble_")) return;   // drible protege a bola
+  const dBall = flat(c.root.position, ball.position);
+  const dFoe = flat(c.root.position, owner.root.position);
+  // Só desarma quem deu o bote (o resto contém). Bola que sobra perto conta como bote.
+  if(!(c.iaBote > 0) && dBall > 1.0) return;
+  if(dBall < 1.5 + 0.1 * dif && Math.random() < dt * (2.6 + 0.6 * dif)){
+    // Desarme limpo: a bola fica na frente dele, que sai jogando.
+    const vitima = owner;
+    tA.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
+    ballVel.copy(tA).multiplyScalar(6.0); ballVel.y = 0.8;
+    owner = null; vitima.noBall = 0.45; c.cool = 0.35; shake = 0.1; lastToucher = c;
+    sfx.playSteal();
+  } else if(dFoe < 2.2 && dBall > 1.9 && Math.random() < dt * 0.28 * (1 - 0.6 * dif)){
+    // Chegou no corpo sem alcançar a bola: falta (bem menos que a IA comum)
+    startTackleState(c, 2);
+    c.cool = c.act + 1.15;
+    sfx.playTackle();
+    sfx.playWhistle(true);
+    shake = 0.24;
+    const victim = owner;
+    victim.state = "foul"; victim.act = 1.6; victim.cool = 1.4;
+    tB.copy(victim.root.position).sub(c.root.position); tB.y = 0;
+    if(tB.length() < 0.1) tB.set(1, 0, 0);
+    victim.vel.copy(tB.normalize()).multiplyScalar(5.0);
+    victim.vel.y = 2.0;
+    owner = null;
+    awardFreeKick(victim.team, victim.root.position.x, victim.root.position.z);
+  }
+}
+
+function iaCopaCampo(c, dt, dif){
+  const atk = c.team === 0 ? -1 : 1, vel = iaVel(dif);
+  if(owner === c){ iaComBola(c, dt, dif, atk); return; }
+  if(owner && owner.team === c.team){ iaApoio(c, dt, dif, atk); return; }
+  if(owner){ iaDefesa(c, dt, dif, atk); iaDisputa(c, dt, dif); return; }
+  // Bola solta: vai quem do time chega antes (interceptação), os outros se arrumam.
+  const eu = iaInterceptar(c, 10.6 * vel);
+  let primeiro = true;
+  for(const m of chars){
+    if(m.team !== c.team || m === c || m.role === "keeper") continue;
+    if(iaInterceptar(m, 10.6 * vel).t < eu.t - 0.05){ primeiro = false; break; }
+  }
+  // …e só dispara se chegar junto ou antes do adversário mais rápido. Correr
+  // atrás de toda bola dos outros deixava o time sem ninguém marcando.
+  if(primeiro && !(lastToucher && lastToucher.team === c.team)){
+    let tAdv = 9;
+    for(const o of chars){
+      if(o.team === c.team || o.role === "keeper") continue;
+      tAdv = Math.min(tAdv, iaInterceptar(o, 10.2).t);
+    }
+    if(eu.t > tAdv + 0.1 * dif) primeiro = false;
+  }
+  if(primeiro){ tC.set(eu.x, 0, eu.z); moveChar(c, tC, 10.6 * vel, dt); return; }
+  if(lastToucher && lastToucher.team === c.team){
+    // Nossa bola (passe no caminho): já se oferece como se tivéssemos a posse.
+    tC.set(clamp(c.side * 10 + ball.position.x * 0.25, -HW + 3, HW - 3), 0, clamp(ball.position.z + atk * (c.side === 0 ? -5 : 9), -HH + 5, HH - 5));
+  } else {
+    tC.set(clamp(-ball.position.x * 0.4 + c.side * 7, -HW + 4, HW - 4), 0, clamp(ball.position.z - atk * 7, -HH + 6, HH - 6));
+  }
+  moveChar(c, tC, 9.2 * vel, dt);
+}
+
 function updateField(c, dt, isChaser){
   // Atordoado pelo carrinho: escorrega e nao disputa nada. Sem esta saida o bot
   // continuaria roubando a bola no mesmo quadro em que levou o carrinho.
   if(c.stunned > 0){ moveChar(c, c.root.position, 0, dt); return; }
+
+  // Liga dos Crias: bots da competição jogam com a IA nova (iaCopaCampo).
+  const nivelIA = iaNivel(c);
+  if(nivelIA > 0){ iaCopaCampo(c, dt, nivelIA); return; }
 
   const atk = c.team === 0 ? -1 : 1;
   let sp = 8.4;
@@ -11187,6 +11873,7 @@ function updateField(c, dt, isChaser){
 }
 
 function updateKeeper(gk, dt){
+  const dif = iaNivel(gk);   // goleiros da Liga dos Crias (0 fora dela)
   const side = gk.team === 0 ? 1 : -1;
   const line = side * (HH - 1.8);
   const dz = Math.abs(ball.position.z - side*HH);
@@ -11201,6 +11888,9 @@ function updateKeeper(gk, dt){
     gk.vel.set(0, 0, 0);
     gk.yaw = side > 0 ? Math.PI : 0;
     if(gk.kick <= 0){
+      // Liga dos Crias: sai jogando com passe para quem está livre; sem opção, chutão.
+      const passe = dif > 0 ? iaMelhorPasse(gk, -side, dif) : null;
+      if(passe && passe.livre > 4){ iaPassar(gk, passe); gk.kick = 2.5; animateHumanoid(gk, dt, false); return; }
       tA.set((Math.random()-0.5)*0.6, 0, -side).normalize();
       ballVel.copy(tA).multiplyScalar(24); ballVel.y = 6.2;
       ball.position.y = 0.8; gk.state = "shot"; gk.cool = 0.45; gk.act = 0.24; gk.kick = 2.5; owner = null;
@@ -11210,7 +11900,28 @@ function updateKeeper(gk, dt){
     return;
   }
 
-  moveChar(gk, tC, dz < 20 ? 10.8 : 6.6, dt);
+  let velGk = dz < 20 ? 10.8 : 6.6;
+  if(dif > 0){
+    // Liga dos Crias: na bissetriz do ângulo (reta bola→centro do gol), mais
+    // adiantado quanto mais perto a bola; no mano a mano, sai para abafar.
+    const vx = ball.position.x, vz = ball.position.z - side*HH, len = Math.max(0.01, Math.hypot(vx, vz));
+    const adv = Math.min(len, clamp(1.8 + (1 - dz/30) * 2.8, 1.8, 4.6));
+    tC.set(clamp(vx / len * adv, -GHW + 0.8, GHW - 0.8), 0, side*HH + vz / len * adv);
+    if(owner && owner.team !== gk.team && dz < 9 &&
+       iaLinhaLivre(owner.root.position.x, owner.root.position.z, 0, side*HH, owner.team, 1.6)){
+      tC.set(owner.root.position.x - vx / len * 1.0, 0, owner.root.position.z - vz / len * 1.0);
+      velGk = 12;
+    }
+  }
+  moveChar(gk, tC, velGk * (1 + 0.1*dif), dt);
+  if(dif > 0 && owner && owner.team !== gk.team && gk.cool <= 0 &&
+     flat(gk.root.position, ball.position) < 1.3 && Math.random() < dt * 1.6 * dif){
+    // Abafou: tirou a bola do pé do atacante.
+    owner.noBall = 0.6;
+    owner = gk; gk.state = "catch_center"; gk.act = 0.9; gk.kick = 1.4; gk.cool = 1.0;
+    ballVel.set(0, 0, 0);
+    sfx.playSteal();
+  }
   gk.yaw = side > 0 ? Math.PI : 0;
 
   // ════════════ DETECÇÃO DE CHUTE REALISTA & ALCANCE FÍSICO DO GOLEIRO ════════════
@@ -11219,11 +11930,11 @@ function updateKeeper(gk, dt){
   const isShotComing = ballVel.z * side > 2.2;
 
   // Antecipação do goleiro e início do salto/ponte
-  if(dz < 6.5 && isShotComing && gk.cool <= 0 && !gk.state.startsWith("dive") && !gk.state.startsWith("catch")){
+  if(dz < 6.5 + 1.2*dif && isShotComing && gk.cool <= 0 && !gk.state.startsWith("dive") && !gk.state.startsWith("catch")){
     const dirSign = dx > 0.4 ? 1 : (dx < -0.4 ? -1 : 0);
     const isHardShot = shotSpeed >= 18.0 || Math.abs(dx) > 1.2 || ball.position.y > 1.8;
 
-    if(dirSign !== 0 && Math.abs(dx) < 3.2){
+    if(dirSign !== 0 && Math.abs(dx) < 3.2 + 0.5*dif){
       // Inicia a ponte no ar na direção da bola
       gk.state = dirSign > 0 ? "dive_right" : "dive_left";
       gk.act = 0.75;
@@ -11248,7 +11959,7 @@ function updateKeeper(gk, dt){
     const distToHands = Math.abs(ball.position.x - reachCenter);
 
     // Contato físico: a bola precisa estar a menos de 1.1m das mãos/corpo do goleiro
-    if(distToHands < 1.15 && ballVel.z * side > 0.5){
+    if(distToHands < 1.15 + 0.2*dif && ballVel.z * side > 0.5){
       const isHardShot = shotSpeed >= 18.0 || Math.abs(dx) > 0.9 || ball.position.y > 1.6;
 
       if(isHardShot || gk.state.startsWith("dive")){
@@ -11463,7 +12174,9 @@ function ciclarPresetGrafico(){
 function updateScore(){ $("#score").textContent = `${score[0]} — ${score[1]}` }
 function updateClock(){
   const s = Math.max(0, Math.ceil(timeLeft));
-  $("#clock").textContent = `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+  const t = `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+  // Na prorrogação da Liga dos Crias o relógio mostra que é gol de ouro.
+  $("#clock").textContent = copaJogo && copaJogo.prorrogacao ? `PR ${t}` : t;
 }
 
 // Textos de avisos flutuantes desativados para visual 100% limpo e imersivo
@@ -11504,6 +12217,7 @@ function applyPlayerCustomization(){
     else if(cfg.faceShape === "round") player.headMesh.scale.set(1.06, 1.05, 1.02);
     else if(cfg.faceShape === "jaw") player.headMesh.scale.set(1.02, 1.18, 0.90);
     else player.headMesh.scale.set(0.92, 1.15, 1.0);
+    if(player.ajustarSobrancelhas) player.ajustarSobrancelhas();
   }
   // 4. Camisa, Mangas e Tatuagens
   if(player.updateJerseyAndTattoos){
@@ -12259,10 +12973,15 @@ function setupCustomizerUI(){
 let customizerRot = 0;
 let isDraggingCustomizer = false;
 
-function startMatchMode(){
+function startMatchMode(opts = {}){
+  // A Liga dos Crias chega aqui com os dois clubes, o nível da IA rival e o
+  // contexto do jogo. A partida rápida não passa nada e zera os três.
+  copaJogo = opts.copa || null;
+  iaRivalNivel = opts.nivelIA || 0;
+  iaAliadoNivel = opts.nivelAliado || 0;
   const playerName = (window.firebaseUser ? window.firebaseUser.displayName : (document.querySelector("#mpName")?.value || "CRIA")) || "CRIA";
-  const homeTeam = matchTeams.home;
-  const awayTeam = matchTeams.away;
+  const homeTeam = opts.home || matchTeams.home;
+  const awayTeam = opts.away || matchTeams.away;
 
   showMatchIntro(
     { name: playerName, mpGoals: playerStats.mpGoals, customConfig: playerCustomConfig, teamTag: homeTeam.name, teamBadge: getTeamBadgeSvg(homeTeam.id, 24) },
@@ -12290,6 +13009,7 @@ function startMatchMode(){
       updateScore(); updateClock(); updateSuperShotHUD(); kickoff(1); drawMini();
       last = performance.now();
       startMouseControl();
+      if(copaJogo) copaAvisoInicio();
     }
   );
 }
@@ -12487,6 +13207,8 @@ function updateCelebration(dt){
     camTarget = null;
     closeCelebrationMenu();
     for(const c of chars) if(c.state.startsWith("dance") || c.state === "dance") c.state = "idle";
+    // Gol de ouro na prorrogação da Liga dos Crias: a comemoração é o apito final.
+    if(copaJogo && copaJogo.decidido){ endMatch(); return; }
     if(gameMode === "training") resetTrainingBall();
     else kickoff(team === 0 ? -1 : 1);
   }
@@ -12671,12 +13393,16 @@ function goalScored(team){
     addSuperShotEnergy(50, "Gol Marcado");
   }
   isSuperShotFlying = false;
+  if(copaJogo && copaJogo.prorrogacao) copaJogo.decidido = true;   // gol de ouro
   startCelebration(team);
 }
 
 function endMatch(){
+  // Mata-mata da Liga dos Crias empatado no agregado não acaba: prorrogação.
+  if(copaTalvezProrrogar()) return;
   running = false; over = true;
   sfx.playWhistle(true);
+  if(copaJogo){ copaFimDePartida(score[0], score[1]); return; }
   const home = matchTeams.home;
   const away = matchTeams.away;
   const res = score[0] > score[1] ? `VITÓRIA DO ${home.name}! 🏆` : score[0] < score[1] ? `VITÓRIA DO ${away.name}!` : "EMPATE CLÁSSICO!";
@@ -12684,6 +13410,806 @@ function endMatch(){
   const pBtn = $("#btnPlayMatch"); if(pBtn) pBtn.textContent = "⚽ JOGAR NOVAMENTE (4v4)";
   $("#start").style.display = "flex";
 }
+
+/* ═══════════════ LIGA DOS CRIAS — COMPETIÇÃO COM FASE DE LIGA E MATA-MATA ═══════════════
+   O formato é o da fase de liga dos grandes torneios continentais de clubes:
+   36 clubes em 4 potes, 8 jogos por clube (2 adversários de cada pote, um em
+   casa e um fora) e uma tabela única. 1º–8º vão direto às oitavas, 9º–24º
+   disputam o playoff em ida e volta, 25º para baixo caem. Do playoff em diante
+   é mata-mata em ida e volta (quem fez a melhor campanha na liga decide em
+   casa) e a final é jogo único em campo neutro.
+
+   O jogador é sorteado para um clube e leva esse clube até ser campeão, cair,
+   ou reiniciar. Só as partidas DELE são jogadas em campo — a partida é a mesma
+   do modo rápido, com a IA adversária no modo difícil (ver iaRivalNivel). As
+   outras 17 de cada rodada são simuladas pela força de cada clube.
+
+   Tudo fica no localStorage: fechar o jogo no meio da competição não perde
+   nada, e uma partida interrompida no meio simplesmente não conta. */
+const COPA_CHAVE = "fut_cria_copa_v1";
+const COPA_PRORROGACAO = 60;   // segundos de prorrogação com gol de ouro
+const COPA_NIVEL_ALIADO = 0.55; // IA dos seus companheiros (o rival vai de 0,6 a 1,0)
+
+// Potes em ordem de força (a força de cada clube sai da posição aqui).
+const COPA_POTES = [
+  ["aurora_madrid", "mancunia_celeste", "isar_peak", "seine_pulse", "mersey_rovers", "milano_vortex", "brisa_catalana", "ruhr_volt", "elbe_cervos"],
+  ["forge_united", "rhein_falken", "manzanares_furia", "piemonte_zebre", "bergamo_dea", "tejo_aguias", "navigli_diavoli", "flandres_mar", "donets_mineiros"],
+  ["thames_ravens", "vesuvio_azzurri", "irwell_united", "douro_dragoes", "tevere_lupi", "amstel_lanceiros", "estuario_verde", "maas_haven", "clyde_verde"],
+  ["guanabara_faisca", "paulista_atlas", "bosforo_leoes", "anatolia_canarios", "massilia_azul", "rodano_leoes", "riviera_principes", "guadalquivir_sol", "tiete_alvinegro"]
+];
+const COPA_NOME_FASE = { liga: "Fase de liga", playoff: "Playoff", oitavas: "Oitavas de final", quartas: "Quartas de final", semi: "Semifinal", final: "Final" };
+const COPA_FASES_MATA = ["playoff", "oitavas", "quartas", "semi", "final"];
+// "caiu no playoff", "nas oitavas de final", "na semifinal"...
+const copaNaFase = (f) => ({ liga: "na fase de liga", playoff: "no playoff", oitavas: "nas oitavas de final", quartas: "nas quartas de final", semi: "na semifinal", final: "na final" })[f];
+
+let copa = null;          // a competição salva (null = nenhuma em andamento)
+let copaJogo = null;      // contexto da partida da competição que está em campo
+let iaRivalNivel = 0;     // 0 = IA de sempre; 1 = rival no máximo (só o time 1)
+let copaTela = "hub";     // intro | sorteio | hub | penaltis
+let copaAba = "tabela";   // tabela | chave | jogos
+let copaPen = null;       // disputa de pênaltis em andamento
+let copaSorteioTimer = 0;
+let copaReiniciarArmado = 0;
+
+try {
+  const salvo = JSON.parse(localStorage.getItem(COPA_CHAVE) || "null");
+  if(salvo && salvo.v === 1) copa = salvo;
+} catch(e){}
+
+function copaSalvar(){
+  try {
+    if(copa) localStorage.setItem(COPA_CHAVE, JSON.stringify(copa));
+    else localStorage.removeItem(COPA_CHAVE);
+  } catch(e){}
+}
+
+const copaEmbaralhar = (a) => {
+  for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+const copaPote = (id) => COPA_POTES.findIndex(p => p.includes(id));
+// Força ~76–90, usada só para simular os jogos que o jogador não joga.
+function copaForca(id){
+  const p = copaPote(id);
+  return 90 - p * 3.8 - COPA_POTES[p].indexOf(id) * 0.35;
+}
+
+/* ── Sorteio da fase de liga ─────────────────────────────────────────────────
+   Mesmo pote: um ciclo (cada clube recebe o próximo e visita o anterior).
+   Potes diferentes: um ciclo alternado de 18 (a_k recebe b_k, b_k recebe
+   a_{k+1}). Assim cada clube pega 2 de cada pote, 1 em casa e 1 fora, e nunca
+   repete adversário. Depois as 144 partidas são divididas em 8 rodadas: um
+   emparelhamento perfeito por rodada, por busca em profundidade a partir do
+   clube com menos opções. Se a divisão travar, os confrontos são sorteados de
+   novo — medido: resolve em 1 a 6 tentativas, ~1ms. */
+function copaGerarConfrontos(){
+  const jogos = [];
+  for(let p = 0; p < 4; p++){
+    const c = copaEmbaralhar(COPA_POTES[p].slice());
+    for(let k = 0; k < 9; k++) jogos.push({ c: c[k], f: c[(k + 1) % 9] });
+    for(let q = p + 1; q < 4; q++){
+      const a = copaEmbaralhar(COPA_POTES[p].slice()), b = copaEmbaralhar(COPA_POTES[q].slice());
+      for(let k = 0; k < 9; k++){
+        jogos.push({ c: a[k], f: b[k] });
+        jogos.push({ c: b[k], f: a[(k + 1) % 9] });
+      }
+    }
+  }
+  return jogos;
+}
+
+function copaMontarRodadas(jogos){
+  const ids = COPA_POTES.flat();
+  const restantes = new Set(jogos.map((_, i) => i));
+  const rodadas = [];
+  for(let r = 0; r < 8; r++){
+    const livres = new Set(ids);
+    const porTime = new Map(ids.map(id => [id, []]));
+    for(const i of restantes){ porTime.get(jogos[i].c).push(i); porTime.get(jogos[i].f).push(i); }
+    const escolhidos = [];
+    let passos = 0;
+    const busca = () => {
+      if(livres.size === 0) return true;
+      if(++passos > 4000) return false;
+      let op = null;
+      for(const t of livres){
+        const o = porTime.get(t).filter(i => livres.has(jogos[i].c) && livres.has(jogos[i].f));
+        if(!op || o.length < op.length){ op = o; if(o.length <= 1) break; }
+      }
+      for(const i of copaEmbaralhar(op)){
+        const { c, f } = jogos[i];
+        livres.delete(c); livres.delete(f); escolhidos.push(i);
+        if(busca()) return true;
+        livres.add(c); livres.add(f); escolhidos.pop();
+      }
+      return false;
+    };
+    if(!busca()) return null;
+    for(const i of escolhidos) restantes.delete(i);
+    rodadas.push(escolhidos.map(i => ({ c: jogos[i].c, f: jogos[i].f, gc: null, gf: null })));
+  }
+  return rodadas;
+}
+
+function copaNova(){
+  const ids = COPA_POTES.flat();
+  for(let tentativa = 0; tentativa < 100; tentativa++){
+    const rodadas = copaMontarRodadas(copaGerarConfrontos());
+    if(!rodadas) continue;
+    copa = {
+      v: 1, meu: ids[Math.floor(Math.random() * ids.length)],
+      rodadas, rodada: 0, fase: "liga", perna: "ida", chaves: {}, posLiga: null,
+      fim: false, campeao: null, eliminadoEm: null, ultimo: null
+    };
+    copaSalvar();
+    return true;
+  }
+  return false;
+}
+
+/* ── Simulação dos jogos dos outros ─────────────────────────────────────────── */
+function copaPoisson(l){
+  const L = Math.exp(-l); let k = 0, p = 1;
+  do { k++; p *= Math.random(); } while(p > L);
+  return k - 1;
+}
+function copaSimularPlacar(casa, fora, neutro = false, fator = 1){
+  const dif = (copaForca(casa) - copaForca(fora)) / 10;
+  const mando = neutro ? 0 : 0.18;
+  return [copaPoisson(1.25 * fator * Math.exp(0.42 * dif + mando)), copaPoisson(1.25 * fator * Math.exp(-0.42 * dif))];
+}
+// Série de 5 cobranças e depois alternadas. Decidida quando um lado não
+// alcança mais o outro, ou, nas alternadas, quando as duas bateram e há diferença.
+function copaPenDecidida(a, b, ka, kb){
+  if(ka < 5 || kb < 5) return a > b + (5 - kb) || b > a + (5 - ka);
+  return ka === kb && a !== b;
+}
+function copaSimularPenaltis(){
+  let a = 0, b = 0, ka = 0, kb = 0;
+  while(!copaPenDecidida(a, b, ka, kb)){
+    if(ka === kb){ ka++; if(Math.random() < 0.76) a++; }
+    else { kb++; if(Math.random() < 0.76) b++; }
+  }
+  return [a, b];
+}
+
+/* ── Tabela da fase de liga ─────────────────────────────────────────────────── */
+function copaTabela(){
+  const linhas = new Map(COPA_POTES.flat().map(id => [id, { id, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: 0, gpFora: 0, vFora: 0 }]));
+  for(const r of copa.rodadas) for(const x of r){
+    if(x.gc == null) continue;
+    const c = linhas.get(x.c), f = linhas.get(x.f);
+    c.j++; f.j++;
+    c.gp += x.gc; c.gc += x.gf; f.gp += x.gf; f.gc += x.gc; f.gpFora += x.gf;
+    if(x.gc > x.gf){ c.v++; c.pts += 3; f.d++; }
+    else if(x.gc < x.gf){ f.v++; f.vFora++; f.pts += 3; c.d++; }
+    else { c.e++; f.e++; c.pts++; f.pts++; }
+  }
+  // Desempate: pontos, saldo, gols pró, gols fora, vitórias, vitórias fora e,
+  // por último, a força do clube (o papel do ranking no torneio de verdade).
+  return [...linhas.values()].sort((a, b) =>
+    b.pts - a.pts || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp ||
+    b.gpFora - a.gpFora || b.v - a.v || b.vFora - a.vFora || copaForca(b.id) - copaForca(a.id));
+}
+
+/* ── Mata-mata ──────────────────────────────────────────────────────────────
+   Um duelo guarda `a` (melhor campanha na liga: decide a volta em casa) e `b`.
+   A ida é no campo de b, a volta no de a. A final usa só `volta` (jogo único). */
+function copaDuelo(x, y, unico = false){
+  const [a, b] = copa.posLiga[x] < copa.posLiga[y] ? [x, y] : [y, x];
+  return { a, b, unico, ida: null, volta: null, venc: null };
+}
+function copaAgregadoDuelo(d){
+  return [
+    (d.ida ? d.ida.ga : 0) + (d.volta ? d.volta.ga : 0),
+    (d.ida ? d.ida.gb : 0) + (d.volta ? d.volta.gb : 0)
+  ];
+}
+function copaDecidirDuelo(d){
+  const [ga, gb] = copaAgregadoDuelo(d);
+  if(ga !== gb) d.venc = ga > gb ? d.a : d.b;
+  else d.venc = d.volta.pen[0] > d.volta.pen[1] ? d.a : d.b;
+}
+function copaSimularPerna(d, perna){
+  if(perna === "ida"){
+    const [gb, ga] = copaSimularPlacar(d.b, d.a);
+    d.ida = { ga, gb };
+    return;
+  }
+  let [ga, gb] = copaSimularPlacar(d.a, d.b, d.unico);
+  const antesA = d.ida ? d.ida.ga : 0, antesB = d.ida ? d.ida.gb : 0;
+  let pro = false, pen = null;
+  if(antesA + ga === antesB + gb){
+    pro = true;
+    const [ea, eb] = copaSimularPlacar(d.a, d.b, true, 1 / 3);
+    ga += ea; gb += eb;
+    if(antesA + ga === antesB + gb) pen = copaSimularPenaltis();
+  }
+  d.volta = { ga, gb, pro, pen };
+  copaDecidirDuelo(d);
+}
+
+function copaIniciarFase(fase){
+  copa.fase = fase;
+  copa.perna = fase === "final" ? "unico" : "ida";
+}
+
+function copaFecharLiga(){
+  const tab = copaTabela();
+  copa.posLiga = {};
+  tab.forEach((l, i) => { copa.posLiga[l.id] = i + 1; });
+  const P = pos => tab[pos - 1].id;
+  // Playoff: 9º/10º contra 23º/24º, 11º/12º contra 21º/22º, 13º/14º contra
+  // 19º/20º, 15º/16º contra 17º/18º — quem enfrenta quem dentro do par é sorteado.
+  const playoff = [];
+  for(let k = 0; k < 4; k++){
+    const baixos = copaEmbaralhar([P(23 - 2 * k), P(24 - 2 * k)]);
+    playoff.push(copaDuelo(P(9 + 2 * k), baixos[0]), copaDuelo(P(10 + 2 * k), baixos[1]));
+  }
+  copa.chaves.playoff = playoff;
+  if(copa.posLiga[copa.meu] > 24) copa.eliminadoEm = "liga";
+  copaIniciarFase("playoff");
+}
+
+function copaMontarProximaFase(){
+  const venc = copa.chaves[copa.fase].map(d => d.venc);
+  if(copa.fase === "playoff"){
+    const P = pos => Object.keys(copa.posLiga).find(id => copa.posLiga[id] === pos);
+    // 1º/2º pegam os vencedores dos duelos do 15º/16º, 3º/4º os do 13º/14º,
+    // 5º/6º os do 11º/12º e 7º/8º os do 9º/10º. A ordem da lista é o
+    // chaveamento: 1º e 2º só podem se cruzar na final.
+    const rival = {};
+    [[1, 2, 3], [3, 4, 2], [5, 6, 1], [7, 8, 0]].forEach(([s1, s2, k]) => {
+      const par = copaEmbaralhar([venc[2 * k], venc[2 * k + 1]]);
+      rival[s1] = par[0]; rival[s2] = par[1];
+    });
+    copa.chaves.oitavas = [1, 8, 4, 5, 3, 6, 2, 7].map(s => copaDuelo(P(s), rival[s]));
+    copaIniciarFase("oitavas");
+    return;
+  }
+  const proxima = { oitavas: "quartas", quartas: "semi", semi: "final" }[copa.fase];
+  copa.chaves[proxima] = [];
+  for(let i = 0; i < venc.length; i += 2) copa.chaves[proxima].push(copaDuelo(venc[i], venc[i + 1], proxima === "final"));
+  copaIniciarFase(proxima);
+}
+
+function copaMeuDuelo(){
+  if(copa.eliminadoEm) return null;
+  const lista = copa.chaves[copa.fase];
+  return lista ? lista.find(d => d.a === copa.meu || d.b === copa.meu) || null : null;
+}
+
+// Simula tudo o que não é do jogador até precisar dele de novo (ou até o fim).
+// Eliminado, o jogador vê o resto da competição resolvido na hora.
+function copaAvancar(){
+  while(!copa.fim){
+    if(copa.fase === "liga"){
+      const r = copa.rodadas[copa.rodada];
+      if(!copa.eliminadoEm && r.some(j => (j.c === copa.meu || j.f === copa.meu) && j.gc == null)) return;
+      for(const j of r) if(j.gc == null) [j.gc, j.gf] = copaSimularPlacar(j.c, j.f);
+      copa.rodada++;
+      if(copa.rodada === 8) copaFecharLiga();
+      continue;
+    }
+    const perna = copa.perna === "unico" ? "volta" : copa.perna;
+    const meu = copaMeuDuelo();
+    if(meu && !meu[perna]) return;
+    for(const d of copa.chaves[copa.fase]) if(!d[perna]) copaSimularPerna(d, perna);
+    if(copa.perna === "ida"){ copa.perna = "volta"; continue; }
+    if(meu && meu.venc !== copa.meu) copa.eliminadoEm = copa.fase;
+    if(copa.fase === "final"){
+      copa.fim = true;
+      copa.campeao = copa.chaves.final[0].venc;
+      return;
+    }
+    copaMontarProximaFase();
+  }
+}
+
+// O jogo que o jogador tem pela frente (null quando a competição dele acabou).
+function copaProximoJogo(){
+  if(!copa || copa.fim || copa.eliminadoEm) return null;
+  if(copa.fase === "liga"){
+    const j = copa.rodadas[copa.rodada].find(j => j.c === copa.meu || j.f === copa.meu);
+    const casa = j.c === copa.meu;
+    return { tipo: "liga", fase: "liga", rodada: copa.rodada, casa, adv: casa ? j.f : j.c, decisivo: false };
+  }
+  const d = copaMeuDuelo();
+  if(!d) return null;
+  const souA = d.a === copa.meu, adv = souA ? d.b : d.a;
+  if(copa.perna === "unico") return { tipo: "final", fase: "final", casa: null, adv, decisivo: true, idaU: 0, idaO: 0 };
+  const pj = { tipo: copa.perna, fase: copa.fase, casa: copa.perna === "ida" ? !souA : souA, adv, decisivo: copa.perna === "volta", idaU: 0, idaO: 0 };
+  if(copa.perna === "volta"){ pj.idaU = souA ? d.ida.ga : d.ida.gb; pj.idaO = souA ? d.ida.gb : d.ida.ga; }
+  return pj;
+}
+
+// Rival fica mais forte com o pote dele e com a fase: 0,6 na liga contra o
+// pote 4, 1,0 na final contra um pote 1. A partida rápida continua em 0.
+function copaNivelIA(adv){
+  const pote = [0.2, 0.13, 0.06, 0][copaPote(adv)];
+  const fase = { liga: 0, playoff: 0.05, oitavas: 0.08, quartas: 0.12, semi: 0.16, final: 0.2 }[copa.fase];
+  return Math.min(1, 0.6 + pote + fase);
+}
+
+// Camisa reserva quando as duas camisas se confundem em campo.
+function copaDistCor(a, b){
+  const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const [r1, g1, b1] = n(a), [r2, g2, b2] = n(b);
+  return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
+}
+function copaUniformeRival(meu, adv){
+  const perto = (x, y) => copaDistCor(x, y) < 110;
+  if(!perto(meu.primary, adv.primary)) return adv;
+  if(!perto(meu.primary, adv.secondary)) return { ...adv, primary: adv.secondary, secondary: adv.primary };
+  return { ...adv, primary: perto(meu.primary, "#f2f2f2") ? "#1a1a1a" : "#f2f2f2", secondary: adv.primary };
+}
+
+/* ── Partida em campo ───────────────────────────────────────────────────────── */
+function copaJogar(){
+  const pj = copaProximoJogo();
+  if(!pj) return;
+  const meu = getTeamById(copa.meu);
+  const adv = copaUniformeRival(meu, getTeamById(pj.adv));
+  copa.ultimo = null;
+  copaSalvar();
+  copaFechar();
+  startMatchMode({ home: meu, away: adv, nivelIA: copaNivelIA(pj.adv), nivelAliado: COPA_NIVEL_ALIADO, copa: { ...pj, prorrogacao: false, decidido: false } });
+}
+
+const copaAgregado = (g0, g1) => [g0 + copaJogo.idaU, g1 + copaJogo.idaO];
+
+// Chamado quando o relógio zera. Mata-mata empatado no agregado não acaba:
+// ganha uma prorrogação com gol de ouro. Devolve true se a partida continua.
+function copaTalvezProrrogar(){
+  if(!copaJogo || !copaJogo.decisivo || copaJogo.prorrogacao) return false;
+  const [u, o] = copaAgregado(score[0], score[1]);
+  if(u !== o) return false;
+  copaJogo.prorrogacao = true;
+  timeLeft = COPA_PRORROGACAO;
+  updateClock();
+  sfx.playWhistle(true);
+  kickoff(1);
+  copaAviso("PRORROGAÇÃO", "Gol de ouro: quem marcar primeiro leva");
+  return true;
+}
+
+function copaFimDePartida(g0, g1){
+  const ctx = copaJogo;
+  copaJogo = null;
+  iaRivalNivel = 0;
+  iaAliadoNivel = 0;
+  returnToMainMenu();
+  if(ctx.decisivo){
+    const [u, o] = [g0 + ctx.idaU, g1 + ctx.idaO];
+    if(u === o){ copaIniciarPenaltis(ctx, g0, g1); return; }
+  }
+  copaRegistrarMeuJogo(ctx, g0, g1, null);
+  copaTela = "hub";
+  copaAbrir();
+}
+
+function copaRegistrarMeuJogo(ctx, g0, g1, pen){
+  let duelo = null;
+  if(ctx.tipo === "liga"){
+    const j = copa.rodadas[copa.rodada].find(j => j.c === copa.meu || j.f === copa.meu);
+    if(j.c === copa.meu){ j.gc = g0; j.gf = g1; } else { j.gc = g1; j.gf = g0; }
+  } else {
+    duelo = copaMeuDuelo();
+    const souA = duelo.a === copa.meu;
+    const ga = souA ? g0 : g1, gb = souA ? g1 : g0;
+    if(ctx.tipo === "ida") duelo.ida = { ga, gb };
+    else {
+      duelo.volta = { ga, gb, pro: ctx.prorrogacao, pen: pen ? (souA ? pen : [pen[1], pen[0]]) : null };
+      copaDecidirDuelo(duelo);
+    }
+  }
+  copa.ultimo = copaResumo(ctx, g0, g1, pen, duelo);
+  copaAvancar();
+  if(ctx.tipo === "liga" && ctx.rodada === 7){
+    const pos = copa.posLiga[copa.meu];
+    copa.ultimo.texto += ` · Liga encerrada em ${pos}º: ${pos <= 8 ? "direto para as oitavas!" : pos <= 24 ? "vai para o playoff" : "fora da competição"}`;
+  }
+  copaSalvar();
+}
+
+function copaResumo(ctx, g0, g1, pen, duelo){
+  const adv = getTeamById(ctx.adv).name;
+  const placar = `${g0} x ${g1}`;
+  const pro = ctx.prorrogacao ? " na prorrogação" : "";
+  if(ctx.tipo === "liga" || ctx.tipo === "ida"){
+    const pre = ctx.tipo === "ida" ? `IDA · ` : "";
+    if(g0 > g1) return { tom: "v", texto: `${pre}VITÓRIA ${placar} sobre o ${adv}${ctx.tipo === "liga" ? " · +3 pts" : ""}` };
+    if(g0 < g1) return { tom: "d", texto: `${pre}DERROTA ${placar} para o ${adv}` };
+    return { tom: "e", texto: `${pre}EMPATE ${placar} com o ${adv}${ctx.tipo === "liga" ? " · +1 pt" : ""}` };
+  }
+  const passou = duelo.venc === copa.meu;
+  const [u, o] = [g0 + ctx.idaU, g1 + ctx.idaO];
+  const detalhe = pen ? `pênaltis ${pen[0]} x ${pen[1]}` : ctx.tipo === "final" ? `${placar}${pro}` : `agregado ${u} x ${o}${pro}`;
+  if(ctx.tipo === "final") return passou
+    ? { tom: "v", texto: `CAMPEÃO DA LIGA DOS CRIAS! Final contra o ${adv}: ${detalhe}` }
+    : { tom: "d", texto: `Vice-campeão. O ${adv} levou a final: ${detalhe}` };
+  return passou
+    ? { tom: "v", texto: `CLASSIFICADO! ${COPA_NOME_FASE[ctx.fase]} contra o ${adv}: ${detalhe}` }
+    : { tom: "d", texto: `ELIMINADO ${copaNaFase(ctx.fase)}. ${adv}: ${detalhe}` };
+}
+
+// Aviso discreto no topo da tela durante a partida. flash() é mudo de propósito
+// (nada de texto por cima do jogo); este só aparece no início e na prorrogação.
+let copaAvisoTimer = 0;
+function copaAviso(titulo, sub = ""){
+  const el = $("#copaAviso");
+  if(!el) return;
+  el.innerHTML = `<b>${titulo}</b>${sub ? `<span>${sub}</span>` : ""}`;
+  el.classList.add("show");
+  clearTimeout(copaAvisoTimer);
+  copaAvisoTimer = setTimeout(() => el.classList.remove("show"), 3600);
+}
+function copaAvisoInicio(){
+  const j = copaJogo;
+  const onde = j.casa ? "em casa" : "fora de casa";
+  if(j.tipo === "liga") copaAviso(`RODADA ${j.rodada + 1} DE 8`, `Fase de liga · ${onde}`);
+  else if(j.tipo === "final") copaAviso("A GRANDE FINAL", "Jogo único em campo neutro");
+  else if(j.tipo === "ida") copaAviso(`${COPA_NOME_FASE[j.fase].toUpperCase()} · IDA`, onde);
+  else copaAviso(`${COPA_NOME_FASE[j.fase].toUpperCase()} · VOLTA`, `Ida ${j.idaU} x ${j.idaO} · ${copaFrasePrecisa(j)}`);
+}
+function copaFrasePrecisa(j){
+  const d = j.idaU - j.idaO;
+  if(d > 0) return `você joga pela vantagem de ${d} gol${d > 1 ? "s" : ""}`;
+  if(d < 0) return `você precisa tirar ${-d} gol${d < -1 ? "s" : ""}`;
+  return "tudo igual no agregado";
+}
+
+/* ── Pênaltis ────────────────────────────────────────────────────────────────
+   Escolhe o canto na sua cobrança e para onde pular na do rival. O goleiro
+   rival lê o seu canto mais vezes quanto mais difícil é o adversário. */
+function copaIniciarPenaltis(ctx, g0, g1){
+  copaPen = { ctx, g0, g1, u: [], o: [], vez: Math.random() < 0.5 ? "u" : "o", msg: "", tom: "", travado: false, nivel: copaNivelIA(ctx.adv) };
+  copaTela = "penaltis";
+  copaAbrir();
+}
+function copaPenCobrar(lado){
+  const p = copaPen;
+  if(!p || p.travado) return;
+  const outroCanto = () => { const r = [0, 1, 2].filter(x => x !== lado); return r[Math.floor(Math.random() * 2)]; };
+  if(p.vez === "u"){
+    const pulo = Math.random() < 0.3 + 0.15 * p.nivel ? lado : outroCanto();
+    const fora = Math.random() < 0.05;
+    const defendeu = !fora && pulo === lado && Math.random() < 0.72;
+    const gol = !fora && !defendeu;
+    p.u.push(gol);
+    p.msg = gol ? "GOL!" : fora ? "PRA FORA!" : "DEFENDEU...";
+    p.tom = gol ? "v" : "d";
+  } else {
+    const r = Math.random(), chute = r < 0.42 ? 0 : r < 0.58 ? 1 : 2;
+    const fora = Math.random() < 0.04;
+    const defendeu = !fora && chute === lado && Math.random() < 0.72;
+    const gol = !fora && !defendeu;
+    p.o.push(gol);
+    p.msg = gol ? "GOL DELES" : fora ? "ELE CHUTOU PRA FORA!" : "VOCÊ DEFENDEU!";
+    p.tom = gol ? "d" : "v";
+  }
+  try { sfx.init(); sfx.playKick(0.8); } catch(e){}
+  p.travado = true;
+  copaRender();
+  setTimeout(() => {
+    const a = p.u.filter(Boolean).length, b = p.o.filter(Boolean).length;
+    if(copaPenDecidida(a, b, p.u.length, p.o.length)){
+      copaRegistrarMeuJogo(p.ctx, p.g0, p.g1, [a, b]);
+      copaPen = null;
+      copaTela = "hub";
+    } else {
+      p.vez = p.vez === "u" ? "o" : "u";
+      p.msg = ""; p.travado = false;
+    }
+    copaRender();
+  }, 1100);
+}
+
+/* ── Tela da competição ─────────────────────────────────────────────────────── */
+const copaEsc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const copaEscudo = (id, size) => getTeamBadgeSvg(id, size);
+
+function copaAbrir(){
+  if(!copa) copaTela = "intro";
+  else if(copaTela === "intro") copaTela = "hub";
+  const m = $("#copaModal");
+  if(!m) return;
+  m.classList.add("show");
+  copaRender();
+}
+function copaFechar(){
+  const m = $("#copaModal");
+  if(m) m.classList.remove("show");
+  // Fechar no meio do sorteio cancela a animação; quem já foi revelado vai pro painel.
+  clearInterval(copaSorteioTimer);
+  if(copaTela === "sorteio") copaTela = copa ? "hub" : "intro";
+  copaAtualizarBotao();
+}
+
+function copaAtualizarBotao(){
+  const el = $("#copaBadge");
+  if(!el) return;
+  if(!copa) el.textContent = "36 CLUBES";
+  else if(copa.fim) el.textContent = copa.campeao === copa.meu ? "CAMPEÃO!" : "ENCERRADA";
+  else if(copa.fase === "liga") el.textContent = `RODADA ${copa.rodada + 1} DE 8`;
+  else el.textContent = COPA_NOME_FASE[copa.fase].toUpperCase();
+}
+
+function copaSubtitulo(){
+  if(!copa) return "36 clubes · fase de liga + mata-mata";
+  if(copa.fim) return "Competição encerrada";
+  if(copa.fase === "liga") return `Fase de liga · rodada ${copa.rodada + 1} de 8`;
+  const perna = copa.perna === "unico" ? "jogo único" : copa.perna === "ida" ? "jogos de ida" : "jogos de volta";
+  return `${COPA_NOME_FASE[copa.fase]} · ${perna}`;
+}
+
+function copaRender(){
+  const corpo = $("#copaCorpo");
+  if(!corpo) return;
+  $("#copaSub").textContent = copaSubtitulo();
+  const jogar = $("#copaJogar"), reiniciar = $("#copaReiniciar"), rodape = $("#copaRodape");
+  rodape.style.display = (copaTela === "penaltis" || (copaTela === "sorteio" && !copa)) ? "none" : "flex";
+  reiniciar.style.visibility = copa ? "visible" : "hidden";
+
+  if(copaTela === "intro"){
+    corpo.innerHTML = copaHtmlIntro();
+    jogar.textContent = "SORTEAR MEU CLUBE";
+  } else if(copaTela === "sorteio"){
+    corpo.innerHTML = copaHtmlSorteio();
+    jogar.textContent = "COMEÇAR A LIGA";
+  } else if(copaTela === "penaltis"){
+    corpo.innerHTML = copaHtmlPenaltis();
+    corpo.querySelectorAll("[data-canto]").forEach(b => b.addEventListener("click", () => copaPenCobrar(+b.dataset.canto)));
+  } else {
+    corpo.innerHTML = copaHtmlHub();
+    corpo.querySelectorAll("[data-aba]").forEach(b => b.addEventListener("click", () => { copaAba = b.dataset.aba; copaRender(); }));
+    const pj = copaProximoJogo();
+    jogar.textContent = !pj ? "NOVA COMPETIÇÃO"
+      : pj.tipo === "liga" ? `JOGAR RODADA ${pj.rodada + 1}`
+      : pj.tipo === "final" ? "JOGAR A FINAL"
+      : `JOGAR ${pj.tipo === "ida" ? "IDA" : "VOLTA"}`;
+    // Tabela abre centrada no seu clube. Rola só o painel (scrollIntoView
+    // arrastaria o cartão inteiro, que tem overflow:hidden).
+    const painel = corpo.querySelector(".copaPainel");
+    const eu = painel && copaAba === "tabela" && painel.querySelector("tr.eu");
+    if(eu) painel.scrollTop += eu.getBoundingClientRect().top - painel.getBoundingClientRect().top - painel.clientHeight / 2 + eu.offsetHeight / 2;
+  }
+  copaAtualizarBotao();
+}
+
+function copaHtmlIntro(){
+  return `<div class="copaIntro">
+    <div class="copaIntroTrofeu">${copaSvgTrofeu()}</div>
+    <p class="copaIntroLead">36 clubes, uma tabela só e mata-mata até o título. O sorteio escolhe o seu clube — e você leva ele até o fim.</p>
+    <ul class="copaRegras">
+      <li><b>Fase de liga</b> 8 jogos contra 8 adversários: 2 de cada pote, 4 em casa e 4 fora.</li>
+      <li><b>1º a 8º</b> vão direto para as oitavas de final.</li>
+      <li><b>9º a 24º</b> disputam o playoff, em ida e volta, pelas outras 8 vagas.</li>
+      <li><b>25º a 36º</b> estão eliminados.</li>
+      <li><b>Mata-mata</b> em ida e volta; empate no agregado vai para a prorrogação com gol de ouro e, depois, pênaltis. A final é jogo único.</li>
+      <li><b>IA da Liga</b> os bots marcam, tocam e finalizam com critério — e os rivais estão sempre um nível acima dos seus companheiros, mais ainda quanto mais forte o pote e mais longe você chegar.</li>
+    </ul>
+  </div>`;
+}
+
+function copaHtmlSorteio(){
+  if(!copa) return `<div class="copaSorteio"><div class="copaSorteioRotulo">SORTEANDO O SEU CLUBE…</div><div class="copaSorteioSlot" id="copaSlot">${copaEscudo(COPA_POTES[0][0], 120)}</div><div class="copaSorteioNome">&nbsp;</div></div>`;
+  const t = getTeamById(copa.meu);
+  const meus = [];
+  copa.rodadas.forEach((r, i) => {
+    const j = r.find(j => j.c === copa.meu || j.f === copa.meu);
+    if(j) meus.push({ rodada: i, casa: j.c === copa.meu, adv: j.c === copa.meu ? j.f : j.c });
+  });
+  const porPote = [0, 1, 2, 3].map(p => meus.filter(m => copaPote(m.adv) === p));
+  return `<div class="copaSorteio revelado">
+    <div class="copaSorteioRotulo">O SORTEIO TE COLOCOU NO</div>
+    <div class="copaSorteioSlot">${copaEscudo(copa.meu, 120)}</div>
+    <div class="copaSorteioNome">${copaEsc(t.name)}</div>
+    <div class="copaSorteioPote">POTE ${copaPote(copa.meu) + 1}</div>
+    <div class="copaAdvTitulo">SEUS 8 ADVERSÁRIOS NA FASE DE LIGA</div>
+    <div class="copaAdvGrid">${porPote.map((lista, p) => `<div class="copaAdvCol"><div class="copaAdvPote">POTE ${p + 1}</div>${lista.map(m => `
+      <div class="copaAdv">${copaEscudo(m.adv, 26)}<div><div class="copaAdvNome">${copaEsc(getTeamById(m.adv).name)}</div><div class="copaAdvInfo">R${m.rodada + 1} · ${m.casa ? "EM CASA" : "FORA"}</div></div></div>`).join("")}</div>`).join("")}</div>
+  </div>`;
+}
+
+function copaSortear(){
+  copa = null;
+  copaTela = "sorteio";
+  copaRender();
+  const slot = $("#copaSlot"), todos = COPA_POTES.flat();
+  let n = 0;
+  clearInterval(copaSorteioTimer);
+  copaSorteioTimer = setInterval(() => {
+    if(slot) slot.innerHTML = copaEscudo(todos[Math.floor(Math.random() * todos.length)], 120);
+    try { if(n % 3 === 0){ sfx.init(); sfx.playKick(0.25); } } catch(e){}
+    if(++n >= 26){
+      clearInterval(copaSorteioTimer);
+      if(!copaNova()){ copaTela = "intro"; copaRender(); return; }
+      try { sfx.playWhistle(false); } catch(e){}
+      copaRender();
+    }
+  }, 75);
+}
+
+function copaHtmlHub(){
+  let topo = "";
+  if(copa.ultimo) topo += `<div class="copaBanner ${copa.ultimo.tom}">${copaEsc(copa.ultimo.texto)}</div>`;
+  const pj = copaProximoJogo();
+  const meu = getTeamById(copa.meu);
+  if(pj){
+    const adv = getTeamById(pj.adv);
+    const nivel = Math.round(copaNivelIA(pj.adv) * 5);
+    const info = pj.tipo === "liga" ? `Rodada ${pj.rodada + 1} de 8`
+      : pj.tipo === "final" ? "Final · jogo único" : `${COPA_NOME_FASE[pj.fase]} · ${pj.tipo}`;
+    const extra = pj.tipo === "volta" ? `<div class="copaHeroAgg">Ida ${pj.idaU} x ${pj.idaO} · ${copaFrasePrecisa(pj)}</div>` : "";
+    topo += `<div class="copaHero">
+      <div class="copaHeroTime">${copaEscudo(meu.id, 46)}<div class="copaHeroNome">${copaEsc(meu.name)}</div><div class="copaHeroTag">SEU CLUBE · POTE ${copaPote(meu.id) + 1}</div></div>
+      <div class="copaHeroMeio">
+        <div class="copaHeroInfo">${copaEsc(info)}</div>
+        <div class="copaHeroVs">VS</div>
+        <div class="copaHeroOnde">${pj.casa === null ? "CAMPO NEUTRO" : pj.casa ? "EM CASA" : "FORA DE CASA"}</div>
+        ${extra}
+      </div>
+      <div class="copaHeroTime">${copaEscudo(adv.id, 46)}<div class="copaHeroNome">${copaEsc(adv.name)}</div>
+        <div class="copaHeroTag">RIVAL · <span class="copaDif" title="Dificuldade do rival">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= nivel ? "on" : ""}"></i>`).join("")}</span></div></div>
+    </div>`;
+  } else {
+    const camp = getTeamById(copa.campeao);
+    const pos = copa.posLiga ? copa.posLiga[copa.meu] : null;
+    const campanha = copa.campeao === copa.meu ? "Você foi CAMPEÃO!"
+      : copa.eliminadoEm === "liga" ? `Seu clube terminou a fase de liga em ${pos}º e ficou de fora`
+      : copa.eliminadoEm === "final" ? "Você foi vice-campeão"
+      : `Seu clube caiu ${copaNaFase(copa.eliminadoEm)}`;
+    topo += `<div class="copaHero copaHeroFim">
+      <div class="copaHeroTime">${copaSvgTrofeu()}</div>
+      <div class="copaHeroMeio"><div class="copaHeroInfo">CAMPEÃO DA LIGA DOS CRIAS</div>
+        <div class="copaCampeao">${copaEscudo(camp.id, 40)}<span>${copaEsc(camp.name)}</span></div>
+        <div class="copaHeroAgg">${copaEsc(campanha)}</div></div>
+      <div class="copaHeroTime">${copaEscudo(meu.id, 46)}<div class="copaHeroTag">SEU CLUBE</div></div>
+    </div>`;
+  }
+  const abas = [["tabela", "CLASSIFICAÇÃO"], ["chave", "MATA-MATA"], ["jogos", "SEUS JOGOS"]];
+  const conteudo = copaAba === "chave" ? copaHtmlChave() : copaAba === "jogos" ? copaHtmlJogos() : copaHtmlTabela();
+  return `${topo}
+    <div class="copaAbas">${abas.map(([id, nome]) => `<button class="copaAba ${copaAba === id ? "ativa" : ""}" data-aba="${id}">${nome}</button>`).join("")}</div>
+    <div class="copaPainel">${conteudo}</div>`;
+}
+
+function copaHtmlTabela(){
+  const tab = copaTabela();
+  const linhas = tab.map((l, i) => {
+    const pos = i + 1, zona = pos <= 8 ? "z1" : pos <= 24 ? "z2" : "z3";
+    const t = getTeamById(l.id), sg = l.gp - l.gc;
+    return `<tr class="${zona}${l.id === copa.meu ? " eu" : ""}">
+      <td class="pos">${pos}</td>
+      <td class="time"><span class="copaTimeCel">${copaEscudo(l.id, 18)}<span class="nomeLongo">${copaEsc(t.name)}</span><span class="nomeCurto">${t.short}</span></span></td>
+      <td>${l.j}</td><td class="opc">${l.v}</td><td class="opc">${l.e}</td><td class="opc">${l.d}</td>
+      <td class="opc">${l.gp}:${l.gc}</td><td>${sg > 0 ? "+" + sg : sg}</td><td class="pts">${l.pts}</td></tr>`;
+  }).join("");
+  return `<table class="copaTabela"><thead><tr><th>#</th><th class="time">CLUBE</th><th>J</th><th class="opc">V</th><th class="opc">E</th><th class="opc">D</th><th class="opc">GOLS</th><th>SG</th><th>PTS</th></tr></thead>
+    <tbody>${linhas}</tbody></table>
+    <div class="copaLegenda"><span><i class="z1"></i>1º–8º oitavas</span><span><i class="z2"></i>9º–24º playoff</span><span><i class="z3"></i>25º–36º eliminados</span></div>`;
+}
+
+function copaHtmlDuelo(d){
+  const [ga, gb] = copaAgregadoDuelo(d);
+  const jogou = d.ida || d.volta;
+  const linha = (id, g) => {
+    const t = getTeamById(id);
+    return `<div class="copaDueloLinha${d.venc === id ? " venc" : ""}${id === copa.meu ? " eu" : ""}">${copaEscudo(id, 16)}<span>${t.short}</span><b>${jogou ? g : "–"}</b></div>`;
+  };
+  const nota = d.volta && d.volta.pen ? `<div class="copaDueloNota">pên. ${d.volta.pen[0]}x${d.volta.pen[1]}</div>` : d.volta && d.volta.pro ? `<div class="copaDueloNota">prorrogação</div>` : "";
+  return `<div class="copaDuelo${d.a === copa.meu || d.b === copa.meu ? " meu" : ""}">${linha(d.b, gb)}${linha(d.a, ga)}${nota}</div>`;
+}
+
+function copaHtmlChave(){
+  if(!copa.chaves.playoff) return `<div class="copaVazio">O mata-mata começa depois da 8ª rodada.<br>Termine entre os 8 primeiros para ir direto às oitavas.</div>`;
+  const tamanhos = { playoff: 8, oitavas: 8, quartas: 4, semi: 2, final: 1 };
+  const nomes = { playoff: "PLAYOFF", oitavas: "OITAVAS", quartas: "QUARTAS", semi: "SEMI", final: "FINAL" };
+  return `<div class="copaChave">${COPA_FASES_MATA.map(f => {
+    const lista = copa.chaves[f];
+    const itens = lista ? lista.map(copaHtmlDuelo).join("") : Array.from({ length: tamanhos[f] }, () => `<div class="copaDuelo vazio">a definir</div>`).join("");
+    return `<div class="copaChaveCol"><div class="copaChaveTitulo">${nomes[f]}</div><div class="copaChaveLista">${itens}</div></div>`;
+  }).join("")}</div>`;
+}
+
+function copaHtmlJogos(){
+  const itens = [];
+  copa.rodadas.forEach((r, i) => {
+    const j = r.find(j => j.c === copa.meu || j.f === copa.meu);
+    const casa = j.c === copa.meu;
+    itens.push({ rotulo: `R${i + 1}`, adv: casa ? j.f : j.c, onde: casa ? "CASA" : "FORA", g: j.gc == null ? null : (casa ? [j.gc, j.gf] : [j.gf, j.gc]) });
+  });
+  for(const f of COPA_FASES_MATA){
+    const d = (copa.chaves[f] || []).find(d => d.a === copa.meu || d.b === copa.meu);
+    if(!d) continue;
+    const souA = d.a === copa.meu, adv = souA ? d.b : d.a;
+    const sigla = { playoff: "PO", oitavas: "OIT", quartas: "QF", semi: "SF", final: "FIN" }[f];
+    if(!d.unico) itens.push({ rotulo: `${sigla} ida`, adv, onde: souA ? "FORA" : "CASA", g: d.ida ? (souA ? [d.ida.ga, d.ida.gb] : [d.ida.gb, d.ida.ga]) : null });
+    itens.push({ rotulo: d.unico ? "FINAL" : `${sigla} volta`, adv, onde: d.unico ? "NEUTRO" : souA ? "CASA" : "FORA",
+      g: d.volta ? (souA ? [d.volta.ga, d.volta.gb] : [d.volta.gb, d.volta.ga]) : null,
+      nota: d.volta && d.volta.pen ? `pên. ${souA ? d.volta.pen[0] : d.volta.pen[1]}x${souA ? d.volta.pen[1] : d.volta.pen[0]}` : d.volta && d.volta.pro ? "prorr." : "" });
+  }
+  return `<div class="copaJogos">${itens.map(it => {
+    const res = !it.g ? "" : it.g[0] > it.g[1] ? "v" : it.g[0] < it.g[1] ? "d" : "e";
+    return `<div class="copaJogo ${res}"><span class="copaJogoRot">${it.rotulo}</span><span class="copaJogoOnde">${it.onde}</span>
+      <span class="copaJogoAdv">${copaEscudo(it.adv, 20)}<span>${copaEsc(getTeamById(it.adv).name)}</span></span>
+      <span class="copaJogoPlacar">${it.g ? `${it.g[0]} x ${it.g[1]}` : "—"}${it.nota ? `<small>${it.nota}</small>` : ""}</span></div>`;
+  }).join("")}</div>`;
+}
+
+function copaHtmlPenaltis(){
+  const p = copaPen;
+  const meu = getTeamById(copa.meu), adv = getTeamById(p.ctx.adv);
+  const bolas = (lista) => {
+    const n = Math.max(5, lista.length, p.u.length, p.o.length);
+    return Array.from({ length: n }, (_, i) => `<i class="${i < lista.length ? (lista[i] ? "gol" : "erro") : ""}"></i>`).join("");
+  };
+  const a = p.u.filter(Boolean).length, b = p.o.filter(Boolean).length;
+  const [u, o] = [p.g0 + p.ctx.idaU, p.g1 + p.ctx.idaO];
+  const pergunta = p.travado ? "" : p.vez === "u" ? "SUA COBRANÇA · ESCOLHA O CANTO" : "O RIVAL VAI BATER · PULE PARA";
+  return `<div class="copaPen">
+    <div class="copaPenTitulo">DISPUTA DE PÊNALTIS</div>
+    <div class="copaPenSub">${p.ctx.tipo === "final" ? `Final empatada em ${p.g0} x ${p.g1}` : `Agregado empatado em ${u} x ${o}`}</div>
+    <div class="copaPenPlacar">
+      <div class="copaPenLinha">${copaEscudo(meu.id, 30)}<span>${meu.short}</span><div class="copaPenBolas">${bolas(p.u)}</div><b>${a}</b></div>
+      <div class="copaPenLinha">${copaEscudo(adv.id, 30)}<span>${adv.short}</span><div class="copaPenBolas">${bolas(p.o)}</div><b>${b}</b></div>
+    </div>
+    <div class="copaPenMsg ${p.tom}">${p.msg || "&nbsp;"}</div>
+    <div class="copaPenPergunta">${pergunta || "&nbsp;"}</div>
+    <div class="copaPenBotoes">${["◀ ESQUERDA", "MEIO", "DIREITA ▶"].map((t, i) => `<button type="button" data-canto="${i}" ${p.travado ? "disabled" : ""}>${t}</button>`).join("")}</div>
+  </div>`;
+}
+
+function copaSvgTrofeu(){
+  return `<svg viewBox="0 0 64 64" width="64" height="64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20 8H44V24C44 30.6 38.6 36 32 36C25.4 36 20 30.6 20 24V8Z" fill="#ffd700"/>
+    <path d="M20 12H12C12 19.5 15.5 24 21 25M44 12H52C52 19.5 48.5 24 43 25" stroke="#ffd700" stroke-width="3" stroke-linecap="round"/>
+    <path d="M28 36H36L37.5 46H26.5Z" fill="#e0b115"/>
+    <rect x="20" y="46" width="24" height="7" rx="2" fill="#ffd700"/>
+    <path d="M26 14V23" stroke="#fff5b8" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>
+  </svg>`;
+}
+
+function copaBotaoPrincipal(){
+  if(copaTela === "intro"){ copaSortear(); return; }
+  if(copaTela === "sorteio"){ copaTela = "hub"; copaAba = "jogos"; copaRender(); return; }
+  if(copaTela !== "hub") return;
+  if(copaProximoJogo()) copaJogar();
+  else { copa = null; copaSalvar(); copaSortear(); }
+}
+
+// Reiniciar pede um segundo toque: perder a campanha inteira num clique é caro.
+function copaBotaoReiniciar(){
+  const b = $("#copaReiniciar");
+  if(Date.now() - copaReiniciarArmado > 3000){
+    copaReiniciarArmado = Date.now();
+    b.textContent = "TOQUE DE NOVO PARA APAGAR";
+    b.classList.add("armado");
+    setTimeout(() => { b.textContent = "REINICIAR"; b.classList.remove("armado"); }, 3000);
+    return;
+  }
+  copaReiniciarArmado = 0;
+  b.textContent = "REINICIAR"; b.classList.remove("armado");
+  copa = null; copaSalvar();
+  copaTela = "intro"; copaAba = "tabela";
+  copaRender();
+}
+
+(function copaLigarBotoes(){
+  const btn = $("#btnPlayCopa");
+  if(btn) btn.addEventListener("click", copaAbrir);
+  const fechar = $("#copaFechar");
+  if(fechar) fechar.addEventListener("click", () => { if(copaTela !== "penaltis") copaFechar(); });
+  const jogar = $("#copaJogar");
+  if(jogar) jogar.addEventListener("click", copaBotaoPrincipal);
+  const rein = $("#copaReiniciar");
+  if(rein) rein.addEventListener("click", copaBotaoReiniciar);
+  addEventListener("keydown", e => {
+    if(e.key === "Escape" && copaTela !== "penaltis" && $("#copaModal")?.classList.contains("show")) copaFechar();
+  });
+  copaAtualizarBotao();
+})();
 
 /* ═══════════════ LOOP PRINCIPAL ═══════════════ */
 let erroDeQuadroAvisado = false;
@@ -12808,11 +14334,17 @@ function atualizarQuadro(now){
     const px = isNarrow ? (aspect < 1.05 ? 0.35 : 0.85) : 1.45;
     const cx = isNarrow ? (aspect < 1.05 ? -0.15 : 0.15) : 0.38;
     const lx = isNarrow ? (aspect < 1.05 ? 0.35 : 0.70) : 0.88;
+    const cz = 3.8;
 
     // Exibição cinematográfica estável do personagem 3D no Lobby
     player.root.position.set(px, 0, 0);
     player.vel.set(0, 0, 0);
-    player.yaw = Math.PI - 0.15; // De frente para o usuário!
+    // De frente para a câmera. Com yaw 0 o modelo encara +Z (olhos e biqueira
+    // em z positivo — é o mesmo facing() do jogo), e a câmera do lobby fica em
+    // +Z olhando para -Z. O PI que estava aqui virava o atleta de COSTAS para
+    // quem abre o jogo. O ângulo sai da posição da câmera para ele olhar direto
+    // para ela em qualquer proporção de tela, não só no desktop largo.
+    player.yaw = Math.atan2(cx - px, cz);
     ball.position.set(px - 0.35, 0.28, 0.35);
     ballVel.set(0, 0, 0);
 
@@ -12825,7 +14357,7 @@ function atualizarQuadro(now){
     gkOwn.root.position.set(-90, -30, 0);
     gkFoe.root.position.set(0, -30, -HH);
 
-    camera.position.set(cx, 1.36, 3.8);
+    camera.position.set(cx, 1.36, cz);
     camera.lookAt(lx, 1.22, 0);
     animateHumanoid(player, dt, false);
   } else if(running && celebration){

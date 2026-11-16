@@ -23,7 +23,12 @@ export const CFG = {
   // jogador em vez de 9 KB/s. Nada perto do que qualquer conexao aguenta, e a
   // serializacao continua sendo UMA por sala (o texto e o mesmo para todos).
   SNAP_HZ: 30,      // snapshots enviados por segundo para cada cliente
-  MAX_TEAM: 4
+  MAX_TEAM: 4,
+  // Congelamento do saque. Depois de gol, 1,2s para todo mundo se recolocar. No
+  // apito inicial e mais longo: o cliente mostra a apresentacao das cartas por
+  // ~2,6s, e com 1,2s a partida ja comecava atras da tela de apresentacao.
+  KICKOFF_GOAL: 1.2,
+  KICKOFF_START: 3.0
 };
 
 // Carga do chute. Segurar ate 1.0 e forca; passar disso e o pe entrando por

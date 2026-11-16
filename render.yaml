@@ -46,8 +46,10 @@ services:
         - firestore.rules
         - render.yaml
     envVars:
+      # Mesmo Node de server/package.json (engines 22.x) e server/.node-version.
+      # O 20 que estava aqui saiu de suporte em abril de 2026.
       - key: NODE_VERSION
-        value: "20"
+        value: "22"
       # Trave o backend nos dominios do frontend depois do primeiro deploy da
       # Vercel. Sem isso, qualquer site consegue abrir salas no seu servidor.
       - key: ALLOWED_ORIGINS

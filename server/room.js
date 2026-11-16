@@ -2,14 +2,95 @@
 // snapshots para os clientes conectados.
 
 import { CFG, MODES, STATE } from "./shared/constants.js";
-import { createWorld, step, serialize, getEnt, resetPositions } from "./shared/sim.js";
-import { S2C, encode } from "./shared/protocol.js";
+import { createWorld, step, serialize, getEnt, resetPositions, estadoProprio } from "./shared/sim.js";
+import { S2C } from "./shared/protocol.js";
 
 let nextRoomId = 1;
 
-// Pedacos fixos do envelope do snapshot, montados uma vez so.
+// Pedaco fixo do envelope do snapshot, montado uma vez so.
 const SNAP_HEAD = `{"t":"${S2C.SNAPSHOT}","d":`;
-const SNAP_ACK = `,"ack":`;
+
+// ─────────────────────────────── fila de inputs ───────────────────────────────
+//
+// Antes cada pacote SOBRESCREVIA o anterior e o tick usava so o mais novo; o
+// `ack` devolvido era o ultimo input RECEBIDO. Com jitter de rede, dois pacotes
+// caiam entre dois ticks: o primeiro nunca era simulado, mas era confirmado
+// mesmo assim. O cliente, que refaz por conta propria os inputs ainda nao
+// confirmados, ficava um passo a frente do servidor, era puxado para tras, no
+// snapshot seguinte para a frente... a tremida do proprio boneco.
+//
+// Agora cada cliente tem uma fila: cada tick consome UM input, e o ack e o
+// ultimo input de fato APLICADO. O estado que vai no snapshot e exatamente
+// "tudo ate o ack" — a reconciliacao do cliente vira uma conta exata.
+//
+//   · fila vazia no tick (pacote atrasado): repete o ultimo input. Por alguns
+//     ticks ele vale inteiro (quem segura a corrida continua correndo, sem
+//     soquinho); depois o direcional solta e o boneco para; depois de 3s sem
+//     nada, um bot assume ate o jogador voltar (aba em segundo plano, queda).
+//   · fila crescendo (rajada depois de um engasgo): funde dois inputs num tick
+//     para voltar ao presente, sem nunca perder um toque.
+const FILA = {
+  max: 10,      // teto absoluto (~330ms): passou disso, o mais velho sai
+  dreno: 3,     // com isto ou mais ainda esperando, consome dois no mesmo tick
+  segurar: 6,   // ticks repetindo o ultimo input inteiro (~200ms)
+  afk: 90       // ticks sem input (3s): bot joga no lugar ate o jogador voltar
+};
+
+// Botoes de toque (borda). Ao fundir dois inputs, o toque de qualquer um dos
+// dois vale — senao um clique podia sumir justamente no momento de lag.
+const TOQUES = ["dribble", "tackle", "steal", "jump", "callPass", "dance"];
+
+// Ultimo humano caiu no meio da partida (queda de rede, wifi -> 4G): a sala
+// segura o jogo esse tempo esperando a volta. Saida pelo botao nao espera.
+const ESPERA_RECONEXAO_MS = 20000;
+// Depois do apito final, quem ficou na sala ganha revanche automatica.
+const REVANCHE_MS = 8000;
+// Sala que nao enche comeca com bots.
+const ENCHER_MS = 12000;
+
+function num(v, a, b) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 0;
+  return n < a ? a : n > b ? b : n;
+}
+
+// O cliente so manda direcao e botoes; velocidade, posse e tudo o mais e do
+// servidor. Qualquer campo torto vira 0/false — um NaN aqui contaminaria a
+// posicao do boneco e iria parar no snapshot de todo mundo.
+function sanitizar(raw, seq) {
+  let dx = num(raw.dx, -1, 1), dz = num(raw.dz, -1, 1);
+  const dl = Math.hypot(dx, dz);
+  if (dl > 1) { dx /= dl; dz /= dl; }
+  return {
+    seq, dx, dz,
+    sprint: !!raw.sprint,
+    shoot: !!raw.shoot,
+    pass: !!raw.pass,
+    tackle: !!raw.tackle,
+    steal: !!raw.steal,
+    dribble: !!raw.dribble,
+    jump: !!raw.jump,
+    dance: !!raw.dance,
+    callPass: !!raw.callPass,
+    aimx: num(raw.aimx, -60, 60),
+    aimy: num(raw.aimy, 0, 12),
+    aimz: num(raw.aimz, -60, 60)
+  };
+}
+
+function juntarToques(de, para) {
+  if (!de || !para) return;
+  for (let i = 0; i < TOQUES.length; i++) {
+    const k = TOQUES[i];
+    if (de[k]) para[k] = true;
+  }
+}
+
+// So funde quando os botoes SEGURADOS nao mudam entre os dois: fundir um "solta
+// o chute" com um "aperta de novo" apagaria o chute inteiro.
+function podeFundir(a, b) {
+  return !!b && a.shoot === b.shoot && a.pass === b.pass;
+}
 
 export class Room {
   constructor(mode, opts = {}) {
@@ -17,13 +98,20 @@ export class Room {
     this.mode = mode;                 // "1v1" | "2v2" | "3v3" | "4v4"
     this.teamSize = MODES[mode];
     this.private = !!opts.private;    // sala privada: exige codigo para entrar
-    this.code = opts.code || "";      // codigo de 4-6 digitos (salas privadas)
+    this.code = opts.code || "";      // codigo de 4 digitos (salas privadas)
     this.onEmpty = opts.onEmpty;
     this.world = createWorld(this.teamSize, { aiKeeper: true });
     this.clients = new Map();         // client.id -> client
-    this.inputs = new Map();          // entId -> input
+    this.inputs = new Map();          // entId -> input aplicado neste tick
     this.timer = null;
+    this.fillTimer = null;
+    this.fillDeadline = 0;
+    this.restartTimer = null;
+    this.restartDeadline = 0;
+    this.graceTimer = null;
     this.started = false;
+    this.destroyed = false;
+    this.matchId = 0;                 // muda a cada apito inicial (revanche = partida nova)
     this.accum = 0;
     this.lastTime = 0;
     this.snapCounter = 0;
@@ -47,16 +135,24 @@ export class Room {
       private: this.private,
       players: this.playerCount,
       capacity: this.capacity,
-      started: this.started
+      started: this.started,
+      timeLeft: this.started ? Math.ceil(this.world.timeLeft) : 0
     };
+  }
+
+  // Segundos ate a partida comecar sozinha (sala esperando encher ou revanche).
+  comecaEm() {
+    const prazos = [this.fillDeadline, this.restartDeadline].filter(Boolean);
+    if (!prazos.length) return 0;
+    return Math.max(0, Math.ceil((Math.min(...prazos) - Date.now()) / 1000));
   }
 
   // Distribui o novo jogador no time com menos gente
   pickSlot(client) {
     // Se o jogador ja tinha um boneco (reconectou), devolve ele
-    if (client.uid) {
+    if (client.identidade) {
       for (const e of this.world.ents) {
-        if (e.uid === client.uid && e.isBot) return e;
+        if (e.identidade === client.identidade && e.isBot) return e;
       }
     }
     const count = [0, 0];
@@ -75,9 +171,10 @@ export class Room {
       }
     }
 
-    // Encontra uma entidade de linha desse time que ainda esteja como bot (preferencialmente sem dono)
+    // Uma entidade de linha desse time que ainda seja bot (de preferencia sem
+    // dono: assim quem caiu ainda acha o proprio boneco ao voltar)
     for (const e of this.world.ents) {
-      if (e.team === team && e.role === "field" && e.isBot && !e.uid) return e;
+      if (e.team === team && e.role === "field" && e.isBot && !e.identidade) return e;
     }
     // Fallback 1: qualquer entidade de linha do time (mesmo que fosse de outro jogador que caiu)
     for (const e of this.world.ents) {
@@ -91,20 +188,30 @@ export class Room {
   }
 
   addClient(client) {
-    // Evita o mesmo UID conectado duas vezes na mesma sala
-    if (client.uid) {
-      for (const existingClient of this.clients.values()) {
-        if (existingClient.uid === client.uid && existingClient.id !== client.id) {
-           this.removeClient(existingClient);
-           try { existingClient.ws.close(); } catch(e){}
-        }
+    if (this.destroyed) return false;
+
+    // A mesma conta, na mesma aba, ja esta aqui dentro: e uma reconexao em que
+    // o servidor ainda nao percebeu a queda do socket antigo (comum quando o
+    // celular troca de wifi para 4G). Antes isto passava por removeClient() —
+    // e se ele era o unico humano, a sala ficava vazia por um instante, era
+    // DESTRUIDA, e o jogador entrava numa sala morta, sem relogio. Agora o
+    // boneco passa direto do socket velho para o novo.
+    let ent = null;
+    if (client.identidade) {
+      for (const velho of [...this.clients.values()]) {
+        if (velho === client || velho.identidade !== client.identidade) continue;
+        ent = getEnt(this.world, velho.entId) || ent;
+        this.desligar(velho);
+        try { velho.send(S2C.ERROR, { code: "dup", message: "Sua conta entrou nesta sala por outra conexao." }); } catch (e) { /* ignora */ }
+        try { velho.ws.close(4000, "substituido"); } catch (e) { /* ignora */ }
       }
     }
-
-    const ent = this.pickSlot(client);
+    if (!ent) ent = this.pickSlot(client);
     if (!ent) return false;
+
+    const reconexao = !!client.identidade && ent.identidade === client.identidade;
     ent.isBot = false;
-    if (client.uid) ent.uid = client.uid;
+    ent.identidade = client.identidade || null;
     ent.name = client.name || "CRIA";
     ent.customConfig = client.customConfig || null;
     ent.mpGoals = client.mpGoals || 0;
@@ -112,50 +219,127 @@ export class Room {
     client.entId = ent.id;
     client.team = ent.team;
     client.room = this;
+    this.zerarFila(client);
     this.clients.set(client.id, client);
+    this.cancelarEspera();
 
-    this.broadcastMatchState();
-
-    // Comeca assim que a sala enche; se nao encher em 12s, comeca com bots
-    if (this.isFull) {
-      this.start();
-    } else if (!this.fillTimer && !this.started) {
-      this.fillTimer = setTimeout(() => this.start(), 12000);
+    if (this.started) {
+      // Partida rolando: so quem chegou recebe o elenco completo (e monta a
+      // cena). Os outros so precisam saber quem e humano agora — mandar
+      // MATCH_START para todo mundo, como antes, refazia a cena inteira de
+      // cada jogador no meio do lance, zerava o placar na tela e reprisava a
+      // apresentacao das cartas.
+      client.send(S2C.MATCH_START, this.payloadPara(client, { started: true, reconexao }));
+      this.broadcastRoster(client);
+    } else {
+      this.agendarInicio();
+      this.broadcastLobby();
+      // Comeca assim que a sala enche; se nao encher em 12s, comeca com bots
+      if (this.isFull) this.start();
     }
     return true;
   }
 
-  removeClient(client) {
-    if (!this.clients.has(client.id)) return;
+  // Tira o cliente da sala sem mexer no boneco (troca de socket).
+  desligar(client) {
     this.clients.delete(client.id);
-    this.inputs.delete(client.entId);
+    if (client.entId) this.inputs.delete(client.entId);
+    client.room = null;
+    client.entId = 0;
+    client.fila = [];
+    client.ultimoInput = null;
+  }
+
+  // explicito = o jogador pediu para sair (botao). Queda de conexao nao e.
+  removeClient(client, { explicito = true } = {}) {
+    if (!this.clients.has(client.id)) return;
     const ent = getEnt(this.world, client.entId);
+    this.desligar(client);
     if (ent) {
-      // Vira bot para a partida continuar equilibrada
+      // Vira bot para a partida continuar equilibrada. A identidade fica no
+      // boneco: e por ela que o mesmo jogador recupera o lugar se voltar.
       ent.isBot = true;
       ent.name = "BOT";
     }
-    client.room = null;
-    client.entId = 0;
-
-    this.broadcast(S2C.PLAYER_LEFT, { entId: ent ? ent.id : 0 });
 
     if (this.clients.size === 0) {
-      this.stop();
-      this.onEmpty?.(this);
+      // Saiu pelo botao, ou a sala nem tinha comecado: acabou. Caiu no meio da
+      // partida: segura o jogo alguns segundos esperando a volta — antes a
+      // sala era destruida na hora e reconectar era impossivel.
+      if (this.started && !explicito) this.iniciarEspera();
+      else this.destroy();
+      return;
     }
+    this.broadcast(S2C.PLAYER_LEFT, { entId: ent ? ent.id : 0 });
+    if (this.started) this.broadcastRoster();
+    else this.broadcastLobby();
+  }
+
+  iniciarEspera() {
+    this.cancelarEspera();
+    this.graceTimer = setTimeout(() => {
+      this.graceTimer = null;
+      if (this.clients.size === 0) this.destroy();
+    }, ESPERA_RECONEXAO_MS);
+  }
+
+  cancelarEspera() {
+    if (this.graceTimer) { clearTimeout(this.graceTimer); this.graceTimer = null; }
+  }
+
+  agendarInicio() {
+    if (this.fillTimer || this.started || this.destroyed) return;
+    this.fillDeadline = Date.now() + ENCHER_MS;
+    this.fillTimer = setTimeout(() => {
+      this.fillTimer = null;
+      this.fillDeadline = 0;
+      this.start();
+    }, ENCHER_MS);
+  }
+
+  limparTimers() {
+    if (this.fillTimer) { clearTimeout(this.fillTimer); this.fillTimer = null; }
+    if (this.restartTimer) { clearTimeout(this.restartTimer); this.restartTimer = null; }
+    this.fillDeadline = 0;
+    this.restartDeadline = 0;
+  }
+
+  destroy() {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.pararRelogio();
+    this.limparTimers();
+    this.cancelarEspera();
+    this.started = false;
+    this.onEmpty?.(this);
   }
 
   start() {
-    if (this.started) return;
+    if (this.started || this.destroyed) return;
+    if (this.clients.size === 0) { this.destroy(); return; }
     this.started = true;
-    if (this.fillTimer) { clearTimeout(this.fillTimer); this.fillTimer = null; }
-    this.world.running = true;
-    this.world.timeLeft = CFG.MATCH;
-    this.world.score = [0, 0];
-    resetPositions(this.world, 1);
-
-    this.broadcastMatchState(true);
+    this.matchId++;
+    this.limparTimers();
+    const w = this.world;
+    w.running = true;
+    w.timeLeft = CFG.MATCH;
+    w.score = [0, 0];
+    resetPositions(w, 1);
+    w.kickoffFreeze = CFG.KICKOFF_START;
+    // Partida nova (inclusive revanche): folego cheio e nenhum botao "lembrado"
+    // da partida anterior — senao o primeiro input depois do saque podia ler
+    // como "soltou o chute" e disparar sozinho.
+    for (const e of w.ents) {
+      e.stamina = 100; e.isExhausted = false;
+      e.prev = null; e.kickCd = 0; e.vy = 0; e.y = 0;
+      e.lastKickT = -1e9; e.lastDribT = -1e9; e.callT = -1e9; e.semBolaAte = -1e9;
+      e.dribbleSlot = 0;
+    }
+    this.inputs.clear();
+    for (const c of this.clients.values()) {
+      this.zerarFila(c);
+      c.send(S2C.MATCH_START, this.payloadPara(c, { started: true, reconexao: false }));
+    }
 
     // Relogio com acumulador em vez de um passo por disparo do timer.
     //
@@ -172,15 +356,19 @@ export class Room {
     // vez e travar de novo.
     this.accum = 0;
     this.lastTime = Date.now();
+    this.snapCounter = 0;
+    this.snapPendente = false;
+    this.pararRelogio();
     this.timer = setInterval(() => this.avancar(), 1000 / CFG.TICK_HZ);
   }
 
   avancar() {
+    if (!this.started || this.destroyed) return;
     const dt = 1 / CFG.TICK_HZ;
     const agora = Date.now();
     let passado = (agora - this.lastTime) / 1000;
     this.lastTime = agora;
-    if (!(passado > 0)) passado = dt;
+    if (!(passado > 0)) passado = 0;
     if (passado > 0.5) passado = 0.5;   // pausa longa: descarta em vez de acumular
 
     this.accum += passado;
@@ -198,18 +386,72 @@ export class Room {
     if (this.accum > dt * 5) this.accum = 0;
   }
 
-  stop() {
+  pararRelogio() {
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
-    if (this.fillTimer) { clearTimeout(this.fillTimer); this.fillTimer = null; }
+  }
+
+  // Apito final: o relogio para e, quem continuar na sala, ganha revanche.
+  fimDePartida() {
+    this.pararRelogio();
     this.started = false;
+    this.world.running = false;
+    this.inputs.clear();
+    for (const c of this.clients.values()) this.zerarFila(c);
+    this.restartDeadline = Date.now() + REVANCHE_MS;
+    if (this.restartTimer) clearTimeout(this.restartTimer);
+    this.restartTimer = setTimeout(() => {
+      this.restartTimer = null;
+      this.restartDeadline = 0;
+      if (this.destroyed) return;
+      if (this.clients.size > 0) this.start();
+      else this.destroy();
+    }, REVANCHE_MS);
+  }
+
+  // Monta o input de cada humano para ESTE tick, a partir da fila dele.
+  coletarInputs() {
+    for (const c of this.clients.values()) {
+      const e = getEnt(this.world, c.entId);
+      if (!e) continue;
+      let inp = null;
+      if (c.fila.length) {
+        inp = c.fila.shift();
+        // Rajada (o cliente engasgou e mandou varios de uma vez): funde mais
+        // um neste tick para a fila nao virar atraso permanente.
+        if (c.fila.length >= FILA.dreno && podeFundir(inp, c.fila[0])) {
+          const prox = c.fila.shift();
+          juntarToques(inp, prox);
+          inp = prox;
+        }
+        c.ackSeq = inp.seq;
+        c.semInput = 0;
+        c.ultimoInput = inp;
+      } else if (c.ultimoInput) {
+        c.semInput++;
+        if (c.semInput <= FILA.segurar) {
+          // Repetir o mesmo objeto nao dispara nada de novo: as bordas sao
+          // comparadas com e.prev, que ja viu esses botoes apertados.
+          inp = c.ultimoInput;
+        } else if (c.semInput <= FILA.afk) {
+          // Sem noticia do jogador ha um tempo: solta o direcional (para de
+          // correr) mas mantem os botoes segurados — soltar o chute aqui
+          // dispararia um chute que ninguem pediu.
+          if (c.paradoDe !== c.ultimoInput) {
+            c.inputParado = { ...c.ultimoInput, dx: 0, dz: 0, sprint: false };
+            c.paradoDe = c.ultimoInput;
+          }
+          inp = c.inputParado;
+        }
+        // Passou do limite: sem input, step() entrega o boneco ao bot.
+      }
+      if (inp && !e.isBot) this.inputs.set(e.id, inp);
+      else this.inputs.delete(e.id);
+    }
   }
 
   tick(dt) {
+    this.coletarInputs();
     const event = step(this.world, dt, this.inputs);
-
-    // O tick leu os inputs: dali para frente um pacote novo pode sobrescrever
-    // os botoes sem risco. Ver setInput().
-    for (const i of this.inputs.values()) i.consumido = true;
 
     if (event?.type === "goal") {
       this.broadcast(S2C.GOAL, { team: event.team, score: this.world.score, scorerEntId: event.scorerEntId });
@@ -222,15 +464,8 @@ export class Room {
         e.cool = 1.0;
       }
     } else if (event?.type === "end") {
-      this.broadcast(S2C.MATCH_END, { score: this.world.score });
-      this.stop();
-      // Reinicia depois de 8s para quem ficar na sala
-      setTimeout(() => {
-        if (this.clients.size > 0) {
-          this.started = false;
-          this.start();
-        }
-      }, 8000);
+      this.broadcast(S2C.MATCH_END, { score: this.world.score, revancheEm: Math.round(REVANCHE_MS / 1000) });
+      this.fimDePartida();
       return false;    // avisa o acumulador para nao dar mais passos neste ciclo
     }
 
@@ -250,72 +485,59 @@ export class Room {
   // dava 2 ou 3 passos de recuperacao de uma vez e disparava 2 ou 3 snapshots
   // NO MESMO MILISSEGUNDO, seguidos de um buraco do tamanho do atraso.
   //
-  // Para o cliente isso e pior do que o atraso em si: ele dimensiona o buffer
-  // de interpolacao pelo PIOR espacamento recente, entao uma rajada seguida de
-  // um vao de 100ms fazia o buffer saltar de 75ms para ~220ms — e o adversario
-  // aparecia travando e corrigindo. Os snapshots do meio da rajada nem serviam
-  // para nada: estao todos a menos de um quadro de distancia um do outro.
-  //
   // Enviando uma vez por disparo, o cliente recebe um fluxo honesto (um pacote,
-  // sempre o estado mais fresco) e o pico de banda da recuperacao some junto.
+  // sempre o estado mais fresco). O numero do tick vai junto (campo k): e por
+  // ele, e nao pela hora de chegada, que o cliente monta a linha do tempo da
+  // interpolacao.
   enviarSnapshot() {
     if (!this.snapPendente) return;
     this.snapPendente = false;
     if (this.clients.size === 0) return;
-    // O estado e o mesmo para todo mundo; so o ack (ultimo input processado)
-    // muda por cliente. Serializar uma vez e concatenar o ack evita repetir
-    // o JSON.stringify do mundo inteiro por jogador — num 4v4 eram 8
-    // serializacoes identicas a cada snapshot.
+    // O estado e o mesmo para todo mundo; so o ack e o estado interno do
+    // proprio boneco ("m") mudam por cliente. Serializar uma vez e concatenar
+    // evita repetir o JSON.stringify do mundo inteiro por jogador.
     const body = JSON.stringify(serialize(this.world));
-    const head = SNAP_HEAD + body.slice(0, -1) + SNAP_ACK;
+    const head = SNAP_HEAD + body.slice(0, -1) + ',"ack":';
     for (const c of this.clients.values()) {
-      c.sendRaw(head + (c.lastSeq || 0) + "}}");
+      const e = getEnt(this.world, c.entId);
+      const m = e ? JSON.stringify(estadoProprio(this.world, e)) : "null";
+      c.sendRaw(head + (c.ackSeq || 0) + ',"m":' + m + "}}");
     }
   }
 
-  setInput(client, input) {
-    if (!client.entId) return;
-    // Ignora pacotes fora de ordem (chegaram atrasados)
-    if (input.seq != null && client.lastSeq != null && input.seq <= client.lastSeq) return;
-    client.lastSeq = input.seq ?? 0;
-
-    // Sanitiza: o cliente so manda direcao e botoes; velocidade e do servidor
-    const dl = Math.hypot(input.dx || 0, input.dz || 0) || 1;
-    const safe = {
-      consumido: false,
-      dx: (input.dx || 0) / (dl > 1 ? dl : 1),
-      dz: (input.dz || 0) / (dl > 1 ? dl : 1),
-      sprint: !!input.sprint,
-      shoot: !!input.shoot,
-      pass: !!input.pass,
-      tackle: !!input.tackle,
-      steal: !!input.steal,
-      dribble: !!input.dribble,
-      jump: !!input.jump,
-      callPass: !!input.callPass,
-      aimx: clampNum(input.aimx, -60, 60),
-      aimy: clampNum(input.aimy, 0, 12),
-      aimz: clampNum(input.aimz, -60, 60)
-    };
-
-    // Botoes de toque unico (drible, carrinho, desarme, pulo) sao uma BORDA: a
-    // simulacao so dispara a acao no tick em que o botao acabou de descer. Com
-    // cliente e servidor a 30 Hz, dois pacotes chegando entre dois ticks eram
-    // suficientes para o segundo apagar o toque do primeiro — e o drible
-    // simplesmente nao saia, sem nada na tela explicando por que.
-    //
-    // Enquanto o tick nao le o pacote, o toque fica retido: nenhum clique se
-    // perde por jitter de rede.
-    const pendente = this.inputs.get(client.entId);
-    if (pendente && !pendente.consumido) {
-      safe.dribble  = safe.dribble  || pendente.dribble;
-      safe.tackle   = safe.tackle   || pendente.tackle;
-      safe.steal    = safe.steal    || pendente.steal;
-      safe.jump     = safe.jump     || pendente.jump;
-      safe.callPass = safe.callPass || pendente.callPass;
+  setInput(client, raw) {
+    if (!client.entId || !this.started || !raw || typeof raw !== "object") return;
+    const seq = Number(raw.seq);
+    // Fora de ordem ou repetido: ja passou
+    if (!Number.isSafeInteger(seq) || seq <= (client.lastRecvSeq || 0)) return;
+    client.lastRecvSeq = seq;
+    client.fila.push(sanitizar(raw, seq));
+    if (client.fila.length > FILA.max) {
+      // O mais velho sai, mas os toques dele passam para o seguinte: um clique
+      // nunca some por causa de um engasgo de rede.
+      const velho = client.fila.shift();
+      juntarToques(velho, client.fila[0]);
     }
+  }
 
-    this.inputs.set(client.entId, safe);
+  zerarFila(c) {
+    c.fila = [];
+    c.semInput = 0;
+    c.ultimoInput = null;
+    c.inputParado = null;
+    c.paradoDe = null;
+    c.ackSeq = c.lastRecvSeq || 0;
+  }
+
+  rosterPayload() {
+    return this.world.ents.map((e) => ({
+      id: e.id, team: e.team, role: e.role, foot: e.foot,
+      keeper: e.role === "keeper",
+      bot: e.isBot, name: e.name || (e.isBot ? "BOT" : "CRIA"),
+      customConfig: e.customConfig || null,
+      mpGoals: e.mpGoals || 0,
+      cardTier: e.cardTier || "silver"
+    }));
   }
 
   matchStatePayload() {
@@ -329,35 +551,40 @@ export class Room {
       capacity: this.capacity,
       players: this.playerCount,
       match: CFG.MATCH,
-      roster: this.world.ents.map((e) => ({
-        id: e.id, team: e.team, role: e.role, foot: e.foot,
-        keeper: e.role === "keeper",
-        bot: e.isBot, name: e.name || (e.isBot ? "BOT" : "CRIA"),
-        customConfig: e.customConfig,
-        mpGoals: e.mpGoals || 0,
-        cardTier: e.cardTier || (e.isBot ? "silver" : "silver")
-      }))
+      startsIn: this.started ? 0 : this.comecaEm(),
+      roster: this.rosterPayload()
     };
   }
 
-  broadcastMatchState(started = false) {
+  payloadPara(c, { started = this.started, reconexao = false } = {}) {
+    return {
+      ...this.matchStatePayload(),
+      started,
+      reconexao,
+      matchId: this.matchId,
+      score: this.world.score,
+      timeLeft: Math.ceil(this.world.timeLeft),
+      youEnt: c.entId,
+      youTeam: c.team
+    };
+  }
+
+  // Sala esperando (encher ou revanche): todo mundo ve quem ja chegou.
+  broadcastLobby() {
     for (const c of this.clients.values()) {
-      c.send(S2C.MATCH_START, {
-        ...this.matchStatePayload(),
-        started: started || this.started,
-        youEnt: c.entId,
-        youTeam: c.team
-      });
+      c.send(S2C.MATCH_START, this.payloadPara(c, { started: false }));
+    }
+  }
+
+  // Partida rolando e alguem entrou/saiu: so o elenco, sem refazer a cena.
+  broadcastRoster(exceto = null) {
+    const roster = this.rosterPayload();
+    for (const c of this.clients.values()) {
+      if (c !== exceto) c.send(S2C.ROSTER, { roster });
     }
   }
 
   broadcast(type, data) {
     for (const c of this.clients.values()) c.send(type, data);
   }
-}
-
-function clampNum(v, a, b) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return 0;
-  return n < a ? a : n > b ? b : n;
 }

@@ -16,14 +16,25 @@ import { C2S, S2C, encode, decode } from "./shared/protocol.js";
 import { Room } from "./room.js";
 import { voiceConfig, voiceToken } from "./voice.js";
 import { accessConfig, checkMultiplayerAccess } from "./auth.js";
+import { sanitizarConfig, sanitizarNome, sanitizarAba } from "./sanitize.js";
 
 const PORT = process.env.PORT || 8080;
 
 // Teto de snapshots represados por cliente antes de comecar a descartar.
-// Um snapshot de 4v4 tem ~460 bytes, entao 8 KB e da ordem de 17 pacotes —
+// Um snapshot de 4v4 tem ~500 bytes, entao 8 KB e da ordem de 16 pacotes —
 // quase um segundo de jogo parado na fila. Passou disso, a conexao nao esta
 // dando conta e insistir so aumenta o atraso.
 const SNAPSHOT_BACKLOG_MAX = 8 * 1024;
+
+// Maior mensagem aceita de um cliente. O HELLO e o maior pacote legitimo (a
+// aparencia com a tatuagem de pixel art chega a ~4 KB); um input tem ~250
+// bytes. Sem este teto valia o padrao do `ws`: 100 MB por mensagem.
+const MAX_MSG_BYTES = 32 * 1024;
+
+// Mensagens por segundo por conexao. O jogo manda 30 inputs + um ping a cada
+// 2,5s; o teto da folga para rajadas (aba voltando do segundo plano) sem
+// deixar um cliente modificado afogar o processo.
+const MAX_MSGS_POR_SEG = 150;
 
 // Quantos snapshots foram descartados por congestionamento desde que o
 // processo subiu. Aparece em /health: se esse numero sobe rapido, o problema
@@ -53,6 +64,20 @@ function corsHeaders(origin) {
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400"
   };
+}
+
+// Salas que aparecem na lista: publicas, vivas e com vaga. Uma partida em
+// andamento tambem entra — a vaga e de um bot, e quem entra assume o lugar dele
+// sem atrapalhar ninguem (os outros nao recebem a cena de novo).
+function listarSalas() {
+  const list = [];
+  for (const r of rooms.values()) {
+    if (r.private || r.destroyed || r.isFull) continue;
+    list.push(r.publicInfo());
+  }
+  // Esperando gente primeiro: e la que uma partida nova vai comecar.
+  list.sort((a, b) => (a.started - b.started) || (b.players - a.players));
+  return list;
 }
 
 // ───────────────────────────────── API HTTP ─────────────────────────────────
@@ -101,12 +126,8 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === "/rooms") {
-    const list = [];
-    for (const r of rooms.values()) {
-      if (!r.started && !r.private) list.push(r.publicInfo());
-    }
     res.writeHead(200, { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" });
-    res.end(JSON.stringify(list));
+    res.end(JSON.stringify(listarSalas()));
     return;
   }
 
@@ -122,6 +143,7 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({
   server,
   perMessageDeflate: false, // Desliga compressão para eliminar overhead de CPU e latência
+  maxPayload: MAX_MSG_BYTES,
   verifyClient: ({ origin }) => originAllowed(origin)
 });
 const rooms = new Map();      // roomId -> Room
@@ -145,6 +167,12 @@ function newRoomCode() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
+function novaSala(mode, opts = {}) {
+  const room = new Room(mode, { ...opts, onEmpty: (r) => { if (rooms.get(r.id) === r) rooms.delete(r.id); } });
+  rooms.set(room.id, room);
+  return room;
+}
+
 // Porta da beta fechada. Criar sala, entrar em sala e entrar na fila so passam
 // depois que o HELLO confirmou quem e o jogador. A conferencia do token bate
 // nas chaves publicas do Google, entao e assincrona: a acao espera a promessa
@@ -157,6 +185,9 @@ function withMpAccess(client, run) {
     return;
   }
   ready.then((r) => {
+    // Caiu enquanto o token era conferido: o "close" ja rodou com client.room
+    // vazio, entao entrar agora deixaria um fantasma na sala para sempre.
+    if (client.ws.readyState !== client.ws.OPEN) return;
     if (r && r.ok) { run(); return; }
     const beta = r && r.reason === "beta";
     client.send(S2C.ERROR, {
@@ -165,7 +196,7 @@ function withMpAccess(client, run) {
         ? "Multiplayer em beta fechada: seu e-mail ainda nao foi liberado."
         : "Sessao do Google expirou. Entre de novo para jogar online."
     });
-  }).catch(() => { /* ja logado no HELLO */ });
+  }).catch((e) => { console.error("acesso:", e && e.message); });
 }
 
 wss.on("connection", (ws) => {
@@ -183,8 +214,14 @@ wss.on("connection", (ws) => {
     room: null,
     entId: 0,
     team: 0,
-    lastSeq: 0,
+    // Fila de inputs (ver room.js): o ultimo recebido, o ultimo APLICADO (que e
+    // o ack do snapshot) e os que ainda esperam o tick.
+    lastRecvSeq: 0,
+    ackSeq: 0,
+    fila: [],
     alive: true,
+    msgJanela: 0,
+    msgConta: 0,
     send(type, data) {
       if (ws.readyState === ws.OPEN) {
         try { ws.send(encode(type, data)); } catch (e) { /* socket caindo */ }
@@ -206,35 +243,56 @@ wss.on("connection", (ws) => {
   clients.set(client.id, client);
   client.send(S2C.WELCOME, { id: client.id, modes: Object.keys(MODES) });
 
-  ws.on("message", (raw) => {
+  ws.on("message", (raw, isBinary) => {
+    client.alive = true;   // qualquer mensagem prova que a conexao vive
+
+    // Limite de vazao: janela de 1s. Estourou um pouco, a mensagem e
+    // ignorada; estourou muito (cliente modificado em loop), cai a conexao.
+    const agora = Date.now();
+    if (agora - client.msgJanela >= 1000) { client.msgJanela = agora; client.msgConta = 0; }
+    if (++client.msgConta > MAX_MSGS_POR_SEG) {
+      if (client.msgConta > MAX_MSGS_POR_SEG * 4) { try { ws.terminate(); } catch (e) {} }
+      return;
+    }
+    if (isBinary) return;
+
     const msg = decode(raw.toString());
     if (!msg) return;
+    const d = msg.d && typeof msg.d === "object" ? msg.d : {};
 
     switch (msg.t) {
       case C2S.HELLO: {
-        const n = String(msg.d?.name || "").slice(0, 14).trim();
+        const n = sanitizarNome(d.name);
         if (n) client.name = n;
-        if (msg.d?.customConfig) client.customConfig = msg.d.customConfig;
-        // O uid NAO vem mais do JSON. Ele e a identidade que a sala usa para
+        if (d.customConfig !== undefined) client.customConfig = sanitizarConfig(d.customConfig);
+        // O uid NAO vem do JSON. Ele e a identidade que a sala usa para
         // devolver o jogador ao mesmo boneco numa reconexao — e `addClient()`
-        // derruba quem ja estiver na sala com o mesmo uid. Aceitar um uid nao
-        // verificado dava a quem soubesse o uid alheio um botao de expulsar.
-        // Agora ele so e preenchido pelo token conferido, logo abaixo.
+        // tira da sala quem ja estiver la com a mesma identidade. Aceitar um
+        // uid nao verificado dava a quem soubesse o uid alheio um botao de
+        // expulsar. Ele so e preenchido pelo token conferido, logo abaixo.
         client.uid = null;
-        client.mpGoals = typeof msg.d?.mpGoals === "number" ? msg.d.mpGoals : 0;
+        client.identidade = null;
+        // A aba (gerada pelo navegador e guardada na sessao da aba) entra na
+        // identidade: duas abas da mesma conta sao dois jogadores — e o que
+        // deixa testar o online sozinho —, e um F5 na mesma aba volta para o
+        // mesmo boneco.
+        client.aba = sanitizarAba(d.tab);
+        const gols = Number(d.mpGoals);
+        client.mpGoals = Number.isFinite(gols) ? Math.max(0, Math.min(1e6, Math.floor(gols))) : 0;
         // Funcao escolhida no lobby. So "keeper" muda alguma coisa; qualquer
         // outro valor cai na linha, que e o padrao.
-        client.role = msg.d?.role === "keeper" ? "keeper" : "field";
-        client.cardTier = typeof msg.d?.cardTier === "string" ? msg.d.cardTier : "silver";
+        client.role = d.role === "keeper" ? "keeper" : "field";
+        client.cardTier = ["silver", "gold", "legend"].includes(d.cardTier) ? d.cardTier : "silver";
 
         // O lobby manda HELLO de novo antes de criar/entrar numa sala (o token
         // pode ter sido renovado no meio da sessao), entao reconferir aqui e
         // barato e evita que uma partida longa caia por token vencido.
-        client.authReady = checkMultiplayerAccess(msg.d?.idToken).then((r) => {
+        client.authReady = checkMultiplayerAccess(d.idToken).then((r) => {
           client.mpAllowed = r.ok;
           if (r.email) client.email = r.email;
           // Unica origem do uid: o token assinado pelo Google.
           client.uid = r.ok && r.uid ? r.uid : null;
+          client.identidade = client.uid ? client.uid + (client.aba ? ":" + client.aba : "") : null;
           client.send(S2C.AUTH, { ok: r.ok, reason: r.reason, email: r.email || null });
           return r;
         }).catch((e) => {
@@ -246,40 +304,46 @@ wss.on("connection", (ws) => {
         break;
       }
       case C2S.CREATE_ROOM: withMpAccess(client, () => {
-        const mode = msg.d?.mode;
-        if (!MODES[mode]) {
+        const mode = d.mode;
+        if (!Object.prototype.hasOwnProperty.call(MODES, mode)) {
           client.send(S2C.ERROR, { message: "Modo invalido" });
           return;
         }
-        const privateRoom = !!msg.d?.private;
-        const room = new Room(mode, {
-          private: privateRoom,
-          code: privateRoom ? newRoomCode() : "",
-          onEmpty: (r) => rooms.delete(r.id)
-        });
-        rooms.set(room.id, room);
+        const privateRoom = !!d.private;
         if (client.room) client.room.removeClient(client);
+        const room = novaSala(mode, {
+          private: privateRoom,
+          code: privateRoom ? newRoomCode() : ""
+        });
         if (!room.addClient(client)) {
-          rooms.delete(room.id);
+          room.destroy();
           client.send(S2C.ERROR, { message: "Nao foi possivel entrar na sala" });
           return;
         }
-        client.send(S2C.ROOM_CREATED, room.publicInfo());
+        client.send(S2C.ROOM_CREATED, { ...room.publicInfo(), code: room.private ? room.code : undefined });
       });
       break;
       case C2S.JOIN_ROOM: withMpAccess(client, () => {
-        const room = findRoomById(msg.d?.id);
-        if (!room) {
-          client.send(S2C.ERROR, { message: "Sala nao encontrada" });
+        const room = findRoomById(d.id);
+        if (!room || room.destroyed) {
+          client.send(S2C.ERROR, { code: "room_gone", message: "Sala nao encontrada" });
           return;
         }
-        if (room.private && String(msg.d?.code || "") !== room.code) {
+        if (room.private && String(d.code || "") !== room.code) {
           client.send(S2C.ERROR, { message: "Codigo incorreto" });
+          return;
+        }
+        // Clique duplo em ENTRAR (ou reconexao que ja tinha entrado): sair e
+        // entrar de novo na mesma sala podia esvazia-la por um instante e
+        // destrui-la. Basta reenviar o estado.
+        if (client.room === room) {
+          client.send(S2C.ROOM_JOINED, { ...room.publicInfo(), code: room.private ? room.code : undefined });
+          client.send(S2C.MATCH_START, room.payloadPara(client, { started: room.started, reconexao: true }));
           return;
         }
         if (client.room) client.room.removeClient(client);
         if (!room.addClient(client)) {
-          client.send(S2C.ERROR, { message: "Sala cheia" });
+          client.send(S2C.ERROR, { code: "full", message: "Sala cheia" });
           return;
         }
         client.send(S2C.ROOM_JOINED, {
@@ -289,16 +353,12 @@ wss.on("connection", (ws) => {
       });
       break;
       case C2S.GET_ROOMS: {
-        const list = [];
-        for (const r of rooms.values()) {
-          if (!r.started && !r.private) list.push(r.publicInfo());
-        }
-        client.send(S2C.ROOM_LIST, { rooms: list });
+        client.send(S2C.ROOM_LIST, { rooms: listarSalas() });
         break;
       }
       case C2S.QUEUE: withMpAccess(client, () => {
-        const mode = msg.d?.mode;
-        if (!MODES[mode]) {
+        const mode = d.mode;
+        if (!Object.prototype.hasOwnProperty.call(MODES, mode)) {
           client.send(S2C.ERROR, { message: "Modo invalido" });
           return;
         }
@@ -315,11 +375,11 @@ wss.on("connection", (ws) => {
       });
       break;
       case C2S.INPUT: {
-        if (client.room) client.room.setInput(client, msg.d || {});
+        if (client.room) client.room.setInput(client, d);
         break;
       }
       case C2S.LEAVE: {
-        if (client.room) client.room.removeClient(client);
+        if (client.room) client.room.removeClient(client, { explicito: true });
         break;
       }
       case C2S.VOICE_TOKEN: {
@@ -356,7 +416,8 @@ wss.on("connection", (ws) => {
         break;
       }
       case C2S.PING: {
-        client.send(S2C.PONG, { t: msg.d?.t });
+        const t = Number(d.t);
+        client.send(S2C.PONG, { t: Number.isFinite(t) ? t : 0 });
         break;
       }
     }
@@ -364,34 +425,38 @@ wss.on("connection", (ws) => {
 
   ws.on("pong", () => { client.alive = true; });
 
-  ws.on("close", () => {
-    if (client.room) client.room.removeClient(client);
+  // Queda (e nao saida pelo botao): a sala guarda o lugar para a reconexao.
+  const caiu = () => {
+    if (client.room) client.room.removeClient(client, { explicito: false });
     clients.delete(client.id);
-  });
-
-  ws.on("error", () => {
-    if (client.room) client.room.removeClient(client);
-    clients.delete(client.id);
-  });
+  };
+  ws.on("close", caiu);
+  ws.on("error", caiu);
 });
 
 function findOpenOrCreate(mode) {
+  // Prefere quem ainda esta esperando gente; partida em andamento so se nao
+  // houver nenhuma assim.
+  let rolando = null;
   for (const r of rooms.values()) {
-    if (r.mode === mode && !r.isFull && !r.private) return r;
+    if (r.mode !== mode || r.isFull || r.private || r.destroyed) continue;
+    if (!r.started) return r;
+    rolando = rolando || r;
   }
-  const room = new Room(mode, { onEmpty: (r) => rooms.delete(r.id) });
-  rooms.set(room.id, room);
-  return room;
+  return rolando || novaSala(mode);
 }
 
-// Mata conexoes zumbis (importante em hospedagem gratuita, que derruba sockets)
+// Mata conexoes zumbis (importante em hospedagem gratuita, que derruba sockets).
+// Qualquer mensagem do cliente tambem conta como sinal de vida — o jogo manda
+// ping a cada 2,5s, entao uma conexao morta no meio da partida e percebida em
+// no maximo dois ciclos, e o lugar dela fica guardado para a reconexao.
 setInterval(() => {
   for (const c of clients.values()) {
-    if (!c.alive) { c.ws.terminate(); continue; }
+    if (!c.alive) { try { c.ws.terminate(); } catch (e) {} continue; }
     c.alive = false;
     try { c.ws.ping(); } catch (e) { /* ignora */ }
   }
-}, 30000);
+}, 15000);
 
 server.listen(PORT, () => {
   console.log(`CREATIVE FOOTBALL — backend na porta ${PORT}`);

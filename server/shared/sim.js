@@ -9,9 +9,21 @@
 // sensacao de jogo seja a mesma.
 
 import { CFG, KICK, HW, HH, GHW, FORMATIONS, STATE } from "./constants.js";
+import { BOTOES } from "./protocol.js";
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const damp = (a, b, lambda, dt) => b + (a - b) * Math.exp(-lambda * dt);
+
+// Relogios e cargas do boneco andam numa grade de 1 microssegundo.
+//
+// Sem isso, o desarme de 0,40s (12 ticks de 1/30) chegava ao fim valendo
+// 9,7e-17 em vez de zero — e durava UM TICK A MAIS, ao sabor do arredondamento
+// de ponto flutuante. O cliente, que refaz esta mesma conta para prever o
+// proprio boneco, nao tinha como reproduzir esse residuo: o carrinho, o drible
+// e o folego terminavam um tick antes la, e cada um virava um tranco na tela.
+// Presos na grade, os dois lados fazem exatamente as mesmas operacoes sobre os
+// mesmos numeros — e o numero viaja no snapshot sem perder nada (0.366667).
+const grade = (v) => Math.round(v * 1e6) / 1e6;
 const smooth = (l, dt) => 1 - Math.exp(-l * dt);
 const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
@@ -262,7 +274,7 @@ export function resetPositions(w, dir = 1) {
   w.ball.vx = w.ball.vy = w.ball.vz = 0;
   w.ball.spinY = 0;
   w.ownerId = 0;
-  w.kickoffFreeze = 1.2;
+  w.kickoffFreeze = CFG.KICKOFF_GOAL;
 }
 
 export function getEnt(w, id) {
@@ -929,7 +941,10 @@ function lateralDoDirecional(w, e, input) {
 // Copia o input para e.prev SEM alocar. Antes era `e.prev = { ...input }`, um
 // objeto novo por jogador por tick — 240 objetos por segundo num 4v4, so para o
 // coletor recolher no meio da partida.
-const BOTOES_PREV = ["shoot", "pass", "steal", "tackle", "dribble", "jump", "dance", "callPass"];
+//
+// A lista vem do protocolo: e a mesma ordem da mascara que viaja no campo "m"
+// do snapshot, para o cliente saber quais botoes o servidor ja viu apertados.
+const BOTOES_PREV = BOTOES;
 function guardarPrev(e, input) {
   const d = e.prev || (e.prev = {});
   for (let i = 0; i < BOTOES_PREV.length; i++) {
@@ -950,7 +965,7 @@ function applyInput(w, e, input, dt) {
 
   // Carregamento de chute
   if (input.shoot) {
-    e.charge = Math.min(KICK.max, e.charge + dt * KICK.rate);
+    e.charge = Math.min(KICK.max, grade(e.charge + dt * KICK.rate));
     if (e.act <= 0 && e.state !== STATE.KICK_CHARGE && w.ownerId === e.id) {
       e.state = STATE.KICK_CHARGE;
     }
@@ -977,7 +992,7 @@ function applyInput(w, e, input, dt) {
   }
 
   // Carregamento de passe
-  if (input.pass) e.passCharge = Math.min(1, e.passCharge + dt * 1.6);
+  if (input.pass) e.passCharge = Math.min(1, grade(e.passCharge + dt * 1.6));
   if (released("pass")) {
     const p = 0.15 + e.passCharge * 0.85;
     e.passCharge = 0;
@@ -1035,7 +1050,7 @@ function applyInput(w, e, input, dt) {
 
   if (wantsSprint && !e.isExhausted) {
     // Drena estamina correndo (~22 por seg, dura ~4.5s de arrancada direta)
-    e.stamina = Math.max(0, e.stamina - dt * 22);
+    e.stamina = Math.max(0, grade(e.stamina - dt * 22));
     if (e.stamina <= 0) {
       e.stamina = 0;
       e.isExhausted = true;
@@ -1043,7 +1058,7 @@ function applyInput(w, e, input, dt) {
   } else {
     // Recupera estamina: mais rápido parado/andando devagar (36/s), normal em corrida (24/s)
     const recRate = isMoving ? 24 : 36;
-    e.stamina = Math.min(100, e.stamina + dt * recRate);
+    e.stamina = Math.min(100, grade(e.stamina + dt * recRate));
     if (e.stamina >= 28) {
       e.isExhausted = false;
     }
@@ -1445,10 +1460,10 @@ export function step(w, dt, inputs) {
   const frozen = w.kickoffFreeze > 0;
 
   for (const e of w.ents) {
-    e.cool = Math.max(0, e.cool - dt);
-    e.act = Math.max(0, e.act - dt);
-    e.kickCd = Math.max(0, e.kickCd - dt);
-    e.stunned = Math.max(0, e.stunned - dt);
+    e.cool = Math.max(0, grade(e.cool - dt));
+    e.act = Math.max(0, grade(e.act - dt));
+    e.kickCd = Math.max(0, grade(e.kickCd - dt));
+    e.stunned = Math.max(0, grade(e.stunned - dt));
     if (e.role === "keeper" && e.isBot) e.encaixando = 0;
 
     // Fim de animacao volta para idle
@@ -1517,6 +1532,59 @@ export function step(w, dt, inputs) {
 
 // Arredonda para 2 casas: corta ~40% do tamanho do JSON sem diferenca visivel
 const r2 = (v) => Math.round(v * 100) / 100;
+const r4 = (v) => Math.round(v * 10000) / 10000;
+
+// Quantos dos PROXIMOS ticks ainda serao congelados (saque/gol).
+//
+// Antes o snapshot so dizia "esta congelado: sim/nao". O cliente, que roda a
+// frente do servidor (predicao), nao tinha como saber em qual tick o saque
+// libera: ou andava cedo demais e era puxado de volta, ou ficava parado ate o
+// snapshot do degelo chegar — uns 100ms de atraso em todo saque. Com a contagem,
+// ele aplica cada input na mesma condicao que o servidor vai aplicar.
+//
+// A conta repete EXATAMENTE as subtracoes de step() (e nao uma divisao), para o
+// arredondamento de ponto flutuante cair no mesmo tick dos dois lados.
+export function ticksCongelados(w) {
+  if (!(w.kickoffFreeze > 0)) return 0;
+  const dt = 1 / CFG.TICK_HZ;
+  let f = w.kickoffFreeze, n = 0;
+  while (n < 600) {
+    f -= dt;
+    if (!(f > 0)) break;
+    n++;
+  }
+  return n;
+}
+
+// Estado interno do boneco do proprio jogador (campo "m" do snapshot). A ordem
+// e a de ME em protocol.js. Vai so para o dono: e o que permite ao cliente
+// reconciliar sem adivinhar quanto falta de cada acao.
+//
+// Os relogios e cargas vao SEM arredondar: estao na grade de 1us (ver grade()),
+// entao o numero e curto e chega identico. Um relogio arredondado para 3 casas
+// ja fazia o cliente encerrar a acao um tick antes do servidor. Posicao e
+// velocidade vao com 4 casas (o array da entidade, igual para todos, leva 2).
+export function estadoProprio(w, e) {
+  let prev = 0;
+  if (e.prev) {
+    for (let i = 0; i < BOTOES.length; i++) if (e.prev[BOTOES[i]]) prev |= 1 << i;
+  }
+  const idade = (t) => {
+    const d = w.tick - (t ?? -1e9);
+    return d >= 0 && d < 99 ? d : 99;
+  };
+  return [
+    e.act, e.cool, e.stunned,
+    e.stamina ?? 100, e.isExhausted ? 1 : 0,
+    e.passCharge || 0, e.kickCd || 0,
+    e.dribbleSlot || 0,
+    idade(e.lastKickT), idade(e.lastDribT),
+    prev,
+    r4(e.vy || 0),
+    r4(e.x), r4(e.y), r4(e.z), r4(e.vx), r4(e.vz), r4(e.yaw),
+    e.charge || 0
+  ];
+}
 
 export function serialize(w) {
   return {
@@ -1524,7 +1592,7 @@ export function serialize(w) {
     s: w.score,
     t: Math.ceil(w.timeLeft),
     o: w.ownerId,
-    f: w.kickoffFreeze > 0 ? 1 : 0,
+    f: ticksCongelados(w),
     b: [r2(w.ball.x), r2(w.ball.y), r2(w.ball.z), r2(w.ball.vx), r2(w.ball.vy), r2(w.ball.vz)],
     // [id, x, y, z, yaw, state, vx, vz, charge, pediuPasse]
     // vx/vz sao necessarios para a reconciliacao da predicao no cliente

@@ -13,3 +13,8 @@ mobile-app/android/app/*.apk
 mobile-app/.idea/
 .idea/
 
+# pipeline de arte: terceiros baixados e arquivos intermediários do Blender
+art/vendor/
+art/build/
+art/blender/__pycache__/
+

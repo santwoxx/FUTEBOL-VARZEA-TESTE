@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CREATIVE FOOTBALL — Prévia visual: Arena Morro Neon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%230b1220' stroke='%2322c8ff' stroke-width='3'/%3E%3Cpath d='M16 9l6 4.5-2.3 7h-7.4L10 13.5z' fill='%2322c8ff'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --team:#1a8cff; --rival:#ff3b1f;
+    --glass:rgba(8,12,22,.62); --line:rgba(140,190,255,.18); --txt:#e8f1ff; --dim:#8da2c2;
+    font-family: "Segoe UI", Inter, system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000;color:var(--txt);overflow:hidden;user-select:none;-webkit-user-select:none}
+  canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  /* ── carregamento ── */
+  #loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:
+    radial-gradient(1200px 600px at 50% 70%, #0b1d3a 0%, #03060d 60%, #000 100%);transition:opacity .8s}
+  #loader.done{opacity:0;pointer-events:none}
+  .ld{width:min(520px,86vw);text-align:center}
+  .ld h1{margin:0 0 4px;font-size:clamp(28px,5vw,46px);letter-spacing:.18em;font-weight:800;
+    background:linear-gradient(90deg,#7fd3ff,#fff,#7fd3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ld p{margin:0 0 26px;color:var(--dim);letter-spacing:.32em;font-size:12px;text-transform:uppercase}
+  .bar{height:4px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1a8cff,#7ff0ff);box-shadow:0 0 18px #3fb6ff;transition:width .25s}
+  #ldmsg{margin-top:12px;font-size:12px;color:var(--dim);min-height:1.2em}
+
+  /* ── HUD ── */
+  .hud{position:fixed;z-index:10;pointer-events:none}
+  .panel{pointer-events:auto;background:var(--glass);backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);
+    border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+  #brand{left:18px;top:16px;padding:12px 16px}
+  #brand b{display:block;font-size:15px;letter-spacing:.22em}
+  #brand span{font-size:11px;color:var(--dim);letter-spacing:.2em;text-transform:uppercase}
+
+  #score{left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:stretch;overflow:hidden;padding:0}
+  #score .t{padding:8px 16px;font-weight:800;letter-spacing:.14em;font-size:14px;display:flex;align-items:center;gap:8px}
+  #score .t i{width:10px;height:10px;border-radius:2px;display:inline-block}
+  #score .n{padding:8px 14px;font-size:20px;font-weight:800;background:rgba(255,255,255,.06);font-variant-numeric:tabular-nums}
+  #score .clk{padding:8px 12px;font-size:12px;color:var(--dim);display:flex;align-items:center;font-variant-numeric:tabular-nums;border-left:1px solid var(--line)}
+
+  #side{right:16px;top:16px;width:236px;padding:12px}
+  .grp{margin-bottom:12px}
+  .grp:last-child{margin-bottom:0}
+  .grp h4{margin:0 0 7px;font-size:10px;letter-spacing:.24em;color:var(--dim);font-weight:600;text-transform:uppercase}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .seg.c3{grid-template-columns:repeat(3,1fr)}
+  .seg button{all:unset;cursor:pointer;text-align:center;font-size:11px;padding:7px 2px;border-radius:8px;background:rgba(255,255,255,.05);
+    border:1px solid transparent;color:#cfe0ff;transition:.15s}
+  .seg button:hover{background:rgba(255,255,255,.1)}
+  .seg button.on{border-color:var(--team);background:color-mix(in srgb, var(--team) 22%, transparent);color:#fff}
+  .sw{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+
+  #actions{left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;padding:8px}
+  #actions button{all:unset;cursor:pointer;min-width:86px;text-align:center;padding:10px 12px 8px;border-radius:10px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);transition:.15s}
+  #actions button:hover{background:rgba(255,255,255,.1);transform:translateY(-1px)}
+  #actions button.on{border-color:var(--team);box-shadow:0 0 0 1px var(--team) inset, 0 0 22px color-mix(in srgb, var(--team) 50%, transparent)}
+  #actions button b{display:block;font-size:12px;letter-spacing:.08em}
+  #actions button small{display:block;font-size:9.5px;color:var(--dim);margin-top:2px;letter-spacing:.12em}
+  #actions button.super b{color:#fff;text-shadow:0 0 10px var(--team)}
+  #actions .sep{width:1px;background:var(--line);margin:4px 2px}
+
+  #caption{left:50%;top:84px;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .35s, transform .35s}
+  #caption.show{opacity:1;transform:translateX(-50%) translateY(4px)}
+  #caption b{display:block;font-size:clamp(22px,3.4vw,38px);font-weight:900;letter-spacing:.2em;font-style:italic;
+    text-shadow:0 0 24px var(--team), 0 2px 0 rgba(0,0,0,.4)}
+  #caption span{font-size:11px;letter-spacing:.3em;color:#bcd3ff;text-transform:uppercase}
+
+  #charge{left:50%;bottom:96px;transform:translateX(-50%);width:280px;height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;opacity:0;transition:opacity .2s}
+  #charge.show{opacity:1}
+  #charge i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--team),#fff);box-shadow:0 0 16px var(--team)}
+
+  #stats{left:18px;bottom:16px;padding:7px 10px;font:11px ui-monospace,Consolas,monospace;color:var(--dim)}
+  #help{left:18px;top:84px;padding:10px 12px;font-size:11px;color:var(--dim);line-height:1.6;max-width:250px}
+  #help kbd{font:10px ui-monospace,Consolas,monospace;padding:1px 5px;border-radius:4px;background:rgba(255,255,255,.08);color:#dfe9ff}
+  #flash{position:fixed;inset:0;z-index:9;pointer-events:none;background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.0), rgba(255,255,255,0));opacity:0}
+
+  @media (max-width: 820px){
+    #side{top:auto;bottom:96px;right:8px;width:200px}
+    #help{display:none}
+    #actions{flex-wrap:wrap;justify-content:center;width:96vw;bottom:8px}
+    #actions button{min-width:0;flex:1 1 28%}
+    #actions .sep{display:none}
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="loader"><div class="ld">
+  <h1>CREATIVE FOOTBALL</h1>
+  <p>Prévia visual · Arena Morro Neon</p>
+  <div class="bar"><i id="ldbar"></i></div>
+  <div id="ldmsg">preparando…</div>
+</div></div>
+
+<div class="hud panel" id="brand"><b>CREATIVE FOOTBALL</b><span>Prévia 2.0 · Arena Morro Neon</span></div>
+
+<div class="hud panel" id="score">
+  <div class="t" id="tA"><i></i><span>NEON</span></div>
+  <div class="n" id="nA">0</div><div class="n" id="nB">0</div>
+  <div class="t" id="tB"><span>MAGMA</span><i></i></div>
+  <div class="clk" id="clk">1T 00:00</div>
+</div>
+
+<div class="hud" id="caption"><b id="capT"></b><span id="capS"></span></div>
+<div class="hud" id="charge"><i id="chargeBar"></i></div>
+
+<div class="hud panel" id="side">
+  <div class="grp"><h4>Câmera</h4><div class="seg" id="cams">
+    <button data-cam="game" class="on">Jogo</button><button data-cam="tv">TV</button>
+    <button data-cam="cine">Cinema</button><button data-cam="free">Livre</button></div></div>
+  <div class="grp"><h4>Seu time</h4><div class="seg c3" id="teams">
+    <button data-team="neon" class="on"><i class="sw" style="background:#1a8cff"></i>Neon</button>
+    <button data-team="magma"><i class="sw" style="background:#ff3b1f"></i>Magma</button>
+    <button data-team="volt"><i class="sw" style="background:#c4ff1a"></i>Volt</button></div></div>
+  <div class="grp"><h4>Gráficos</h4><div class="seg" id="quality">
+    <button data-q="0">Baixo</button><button data-q="1">Médio</button>
+    <button data-q="2">Alto</button><button data-q="3">Ultra</button></div></div>
+</div>
+
+<div class="hud panel" id="help">
+  Jogadas com efeito de poder (só visual; o super chute é o único com efeito no jogo).<br>
+  <kbd>1</kbd>–<kbd>6</kbd> jogadas · <kbd>Espaço</kbd> super chute · <kbd>D</kbd> demo<br>
+  <kbd>C</kbd> câmera · <kbd>T</kbd> time · <kbd>Q</kbd> gráficos · <kbd>H</kbd> esconder painéis
+</div>
+
+<div class="hud panel" id="actions">
+  <button data-play="shot"><b>CHUTE</b><small>1 · Impacto</small></button>
+  <button data-play="pass"><b>PASSE</b><small>2 · Rastro</small></button>
+  <button data-play="elastico"><b>ELÁSTICO</b><small>3 · Fase</small></button>
+  <button data-play="chapeu"><b>CHAPÉU</b><small>4 · Órbita</small></button>
+  <button data-play="roleta"><b>ROLETA</b><small>5 · Vórtice</small></button>
+  <button data-play="super" class="super"><b>SUPER CHUTE</b><small>6 · Supernova</small></button>
+  <div class="sep"></div>
+  <button data-play="demo" class="on"><b>DEMO</b><small>D · Automático</small></button>
+</div>
+
+<div class="hud panel" id="stats">—</div>
+<div id="flash"></div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

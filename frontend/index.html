@@ -9,6 +9,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Teko:wght@600;700&display=swap" rel="stylesheet">
 
+<!-- Os módulos do visual novo (visual/*.js) importam "three" pelo nome. O mapa
+     aponta para a MESMA URL que o jogo importa, então jogo e visual dividem uma
+     única cópia do three.js (o navegador guarda os módulos pela URL). -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"
+  }
+}
+</script>
+
 <!-- Endereço do backend (Render). Script clássico: roda antes do módulo do jogo. -->
 <script src="config.js"></script>
 <script>
@@ -1211,14 +1223,16 @@ canvas{display:block;width:100%;height:100%}
 .mpEmpty{color:rgba(255,255,255,0.5);font-size:12px;text-align:center;padding:14px;border:1px dashed rgba(255,255,255,0.15);border-radius:13px}
 .mpFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
 .voiceModeRow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 8px; }
-.voiceModeBtn {
+.voiceModeBtn, .visualModeBtn {
   padding:11px 8px; border-radius:12px; cursor:pointer; font-family:"Outfit",sans-serif;
   font-weight:900; font-size:12px; letter-spacing:.6px; text-transform:uppercase;
   border:1.5px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.06); color:rgba(255,255,255,0.7);
   transition:border-color .2s, background .2s, color .2s;
 }
-.voiceModeBtn:hover { background:rgba(255,255,255,0.1) }
-.voiceModeBtn.selected { border-color:rgba(0,240,184,0.7); background:rgba(0,240,184,0.12); color:#8ef0c8 }
+.voiceModeBtn:hover, .visualModeBtn:hover { background:rgba(255,255,255,0.1) }
+.voiceModeBtn.selected, .visualModeBtn.selected { border-color:rgba(0,240,184,0.7); background:rgba(0,240,184,0.12); color:#8ef0c8 }
+#visualModeHint { font-size:11px; line-height:1.5; color:rgba(255,255,255,0.5) }
+#visualModeHint b { color:#ffd700 }
 #voiceModeHint { font-size:11px; line-height:1.5; color:rgba(255,255,255,0.5) }
 #voiceModeHint b { color:#ffd700 }
 .keybindGrid { display: flex; flex-direction: column; gap: 8px; max-height: 45vh; overflow-y: auto; padding-right: 8px; }
@@ -2668,7 +2682,7 @@ canvas{display:block;width:100%;height:100%}
   <div class="bootMarca">CREATIVE FOOTBALL</div>
   <div class="bootBola"></div>
   <div class="bootBarraFora indeterminada"><div class="bootBarra" id="bootBarra"></div></div>
-  <div class="bootTexto" id="bootTexto">Montando a favela…</div>
+  <div class="bootTexto" id="bootTexto">Montando o campo…</div>
 </div>
 
 <div id="game"></div>
@@ -2815,6 +2829,18 @@ canvas{display:block;width:100%;height:100%}
         <button class="voiceModeBtn" data-voicemode="ptt" type="button">Apertar para falar</button>
         <button class="voiceModeBtn" data-voicemode="open" type="button">Sempre aberto</button>
       </div>
+    </div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12)">
+      <div style="font-family:'Teko',sans-serif;font-size:22px;color:#ffd700;letter-spacing:1px">VISUAL DO JOGO</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">
+        Só a aparência muda: a jogabilidade é a mesma nos dois.
+      </div>
+      <div class="voiceModeRow">
+        <button class="visualModeBtn" data-visualmode="futurista" type="button">Futurista · Arena Neon</button>
+        <button class="visualModeBtn" data-visualmode="classico" type="button">Clássico · Favela</button>
+      </div>
+      <div id="visualModeHint">Trocar recarrega a página. A qualidade gráfica (Ultra / Alto / Médio / Baixo) continua no <b>F4</b>.</div>
     </div>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12)">
@@ -4493,13 +4519,29 @@ let GFX = GFX_PRESETS[GFX_NOME];
 // persegue o refresh do monitor até 144 e só desce a resolução se não alcançar.
 let GFX_FPS_ALVO = 0;   // 0 = detecta no primeiro segundo de jogo
 
+/* ═══════════════ VISUAL: FUTURISTA (ARENA MORRO NEON) OU CLÁSSICO (FAVELA) ═══════════════
+   O futurista troca só o que se vê: estádio, luz, pós-processamento, bola e os
+   efeitos de poder. Jogabilidade, personagens e personalização continuam os
+   mesmos. A escolha fica salva (SISTEMA & CONTROLES) e `?visual=classico`
+   força um dos dois na URL. Se a arena não carregar, o jogo cai sozinho no
+   clássico — o visual nunca pode ser o motivo de o jogo não abrir. */
+const VIS = { modo: "futurista", api: null, kit: null, progresso: 0, falhou: false };
+try {
+  const pedido = new URLSearchParams(location.search).get("visual") || localStorage.getItem("fut_cria_visual");
+  if(pedido === "classico" || pedido === "futurista") VIS.modo = pedido;
+} catch(e){}
+const VISUAL_FUTURISTA = VIS.modo === "futurista";
+window.cfVisual = VIS;   // inspeção pelo console (só leitura do estado do visual)
+
 const scene = new THREE.Scene();
 scene.background = null;
 scene.fog = new THREE.FogExp2(0x3e152e, 0.0035);
 
 const camera = new THREE.PerspectiveCamera(54, innerWidth/innerHeight, .1, 450);
 const renderer = new THREE.WebGLRenderer({
-  antialias: GFX.aa,
+  // No futurista a cena vai para um composer e o antisserrilhado é SMAA/FXAA no
+  // fim da cadeia: o MSAA do canvas seria memória paga e nunca vista.
+  antialias: GFX.aa && !VISUAL_FUTURISTA,
   powerPreference: "high-performance",
   stencil: false,               // nada no jogo usa stencil: economiza banda de framebuffer
   depth: true
@@ -4527,6 +4569,7 @@ function gfxAplicarEscala(s){
   gfxScale = novo;
   renderer.setPixelRatio(PR_BASE * gfxScale);
   renderer.setSize(innerWidth, innerHeight);
+  if(VIS.api) VIS.api.redimensionar();     // o pós-processamento segue a mesma resolução
 }
 
 /* ═══════════════ AGRUPADOR DE GEOMETRIA ESTÁTICA (STATIC BATCHING) ═══════════════
@@ -4680,6 +4723,26 @@ scene.add(sun, sun.target);
 const lobbyKeyLight = new THREE.DirectionalLight(0xffeedd, 1.4);
 lobbyKeyLight.position.set(1.5, 3.5, 4.0);
 scene.add(lobbyKeyLight);
+
+// A arena futurista começa a baixar já (GLB, gramado, torcida e HDR, ~5 MB)
+// enquanto o resto do jogo monta. Aqui é só rede: nada entra na cena antes do
+// arranque decidir que chegou a tempo (ver arrancar()).
+if(VISUAL_FUTURISTA){
+  VIS.carga = import("./visual/jogo.js")
+    .then(m => { VIS.modulo = m; return m.carregarVisual({ aoProgresso: (f) => { VIS.progresso = f; } }); })
+    .then(kit => (VIS.kit = kit))
+    .catch(e => { console.warn("[visual] arena futurista não carregou — seguindo no clássico:", e); return null; });
+}
+
+// Desenha um quadro: pelo composer do visual futurista quando ele está ativo.
+function renderizarCena(){
+  if(VIS.api) VIS.api.render();
+  else renderer.render(scene, camera);
+}
+
+// Estado que o visual futurista lê a cada quadro (um objeto só, sem alocar).
+const visEstado = { modo: "menu", bola: null, heroi: null, chars: null, placar: null, relogio: null,
+                    times: [null, null], timeHeroi: 0, superAtivo: false, superFrac: 0, superVoando: false };
 
 // SEM USO hoje: os holofotes da quadra foram removidos (custavam 69% da taxa
 // de quadros no celular). A funcao fica como receita, caso um dia se queira
@@ -5173,7 +5236,15 @@ function makeBallTexture(){
 }
 
 /* ═══════════════ MAPA DE FAVELA ═══════════════ */
-/* ═══════════════ MAPA DE FAVELA & QUADRA HIPER-REALISTA ═══════════════ */
+/* ═══════════════ MAPA DE FAVELA & QUADRA HIPER-REALISTA ═══════════════
+   Todo o cenário clássico (quadra, céu, morros, favela, traves) mora dentro
+   desta função. No visual futurista ela nem roda — a Arena Morro Neon ocupa o
+   lugar e as fotos do céu e da mata nem são baixadas. Ela também é o plano B:
+   se a arena não carregar, o arranque chama esta função e o jogo segue igual. */
+let mapaClassicoPronto = false;
+function construirMapaClassico(){
+if(mapaClassicoPronto) return;
+mapaClassicoPronto = true;
 const courtTex = makeCourtTexture();
 const courtNorm = makeCourtNormalMap();
 
@@ -5996,6 +6067,8 @@ buildGoal(-1); buildGoal(1);
 // um punhado de meshes fundidos. A partir daqui a cena tem dezenas de objetos
 // em vez de milhares — é a diferença entre 25fps e 60+ num PC comum.
 staticBatchFlush();
+}   // fim de construirMapaClassico()
+if(!VISUAL_FUTURISTA) construirMapaClassico();
 
 /* ═══════════════ MODELAGEM HUMANOIDE SÊNIOR HIPER-ORGÂNICA ═══════════════ */
 function makeCleatTexture(colorHex="#ef4444", secColorHex="#ffffff", style="mercurial"){
@@ -7572,8 +7645,11 @@ function vfxSpawnFootDust(pos, isSprint = false){
 }
 
 // ════════════ 2. EFEITO DE FOGO NO CHUTE / FINALIZAÇÃO ════════════
+// No visual futurista o fogo dá lugar à energia: o módulo visual/jogo.js vê o
+// chute pela própria bola (vale para todos, bots e online), então estas
+// funções só desenham no visual clássico.
 function vfxSpawnKickFire(pos, dir, intensity = 1.0){
-  if(!scene || GFX.vfx <= 0) return;
+  if(VIS.api || !scene || GFX.vfx <= 0) return;
   // 1. Explosão central de chamas e brasas
   const sparkCount = Math.max(2, Math.floor((10 + intensity * 14) * GFX.vfx));
   const spread = 2.4 * intensity;
@@ -7610,7 +7686,7 @@ function vfxSpawnKickFire(pos, dir, intensity = 1.0){
 // rastro na tela com um terço das partículas, e independe da taxa de quadros.
 let vfxUltimoRastro = 0;
 function vfxSpawnBallFireTrail(ballPos, ballVel){
-  if(!scene || GFX.vfx <= 0) return;
+  if(VIS.api || !scene || GFX.vfx <= 0) return;
   const speed = ballVel.length();
   if(speed < 18.0) return;
   const agora = performance.now();
@@ -7640,7 +7716,7 @@ function vfxSpawnBallFireTrail(ballPos, ballVel){
 const VFX_CORES_PLASMA = [0xff2200, 0xff7700, 0xffd700, 0xffffff];
 const vfxAlvoAnel = new THREE.Vector3();
 function vfxSpawnSuperShotFire(ballPos, ballVel){
-  if(!scene || GFX.vfx <= 0) return;
+  if(VIS.api || !scene || GFX.vfx <= 0) return;
 
   // 1. Bola de fogo densa (múltiplas camadas de fogo e plasma)
   for(let i = 0; i < 4; i++){
@@ -7680,6 +7756,7 @@ function vfxSpawnSuperShotFire(ballPos, ballVel){
 
 // ════════════ 3. EFEITO DE CARRINHO: RACHADURA NO CHÃO, FAÍSCAS E CASCALHO ════════════
 function vfxSpawnTackleTrail(char, footSign){
+  if(VIS.api){ VIS.api.carrinho(char); return; }   // faíscas de energia e onda no gramado
   if(!scene || GFX.vfx <= 0) return;
   const p = char.root.position;
   const vel = char.vel;
@@ -8732,7 +8809,9 @@ function animateHumanoid(char, dt, isMoving){
         vfxSpawnWindLine(char.root.position, char.vel);
       }
       if(typeof vfxSpawnFootDust === "function" && Math.abs(legPhaseL) > 0.90 && Math.random() < 0.32){
-        vfxSpawnFootDust(char.root.position, sprintFactor > 0.3);
+        // Na arena neon a passada solta energia no lugar da poeira de terra
+        if(VIS.api) VIS.api.passada(char, sprintFactor > 0.3);
+        else vfxSpawnFootDust(char.root.position, sprintFactor > 0.3);
       }
     }
   }
@@ -12159,6 +12238,7 @@ function ciclarPresetGrafico(){
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = GFX.shadow > 0;
   sun.castShadow = GFX.shadow > 0;
+  if(VIS.api){ VIS.api.qualidade(GFX_NOME); VIS.api.redimensionar(); }
   fpsHist.soma = 0; fpsHist.n = 0; fpsHist.ultimoAjuste = 0;
 
   if(!hudDebugAtivo) alternarHudDebug();      // mostra o resultado da troca
@@ -14288,7 +14368,7 @@ function loop(now){
       console.error("[quadro] erro na atualização — o jogo segue desenhando:", e);
     }
   }
-  renderer.render(scene, camera);
+  renderizarCena();
   governadorDeQuadro(now, realDt);
   if(hudDebugAtivo) atualizarHudDebug();
 }
@@ -14431,10 +14511,44 @@ function atualizarQuadro(now){
   }
 
   if(typeof updateVFX === "function") updateVFX(dt);
+  if(VIS.api) visualQuadro(dt, realDt);
+}
+
+// Conta para o visual futurista o que aconteceu no quadro. Ele só lê: placar,
+// bola, quem está em campo e o estado do super chute. Nada volta para o jogo.
+function visualQuadro(dt, realDt){
+  const E = visEstado;
+  E.modo = gameMode;
+  E.bola = ball.position;
+  if(gameMode === "multiplayer"){
+    const meu = mp.team === 1 ? 1 : 0;
+    E.chars = mp.chars;
+    E.heroi = mp.chars.get(mp.entId) || null;
+    E.placar = mp.score;
+    E.relogio = mp.timeLeft;
+    E.timeHeroi = meu;
+    // A cor de energia é a do SEU time (o que você escolheu no lobby), dos dois lados da tela.
+    E.times[meu] = matchTeams.home;
+    E.times[1 - meu] = matchTeams.away;
+    E.superAtivo = false; E.superFrac = 0; E.superVoando = false;
+  } else {
+    E.chars = chars;
+    E.heroi = player;
+    E.placar = score;
+    E.relogio = gameMode === "match" ? timeLeft : null;
+    E.timeHeroi = 0;
+    E.times[0] = matchTeams.home;
+    E.times[1] = matchTeams.away;
+    E.superAtivo = bulletTimeState.active;
+    E.superFrac = bulletTimeState.active ? 1 - Math.max(0, bulletTimeState.timeLeft) / bulletTimeState.totalTime : 0;
+    E.superVoando = isSuperShotFlying;
+  }
+  VIS.api.quadro(dt, realDt, E);
 }
 /* ═══════════════════════ PROTEÇÃO DE NAVEGADOR & MODO TELA CHEIA ═══════════════════════ */
 // 1. Evita fechamento acidental da aba/janela do Chrome durante a jogatina
 window.addEventListener("beforeunload", (e) => {
+  if(window.cfRecarregandoVisual) return;   // troca de visual pedida pelo próprio jogador
   e.preventDefault();
   e.returnValue = "";
   return "";
@@ -15279,6 +15393,33 @@ document.querySelectorAll(".voiceModeBtn").forEach(b => {
   b.addEventListener("click", ()=> voiceSetMode(b.dataset.voicemode));
 });
 
+// Visual do jogo (futurista / clássico). A troca só vale recarregando: a arena
+// e o mapa clássico nascem no arranque, cada um com a sua luz e o seu céu.
+function atualizarBotoesVisual(){
+  document.querySelectorAll(".visualModeBtn").forEach(b => {
+    b.classList.toggle("selected", b.dataset.visualmode === VIS.modo);
+  });
+  const dica = $("#visualModeHint");
+  if(dica && VIS.falhou){
+    dica.innerHTML = "A arena futurista não carregou nesta sessão (conexão?) e o jogo abriu no <b>clássico</b>. Escolher Futurista tenta de novo.";
+  }
+}
+document.querySelectorAll(".visualModeBtn").forEach(b => {
+  b.addEventListener("click", ()=>{
+    const novo = b.dataset.visualmode;
+    try { localStorage.setItem("fut_cria_visual", novo); } catch(e){}
+    if(novo === VIS.modo){ atualizarBotoesVisual(); return; }   // já é este (inclusive o clássico de reserva)
+    if(running && gameMode !== "menu" &&
+       !confirm("Trocar o visual recarrega o jogo e encerra a partida atual. Continuar?")) return;
+    window.cfRecarregandoVisual = true;
+    // Sem o ?visual= da URL, que venceria a escolha salva no próximo carregamento.
+    const u = new URL(location.href);
+    u.searchParams.delete("visual");
+    location.replace(u.toString());
+  });
+});
+atualizarBotoesVisual();
+
 const btnOpenControls = $("#btnOpenControls");
 const systemModal = $("#systemModal");
 const btnCloseSystem = $("#btnCloseSystem");
@@ -15438,7 +15579,7 @@ if(sfxVolSlider) sfxVolSlider.addEventListener("input", (e)=>{
 
 sfx.updateAudioUI();
 
-addEventListener("resize", ()=>{ fitCamera(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener("resize", ()=>{ fitCamera(); renderer.setSize(innerWidth, innerHeight); if(VIS.api) VIS.api.redimensionar(); });
 document.addEventListener("visibilitychange", ()=>{
   last = performance.now();
   if(document.hidden){
@@ -17312,6 +17453,40 @@ async function arrancar(){
       mgr.onError = (u) => { if(antesErro) antesErro(u); };
     }), 6000);
 
+    // 2b. Arena futurista. Espera a carga que começou lá no início do script.
+    //     Se ela falhar ou não chegar a tempo, monta o mapa clássico e segue: o
+    //     jogo nunca fica preso aqui. Uma carga que chegue depois do teto é
+    //     ignorada — nada mexe na cena com o jogo já aberto.
+    if(VISUAL_FUTURISTA){
+      bootPasso(0.66, "Montando a Arena Morro Neon…");
+      await bootRespira();
+      const relogioCarga = setInterval(() => {
+        const p = Math.max(0, Math.min(1, VIS.progresso || 0));
+        bootPasso(0.66 + 0.12 * p, `Montando a Arena Morro Neon… ${Math.round(p * 100)}%`);
+      }, 200);
+      let kit = null;
+      try { kit = await bootComTeto(VIS.carga, 60000); } finally { clearInterval(relogioCarga); }
+      if(kit && VIS.modulo){
+        try {
+          VIS.api = VIS.modulo.aplicarVisual(kit, {
+            renderer, scene, camera, gfx: GFX_NOME,
+            luzes: { hemi: hemiLight, sol: sun, lobby: lobbyKeyLight }
+          });
+          VIS.api.prepararBola(ball);
+          VIS.api.redimensionar();
+        } catch(e){
+          console.warn("[visual] a arena futurista não montou — seguindo no clássico:", e);
+          VIS.api = null;
+        }
+      }
+      if(!VIS.api){
+        VIS.falhou = true;
+        VIS.modo = "classico";
+        construirMapaClassico();
+      }
+      atualizarBotoesVisual();
+    }
+
     // 3. Compilação de shaders. É a que mais pesa na impressão de "imperfeito":
     //    sem ela, cada material novo trava um quadro na primeira aparição.
     bootPasso(0.80, "Preparando materiais…");
@@ -17323,7 +17498,7 @@ async function arrancar(){
     bootPasso(0.93, "Aquecendo…");
     for(let i = 0; i < 4; i++){
       await bootRespira();
-      renderer.render(scene, camera);
+      renderizarCena();
     }
 
     bootPasso(1, "Pronto");
@@ -17331,6 +17506,12 @@ async function arrancar(){
   } catch(e){
     // Uma tela de carregamento nunca pode ser o motivo de o jogo não abrir.
     console.warn("[arranque] seguiu mesmo com erro:", e);
+  }
+  // Rede de segurança: um erro antes do passo da arena deixaria o campo vazio.
+  if(VISUAL_FUTURISTA && !VIS.api && !mapaClassicoPronto){
+    VIS.falhou = true; VIS.modo = "classico";
+    construirMapaClassico();
+    atualizarBotoesVisual();
   }
 
   last = performance.now();          // o relógio do jogo começa agora, não antes

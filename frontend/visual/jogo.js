@@ -1,0 +1,769 @@
+// Ponte entre o jogo (frontend/index.html) e o visual futurista da Arena Morro Neon.
+//
+// O jogo continua dono de tudo que é jogabilidade: física, IA, rede e câmera.
+// Este módulo só desenha. Ele troca cenário, luz e pós-processamento, veste a
+// bola e põe os "poderes" visuais em cima do que já acontece em campo.
+//
+// Os lances são descobertos olhando a bola: um salto de velocidade perto de um
+// jogador é um chute, uma inversão perto do chão é um quique, uma inversão na
+// parede é a gaiola sendo atingida. Por isso funciona igual no single-player e
+// no online, sem o servidor mandar nada a mais. Só o super chute e os gols
+// chegam como estado explícito, porque o jogo já os tem prontos.
+//
+// Uso (ver index.html):
+//   const kit = await carregarVisual({ aoProgresso });           // só rede, não mexe na cena
+//   const api = aplicarVisual(kit, { renderer, scene, camera, luzes, gfx });
+//   api.prepararBola(ball); ...; api.quadro(dt, realDt, estado); api.render();
+import * as THREE from "three";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { FIELD, fresnelAdditive, clamp, damp, rand } from "./common.js";
+import { loadArena } from "./arena.js";
+import { createBallLook } from "./ball.js";
+import { Particles, Rings, Trail, makeRune, Lightning, FlashLights } from "./vfx.js";
+import { createPost } from "./post.js";
+
+const ENV_URL = new URL("../assets/visual/env/night_1k.hdr", import.meta.url).href;
+
+// Preset gráfico do jogo -> custo do visual. `luzes` e `particulas` nascem com a
+// cena (mudar o número de luzes recompila todos os shaders), o resto troca na hora.
+export const QUALIDADE = {
+  ultra: { gtao: true,  aa: "smaa", bloom: 0.55, torcida: 1.0, particulas: 5000, fantasmas: 6, luzes: 2, fx: 1.0 },
+  alto:  { gtao: false, aa: "smaa", bloom: 0.55, torcida: 1.0, particulas: 4000, fantasmas: 5, luzes: 2, fx: 0.85 },
+  medio: { gtao: false, aa: "fxaa", bloom: 0.50, torcida: 0.6, particulas: 2500, fantasmas: 3, luzes: 1, fx: 0.6 },
+  baixo: { gtao: false, aa: "fxaa", bloom: 0.45, torcida: 0.4, particulas: 1500, fantasmas: 0, luzes: 0, fx: 0.4 },
+};
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const CIMA = V(0, 1, 0);
+const FRENTE_Z = V(0, 0, 1);
+const BRANCO = new THREE.Color(1, 1, 1);
+
+// ───────────────────────── cor de energia de um time ─────────────────────────
+// O uniforme tem primária, secundária e detalhe. A energia é a mais viva delas,
+// empurrada para saturada e clara: azul-marinho vira azul elétrico, vinho vira
+// vermelho. Preto, branco e cinza não viram energia (o time branco e dourado
+// brilha dourado).
+const _hsl = { h: 0, s: 0, l: 0 };
+const _c = new THREE.Color();
+export function corDeEnergia(time, reserva = "#19b8ff") {
+  let melhor = null, nota = -1;
+  if (time) for (const hex of [time.primary, time.secondary, time.accent]) {
+    if (!hex) continue;
+    _c.set(hex); _c.getHSL(_hsl, THREE.SRGBColorSpace);
+    if (_hsl.l < 0.06 || _hsl.l > 0.95 || _hsl.s < 0.2) continue;
+    const n = _hsl.s * (1.15 - Math.abs(_hsl.l - 0.5));
+    if (n > nota) { nota = n; melhor = hex; }
+  }
+  const out = new THREE.Color(melhor || reserva);
+  out.getHSL(_hsl, THREE.SRGBColorSpace);
+  out.setHSL(_hsl.h, Math.max(0.85, _hsl.s), clamp(_hsl.l, 0.5, 0.6), THREE.SRGBColorSpace);
+  return out;
+}
+
+// ───────────────────────── carga (só rede) ─────────────────────────
+// Separada da aplicação: se a rede demorar demais o jogo desiste e segue no
+// visual clássico, e um carregamento que chegue atrasado nunca mexe na cena.
+export async function carregarVisual({ aoProgresso } = {}) {
+  const manager = new THREE.LoadingManager();
+  manager.onProgress = (url, a, b) => aoProgresso?.(a / Math.max(1, b), url.split("/").pop());
+  const U = {
+    uTime: { value: 0 }, uGoal: { value: 0 },
+    uEnergy: { value: new THREE.Color(0.1, 0.75, 1) }, uRival: { value: new THREE.Color(1, 0.35, 0.05) },
+    uBall: { value: V(0, 0.28, 0) }, uPlayer: { value: V() },
+    uRip: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, -99)) },
+    uHits: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, -99)) },
+  };
+  const [arena, hdr] = await Promise.all([loadArena(manager, U), new RGBELoader(manager).loadAsync(ENV_URL)]);
+  return { U, arena, hdr };
+}
+
+// ───────────────────────── pós-imagens dos dribles ─────────────────────────
+// O boneco do jogo é uma hierarquia de ~100 peças rígidas. Clonar a hierarquia
+// a cada pós-imagem custaria ~100 draw calls por fantasma; aqui a pose do
+// instante é "assada" numa malha só (posição + normal em espaço de mundo), e
+// cada fantasma vira um draw call.
+const _nm = new THREE.Matrix3();
+class Fantasmas {
+  constructor(scene, slots = 6) {
+    this.itens = [];
+    this.limite = slots;
+    this.k = 0;
+    this._lista = [];
+    for (let i = 0; i < slots; i++) {
+      const geo = new THREE.BufferGeometry();
+      const mat = fresnelAdditive({ color: [0.2, 0.7, 1], power: 2.6, inflate: 0.006, base: 0.03 });
+      const m = new THREE.Mesh(geo, mat);
+      m.frustumCulled = false; m.visible = false; m.renderOrder = 5; m.matrixAutoUpdate = false;
+      m.userData.noAO = true;
+      scene.add(m);
+      this.itens.push({ m, geo, mat, capV: 0, capI: 0, pos: null, nor: null, idx: null, vida: 0, vida0: 1, op: 1 });
+    }
+  }
+  spawn(c, cor, vida = 0.38, op = 0.8) {
+    const n = Math.min(this.limite, this.itens.length);
+    if (n <= 0 || !c || !c.root) return;
+    const it = this.itens[this.k % n];
+    this.k = (this.k + 1) % n;
+    c.root.updateMatrixWorld(true);
+    const lista = this._lista; lista.length = 0;
+    let nV = 0, nI = 0;
+    c.root.traverseVisible((o) => {
+      if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.userData.cfOverlay) return;
+      const g = o.geometry, mat = o.material;
+      if (!g || !g.attributes.position || !g.attributes.normal || Array.isArray(mat)) return;
+      if (g.attributes.position.isInterleavedBufferAttribute || g.attributes.normal.isInterleavedBufferAttribute) return;
+      if (mat && mat.transparent && mat.opacity < 0.35) return;          // decalques quase invisíveis
+      lista.push(o);
+      nV += g.attributes.position.count;
+      nI += g.index ? g.index.count : g.attributes.position.count;
+    });
+    if (!nV) return;
+    if (it.capV < nV || it.capI < nI) {
+      it.capV = Math.ceil(nV * 1.2); it.capI = Math.ceil(nI * 1.2);
+      it.pos = new Float32Array(it.capV * 3); it.nor = new Float32Array(it.capV * 3); it.idx = new Uint32Array(it.capI);
+      it.geo.dispose();
+      it.geo = new THREE.BufferGeometry();
+      it.geo.setAttribute("position", new THREE.BufferAttribute(it.pos, 3).setUsage(THREE.DynamicDrawUsage));
+      it.geo.setAttribute("normal", new THREE.BufferAttribute(it.nor, 3).setUsage(THREE.DynamicDrawUsage));
+      it.geo.setIndex(new THREE.BufferAttribute(it.idx, 1).setUsage(THREE.DynamicDrawUsage));
+      it.m.geometry = it.geo;
+    }
+    const P = it.pos, N = it.nor, I = it.idx;
+    let v = 0, ii = 0;
+    for (const o of lista) {
+      const g = o.geometry, pa = g.attributes.position.array, na = g.attributes.normal.array, cnt = g.attributes.position.count;
+      const e = o.matrixWorld.elements;
+      _nm.getNormalMatrix(o.matrixWorld); const q = _nm.elements;
+      for (let i = 0, a = 0, b = v * 3; i < cnt; i++, a += 3, b += 3) {
+        const x = pa[a], y = pa[a + 1], z = pa[a + 2];
+        P[b] = e[0] * x + e[4] * y + e[8] * z + e[12];
+        P[b + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+        P[b + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        const nx = na[a], ny = na[a + 1], nz = na[a + 2];
+        let mx = q[0] * nx + q[3] * ny + q[6] * nz, my = q[1] * nx + q[4] * ny + q[7] * nz, mz = q[2] * nx + q[5] * ny + q[8] * nz;
+        const l = Math.hypot(mx, my, mz) || 1;
+        N[b] = mx / l; N[b + 1] = my / l; N[b + 2] = mz / l;
+      }
+      if (g.index) { const ia = g.index.array; for (let i = 0; i < ia.length; i++) I[ii++] = ia[i] + v; }
+      else for (let i = 0; i < cnt; i++) I[ii++] = v + i;
+      v += cnt;
+    }
+    const at = it.geo.attributes;
+    at.position.clearUpdateRanges(); at.position.addUpdateRange(0, v * 3); at.position.needsUpdate = true;
+    at.normal.clearUpdateRanges(); at.normal.addUpdateRange(0, v * 3); at.normal.needsUpdate = true;
+    it.geo.index.clearUpdateRanges(); it.geo.index.addUpdateRange(0, ii); it.geo.index.needsUpdate = true;
+    it.geo.setDrawRange(0, ii);
+    it.mat.userData.u.uColor.value.copy(cor).multiplyScalar(1.4);
+    it.vida = it.vida0 = vida; it.op = op;
+    it.m.visible = true;
+  }
+  update(dt, time) {
+    for (const it of this.itens) {
+      if (!it.m.visible) continue;
+      it.vida -= dt;
+      if (it.vida <= 0) { it.m.visible = false; continue; }
+      const k = it.vida / it.vida0, u = it.mat.userData.u;
+      u.uOpacity.value = Math.pow(k, 1.4) * it.op;
+      u.uInflate.value = 0.006 + (1 - k) * 0.03;
+      u.uTime.value = time;
+    }
+  }
+}
+
+// ───────────────────────── aplicação ─────────────────────────
+export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = "alto" }) {
+  const { U, arena, hdr } = kit;
+  let Q = QUALIDADE[gfx] || QUALIDADE.alto;
+  const Q0 = Q;
+
+  // cena
+  scene.add(arena.group);
+  arena.sky.userData.noAO = true;
+  arena.crowd.userData.noAO = true;        // 14 mil torcedores não precisam de AO
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromEquirectangular(hdr).texture;
+  scene.environmentIntensity = 0.5;
+  hdr.dispose(); pm.dispose();
+  scene.background = null;
+  scene.fog = new THREE.FogExp2(0x070b18, 0.0019);
+  camera.far = 3000; camera.updateProjectionMatrix();
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.info.autoReset = false;        // o composer faz várias passadas; zeramos por quadro
+
+  // luz: somatório dos refletores com sombra, dois contraluzes e IBL noturno
+  const { hemi, sol, lobby } = luzes;
+  if (hemi) { hemi.color.set(0x4a64a0); hemi.groundColor.set(0x0b0d12); hemi.intensity = 0.35; }
+  if (sol) {
+    sol.color.set(0xfff0de); sol.intensity = 2.7;
+    sol.position.set(26, 62, 20); sol.target.position.set(0, 0, 0); sol.target.updateMatrixWorld();
+    Object.assign(sol.shadow.camera, { left: -42, right: 42, top: 54, bottom: -54, near: 10, far: 150 });
+    sol.shadow.camera.updateProjectionMatrix();
+    sol.shadow.bias = -0.0003; sol.shadow.normalBias = 0.035;
+  }
+  const lobbyI = lobby ? lobby.intensity : 0;
+  const rim = new THREE.DirectionalLight(0xa8ccff, 1.35); rim.position.set(-34, 40, -42);
+  const rim2 = new THREE.DirectionalLight(0xffdcc0, 0.75); rim2.position.set(-22, 34, 46);
+  scene.add(rim, rim2);
+
+  const post = createPost(renderer, scene, camera, { gtao: Q.gtao });
+  post.configure(Q);
+  post.syncSize();
+
+  // efeitos
+  const fx = {
+    parts: new Particles(scene, Q0.particulas),
+    rings: new Rings(scene, 18),
+    trilhaBola: new Trail(scene, { n: 56, width: 0.32 }),
+    trilhaPe: new Trail(scene, { n: 28, width: 0.14 }),
+    runa: makeRune(scene),
+    raios: new Lightning(scene),
+    luzes: Q0.luzes > 0 ? new FlashLights(scene, Q0.luzes) : null,
+    fantasmas: new Fantasmas(scene, 6),
+  };
+  fx.fantasmas.limite = Q.fantasmas;
+  for (const o of [fx.parts.points, fx.trilhaBola.mesh, fx.trilhaPe.mesh, fx.runa, fx.raios.lines]) o.userData.noAO = true;
+
+  // Aura do super chute: cada peça do boneco ganha uma cópia inflada, aditiva,
+  // pendurada nela mesma (segue a animação sem custo de CPU). O boneco do jogo
+  // é feito de caixas: num fresnel de frente a face inteira acenderia e o
+  // jogador sumiria num borrão. Só a casca de trás aparece, e só onde passa da
+  // silhueta: vira um contorno de energia em volta do corpo.
+  const auraMat = fresnelAdditive({ color: [0.2, 0.7, 1], power: 1.4, inflate: 0.04, base: 0.4 });
+  auraMat.side = THREE.BackSide;
+  // Um objeto invisível com o material de fantasma/aura: o renderer.compile do
+  // arranque compila o programa agora, não no primeiro drible.
+  const aquecer = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), auraMat);
+  aquecer.visible = false; aquecer.position.set(0, -60, 0); aquecer.userData.cfOverlay = true;
+  scene.add(aquecer);
+
+  // bola
+  let bolaU = null;
+
+  // ───── estado ─────
+  const S = {
+    T: 0,                  // relógio real (s)
+    goalFlash: 0, excite: 0.15, punch: 0, aberr: 0, flash: 0, carga: 0,
+    banner: "", bannerAte: 0,
+    tarefas: [],
+    placar: [0, 0], placarOk: false,
+    times: [null, null], timeHeroi: -1,
+    cores: [new THREE.Color(0.1, 0.75, 1), new THREE.Color(1, 0.35, 0.05)],
+    super: false, superDisparo: -9, cometa: false, heroiAura: null, auraLista: [],
+    ultimoChute: -9, ultimoToque: -9, ultimoQuique: -9, ultimaParede: -9, brilhoBola: 0,
+    corBola: new THREE.Color(0.1, 0.75, 1),
+    quadroPlaca: -9,
+  };
+  const B = { p: V(), v: V(), vAnt: V(), ok: false, parado: 0, quieto: 0 };
+  // Chute em julgamento (ver acompanharBola).
+  const CAND = { on: false, c: null, sp: 0, t: 0, d0: 0, p: V() };
+  const distPlana = (c, p) => Math.hypot(p.x - c.root.position.x, p.z - c.root.position.z);
+  // Nos dribles o jogo leva a bola "na mão" (pedalada, elástico, puxadinha...),
+  // e o drible já tem os efeitos dele.
+  const driblando = (c) => typeof c.state === "string" && c.state.startsWith("dribble_");
+  const porChar = new WeakMap();
+  let ripK = 0, hitK = 0;
+  const ripple = (x, z, str = 1) => { U.uRip.value[ripK].set(x, str, z, U.uTime.value); ripK = (ripK + 1) % 8; };
+  const cageHit = (p) => { U.uHits.value[hitK].set(p.x, p.y, p.z, U.uTime.value); hitK = (hitK + 1) % 4; };
+  const depois = (seg, fn) => S.tarefas.push({ t: S.T + seg, fn });
+  const fxN = (n) => Math.max(1, Math.round(n * Q.fx));
+
+  const tA = V(), tB = V(), tC = V(), tD = V();
+  const corTmp = new THREE.Color();
+
+  const iterChars = (E) => (E.chars instanceof Map ? E.chars.values() : E.chars || []);
+  const emCampo = (c) => c && c.root && c.root.visible && c.root.position.y > -5;
+  const corDe = (c) => (c && (c.team === 0 || c.team === 1) ? S.cores[c.team] : S.cores[Math.max(0, S.timeHeroi)]);
+  function pe(c, out, lado) {
+    const i = lado ?? (c.foot === -1 ? 0 : 1);
+    const fg = c.legs && c.legs[i] && c.legs[i].footGroup;
+    if (fg) return fg.localToWorld(out.set(0, -0.06, 0.1));
+    return out.copy(c.root.position).setY(0.12);
+  }
+  function peito(c, out) {
+    const t = c.torsoGroup || c.chest;
+    if (t) return t.localToWorld(out.set(0, 0.12, 0.05));
+    return out.copy(c.root.position).setY(1.4);
+  }
+  function maisPerto(E, p, maxD) {
+    let melhor = null, dm = maxD * maxD;
+    for (const c of iterChars(E)) {
+      if (!emCampo(c)) continue;
+      const dx = c.root.position.x - p.x, dz = c.root.position.z - p.z, d = dx * dx + dz * dz;
+      if (d < dm) { dm = d; melhor = c; }
+    }
+    return melhor;
+  }
+  function luzSegurada(pos, cor, I) {
+    if (!fx.luzes) return;
+    fx.luzes.hold(fx.luzes.items.length - 1, pos, cor, I);
+  }
+  function luzFlash(pos, cor, pico, vida) { if (fx.luzes) fx.luzes.flash(pos, cor, pico, vida); }
+
+  // ───── times e cores ─────
+  function aplicarTimes(E) {
+    const t0 = E.times[0], t1 = E.times[1], h = E.timeHeroi | 0;
+    if (t0 === S.times[0] && t1 === S.times[1] && h === S.timeHeroi) return;
+    S.times[0] = t0; S.times[1] = t1; S.timeHeroi = h;
+    const c0 = corDeEnergia(t0, "#19b8ff"), c1 = corDeEnergia(t1, "#ff4a1f");
+    // dois times da mesma cor: o rival vai para o lado oposto do círculo
+    const h0 = {}, h1 = {};
+    c0.getHSL(h0, THREE.SRGBColorSpace); c1.getHSL(h1, THREE.SRGBColorSpace);
+    let dh = Math.abs(h0.h - h1.h); dh = Math.min(dh, 1 - dh);
+    if (dh < 0.09) (h === 0 ? c1 : c0).setHSL(((h === 0 ? h0.h : h1.h) + 0.5) % 1, 0.9, 0.55, THREE.SRGBColorSpace);
+    S.cores[0].copy(c0); S.cores[1].copy(c1);
+    const meu = S.cores[h], rival = S.cores[1 - h];
+    U.uEnergy.value.copy(meu); U.uRival.value.copy(rival);
+    arena.M.FX_EmitTeam.color.copy(meu).multiplyScalar(6);
+    fx.runa.material.uniforms.uColor.value.copy(meu).multiplyScalar(2.5);
+    fx.raios.setColor(meu, 5);
+    fx.trilhaPe.setColor(meu, 2.6);
+    S.corBola.copy(meu);
+    const prim = (t, reserva) => new THREE.Color(t && t.primary ? t.primary : reserva).toArray();
+    arena.crowd.setTeams(prim(t0, "#1a8cff"), prim(t1, "#ff3b1f"));
+    S.quadroPlaca = -9;
+  }
+
+  // ───── eventos ─────
+  // `desde`: onde a bola estava no instante do chute (o rastro nasce ali).
+  function chute(c, sp, vel, desde = B.p) {
+    const e = corDe(c);
+    pe(c, tA);
+    tB.copy(vel).setY(0); if (tB.lengthSq() < 1e-4) tB.set(0, 0, 1); tB.normalize();
+    S.corBola.copy(e); S.ultimoChute = S.T;
+    if (sp >= 36) { superImpacto(c, tA, tB, e, desde); return; }
+    if (sp >= 21) {
+      S.punch = Math.max(S.punch, 0.25); S.aberr = Math.max(S.aberr, 0.25);
+      fx.rings.spawn(tA, { camera, color: e, r0: 0.2, r1: 3.2, life: 0.45, thick: 0.06, ticks: 16, intensity: 4 });
+      fx.rings.spawn(tC.set(tA.x, 0.05, tA.z), { normal: CIMA, color: e, r0: 0.3, r1: 4.5, life: 0.6, thick: 0.04, ticks: 24, intensity: 2.5 });
+      fx.parts.burst(tA, fxN(70), corTmp.copy(e).multiplyScalar(2.5), { speed: 7, size: 0.14, life: 0.55, dir: tB });
+      luzFlash(tA, e, 70, 0.3);
+      ripple(tA.x, tA.z, 1);
+      S.brilhoBola = 0.55;
+      fx.trilhaBola.width = 0.34; fx.trilhaBola.setColor(e, 3.5);
+    } else {
+      fx.rings.spawn(tA, { camera, color: e, r0: 0.1, r1: 1.4, life: 0.35, thick: 0.08, intensity: 3 });
+      fx.parts.burst(tA, fxN(30), corTmp.copy(e).multiplyScalar(2), { speed: 4, size: 0.1, life: 0.4, dir: tB });
+      S.brilhoBola = Math.max(S.brilhoBola, 0.25);
+      fx.trilhaBola.width = 0.22; fx.trilhaBola.setColor(e, 3);
+    }
+    fx.trilhaBola.start(desde);
+    if (desde !== B.p) fx.trilhaBola.push(B.p);
+  }
+
+  function superImpacto(c, foot, dir, e, desde = B.p) {
+    if (S.T - S.superDisparo < 0.4) return;
+    S.superDisparo = S.T; S.ultimoChute = S.T;
+    S.punch = 1; S.aberr = 0.45; S.flash = Math.max(S.flash, 0.14);
+    fx.rings.spawn(foot, { camera, color: e, r0: 0.3, r1: 7, life: 0.7, thick: 0.035, ticks: 24, intensity: 2.2 });
+    fx.rings.spawn(foot, { camera, color: BRANCO, r0: 0.2, r1: 3.2, life: 0.3, thick: 0.05, intensity: 1.5 });
+    fx.rings.spawn(tC.set(foot.x, 0.05, foot.z), { normal: CIMA, color: e, r0: 0.5, r1: 11, life: 1.1, thick: 0.03, ticks: 36, intensity: 3.5 });
+    fx.parts.burst(foot, fxN(220), corTmp.copy(e).multiplyScalar(2.6), { speed: 14, up: 0.2, size: 0.18, life: 0.9, drag: 2.2, grav: -3 });
+    fx.parts.burst(foot, fxN(60), corTmp.setRGB(2, 2, 2), { speed: 9, size: 0.11, life: 0.5, dir });
+    luzFlash(foot, e, 90, 0.5);
+    ripple(foot.x, foot.z, 2.2);
+    fx.trilhaBola.width = 0.6; fx.trilhaBola.setColor(e, 6); fx.trilhaBola.start(desde);
+    if (desde !== B.p) fx.trilhaBola.push(B.p);
+    S.corBola.copy(e);
+  }
+
+  function toque(c) {
+    const e = corDe(c);
+    fx.parts.burst(B.p, fxN(6), corTmp.copy(e).multiplyScalar(2.2), { speed: 2.2, up: 0.4, size: 0.1, life: 0.35, grav: -2 });
+  }
+
+  function quique(p, vy) {
+    if (S.T - S.ultimoQuique < 0.12) return;
+    S.ultimoQuique = S.T;
+    ripple(p.x, p.z, Math.min(1, vy / 8));
+    fx.parts.burst(tA.set(p.x, 0.05, p.z), fxN(10), corTmp.copy(S.corBola).multiplyScalar(1.6), { speed: 2.5, up: 0.5, size: 0.1, life: 0.4 });
+  }
+
+  function parede(p, forca) {
+    if (S.T - S.ultimaParede < 0.15) return;
+    S.ultimaParede = S.T;
+    tA.copy(p);
+    if (Math.abs(p.x) > FIELD.HW - 1) tA.x = Math.sign(p.x) * FIELD.HW;
+    else if (Math.abs(p.z) > FIELD.HH - 1) tA.z = Math.sign(p.z) * FIELD.HH;
+    else tA.y = FIELD.CEIL;
+    cageHit(tA);
+    const n = clamp(forca / 10, 0.3, 1.5);
+    fx.parts.burst(tA, fxN(Math.round(24 * n)), corTmp.copy(S.corBola).multiplyScalar(2.2), { speed: 4 * n, size: 0.11, life: 0.45 });
+    fx.rings.spawn(tA, { camera, color: S.corBola, r0: 0.1, r1: 1.6 * n, life: 0.3, thick: 0.08, intensity: 2.5 });
+  }
+
+  function gol(time, p) {
+    const e = S.cores[time] || S.corBola;
+    S.goalFlash = 1; S.excite = 1; S.flash = Math.max(S.flash, 0.25);
+    S.banner = "GOL!"; S.bannerAte = S.T + 4.5; S.quadroPlaca = -9;
+    const sz = Math.sign(p.z) || 1, gz = sz * FIELD.HH;
+    fx.parts.burst(p, fxN(420), corTmp.copy(e).multiplyScalar(3), { speed: 13, up: 0.8, size: 0.2, life: 1.3, drag: 1.4, grav: -5 });
+    fx.parts.burst(p, fxN(140), corTmp.setRGB(3, 3, 3), { speed: 8, up: 1, size: 0.12, life: 0.9 });
+    fx.rings.spawn(tA.set(p.x, 2, gz), { normal: FRENTE_Z, color: e, r0: 0.5, r1: 14, life: 1.2, thick: 0.03, ticks: 40, intensity: 5 });
+    fx.rings.spawn(tA.set(p.x, 0.05, gz - sz), { normal: CIMA, color: e, r0: 0.5, r1: 22, life: 1.6, thick: 0.02, intensity: 4 });
+    arena.M.FX_Net.uniforms.uNetHit.value.set(p.x, p.y, p.z, U.uTime.value);
+    cageHit(tA.set(p.x, p.y + 1, gz));
+    ripple(p.x, gz - sz * 0.5, 3);
+    luzFlash(p, e, 160, 1.2);
+    fx.trilhaBola.stop();
+    // fogos sobre a arquibancada
+    for (let k = 0; k < 9; k++) {
+      depois(0.25 + k * 0.28 + Math.random() * 0.15, () => {
+        const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 15;
+        tD.set(Math.cos(a) * r, 34 + Math.random() * 12, Math.sin(a) * r * 1.25);
+        const cc = Math.random() < 0.7 ? corTmp.copy(e) : corTmp.setRGB(1, 0.85, 0.4);
+        fx.parts.burst(tD, fxN(120), cc.multiplyScalar(4), { speed: 11, up: 0, size: 0.9, life: 1.6, drag: 1.2, grav: -3 });
+      });
+    }
+  }
+
+  // ───── super chute (só offline: o jogo manda o estado da câmera lenta) ─────
+  function ligarAura(c, cor) {
+    desligarAura();
+    if (!c || !c.root) return;
+    auraMat.userData.u.uColor.value.copy(cor).multiplyScalar(1.6);
+    const alvo = [];
+    c.root.traverseVisible((o) => {
+      if (o.isMesh && !o.userData.cfOverlay && o.geometry && o.geometry.attributes.normal) alvo.push(o);
+    });
+    for (const o of alvo) {
+      const a = new THREE.Mesh(o.geometry, auraMat);
+      a.userData.cfOverlay = true; a.userData.noAO = true;
+      a.renderOrder = 5; a.castShadow = false; a.receiveShadow = false;
+      o.add(a);
+      S.auraLista.push(a);
+    }
+    S.heroiAura = c;
+  }
+  function desligarAura() {
+    for (const a of S.auraLista) if (a.parent) a.parent.remove(a);
+    S.auraLista.length = 0;
+    S.heroiAura = null;
+  }
+
+  function superCarga(E, realDt) {
+    const h = E.heroi;
+    if (!h || !h.root) return;
+    const e = corDe(h), lv = clamp(E.superFrac || 0, 0, 1);
+    if (!S.super) {
+      S.super = true;
+      ligarAura(h, e);
+      fx.runa.visible = true; fx.runa.material.uniforms.uSpin.value = 1;
+    }
+    S.carga = lv;
+    const u = auraMat.userData.u;
+    u.uOpacity.value = 0.45 + lv * 0.55; u.uTime.value = U.uTime.value;
+    u.uInflate.value = 0.035 + lv * 0.035;
+    fx.runa.position.set(h.root.position.x, 0.03, h.root.position.z);
+    fx.runa.scale.setScalar(1.5 + lv * 6);
+    fx.runa.material.uniforms.uI.value = 0.4 + lv * 1.6;
+    // partículas convergindo para a bola
+    const n = Math.round((2 + lv * 5) * Q.fx);
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, r = 2.2 + Math.random() * 2.2, hh = Math.random() * 3;
+      tC.set(B.p.x + Math.cos(a) * r, hh, B.p.z + Math.sin(a) * r);
+      tD.copy(B.p).sub(tC).multiplyScalar(2.4);
+      fx.parts.emit(tC, tD, corTmp.copy(e).multiplyScalar(2 + lv * 2), 0.07 + lv * 0.05, 0.42, 0, 0);
+    }
+    if (S.T - (S.ultRipCarga || 0) > 0.45) { S.ultRipCarga = S.T; ripple(h.root.position.x, h.root.position.z, 0.7 + lv); }
+    luzSegurada(tC.copy(B.p).setY(0.6), e, lv * 40);
+    peito(h, tD);
+    fx.raios.update(realDt, lv > 0.2, tD, 2.6);
+  }
+
+  function superFim(E) {
+    S.super = false; S.carga = 0;
+    desligarAura();
+    fx.runa.visible = false;
+    fx.raios.update(0, false, B.p);
+    luzSegurada(B.p, S.corBola, 0);
+    const h = E.heroi;
+    if (E.superVoando && h && h.root) {
+      pe(h, tA);
+      tB.copy(B.v).setY(0); if (tB.lengthSq() < 1e-4) h.root.getWorldDirection(tB); tB.setY(0).normalize();
+      superImpacto(h, tA, tB, corDe(h));
+    }
+  }
+
+  // ───── bola: deduz lances do movimento ─────
+  function acompanharBola(dt, E) {
+    const p = E.bola;
+    if (!p) return;
+    const jogando = E.modo === "match" || E.modo === "training" || E.modo === "multiplayer";
+    if (!B.ok || !jogando) {
+      B.p.copy(p); B.v.set(0, 0, 0); B.vAnt.set(0, 0, 0); B.ok = jogando; B.parado = 0; B.quieto = 0; CAND.on = false;
+      if (!jogando) fx.trilhaBola.stop();
+      return;
+    }
+    if (dt <= 0) return;
+    tA.subVectors(p, B.p);
+    const d = tA.length();
+    if (d < 1e-6) {                                                            // nada mudou (rede ou bola parada)
+      B.parado = Math.min(0.1, B.parado + dt);
+      B.quieto += dt;
+      if (B.quieto > 0.25) { if (fx.trilhaBola.active) fx.trilhaBola.stop(); CAND.on = false; }   // goleiro segurou, comemoração
+      return;
+    }
+    B.quieto = 0;
+    if (d > Math.max(2.5, 75 * dt)) {                                          // saída de bola, reposição: teletransporte
+      B.p.copy(p); B.v.set(0, 0, 0); B.vAnt.set(0, 0, 0); B.parado = 0; CAND.on = false; fx.trilhaBola.stop(); return;
+    }
+    B.vAnt.copy(B.v);
+    B.v.copy(tA).divideScalar(Math.min(0.1, B.parado + dt));
+    B.parado = 0;
+    tD.copy(B.p);                     // onde estava no quadro anterior
+    B.p.copy(p);
+
+    const v = B.v, va = B.vAnt, sp = v.length();
+    // Super chute carregando: o jogo prende a bola no pé, e o puxão até lá
+    // não é lance de ninguém.
+    const presa = !!E.superAtivo;
+
+    // Um salto de velocidade perto de alguém pode ser chute, o "ímã" do
+    // domínio (o jogo puxa a bola até o pé) ou a arrancada de um drible (a
+    // bola vai colada no pé a 14 m/s). Os três têm a mesma cara no primeiro
+    // quadro. O veredito sai ~40 ms depois, igual em qualquer taxa de quadros:
+    // só o chute segue rápido E se descola de quem bateu. O puxão perde dois
+    // terços da velocidade; a bola do drible fica à mesma distância do pé.
+    if (CAND.on && S.T - CAND.t >= 0.04) {
+      CAND.on = false;
+      const c = CAND.c, passou = S.T - CAND.t;
+      if (!presa && emCampo(c) && !driblando(c) && S.T - S.superDisparo > 0.4 && sp >= CAND.sp * 0.6) {
+        const afastou = (distPlana(c, p) - CAND.d0) / passou;   // m/s
+        if (afastou > 4 || (p.y > 1.2 && v.y > 2)) chute(c, Math.max(sp, CAND.sp), v, CAND.p);
+      }
+    }
+
+    // gaiola: inversão de sentido junto da parede ou do teto
+    const naParedeX = Math.abs(p.x) > FIELD.HW - 0.9 && va.x * v.x < 0 && Math.abs(va.x) > 4;
+    const fora = Math.abs(p.x) > FIELD.GHW - 0.2 || p.y > FIELD.GOAL_H - 0.2;
+    const naParedeZ = Math.abs(p.z) > FIELD.HH - 0.9 && va.z * v.z < 0 && Math.abs(va.z) > 4 && fora;
+    const noTeto = p.y > FIELD.CEIL - 1 && va.y > 3 && v.y < 0;
+    if (naParedeX || naParedeZ || noTeto) {
+      parede(p, naParedeX ? Math.abs(va.x) : naParedeZ ? Math.abs(va.z) : va.y);
+    } else if (!presa) {
+      tB.subVectors(v, va);
+      const dv = tB.length();
+      if (dv > 7 && sp > 11 && !CAND.on && S.T - S.ultimoChute > 0.25 && S.T - S.superDisparo > 0.4) {
+        const c = maisPerto(E, p, 3.4);
+        if (c && !driblando(c)) { CAND.on = true; CAND.c = c; CAND.sp = sp; CAND.t = S.T; CAND.d0 = distPlana(c, p); CAND.p.copy(tD); }
+      } else if (dv > 3 && sp > 1.5 && sp < 11 && p.y < 0.7 && S.T - S.ultimoToque > 0.28) {
+        const c = maisPerto(E, p, 1.6);
+        if (c) { S.ultimoToque = S.T; toque(c); }
+      }
+    }
+    if (va.y < -2.5 && v.y > 0.3 && p.y < 0.75) quique(p, -va.y);
+
+    // rastro
+    if (fx.trilhaBola.active) {
+      if (sp < 6.5) fx.trilhaBola.stop(); else fx.trilhaBola.push(p);
+    }
+  }
+
+  // ───── jogadores: dribles, giros ─────
+  function acompanharChars(dt, E) {
+    const heroi = E.heroi;
+    let roleta = null;
+    for (const c of iterChars(E)) {
+      if (!emCampo(c)) continue;
+      let s = porChar.get(c);
+      if (!s) { s = { st: "", t: 0, g: 0, rip: 0 }; porChar.set(c, s); }
+      const st = c.state || "idle";
+      if (st !== s.st) {
+        if (s.st.startsWith("dribble_") && c === heroi) fx.trilhaPe.stop();
+        if (st.startsWith("dribble_")) inicioDrible(c, st, heroi);
+        s.st = st; s.t = 0; s.g = 0;
+      } else s.t += dt;
+      if (st.startsWith("dribble_")) {
+        const perto = c === heroi || c.root.position.distanceToSquared(camera.position) < 900;
+        if (perto && s.t < 0.5 && S.T - s.g > 0.085) { s.g = S.T; fx.fantasmas.spawn(c, corDe(c), 0.38, c === heroi ? 0.8 : 0.6); }
+        if (c === heroi) fx.trilhaPe.push(pe(c, tA));
+        if (st === "dribble_roulette" && s.t < 0.75) roleta = { c, k: s.t / 0.75 };
+      }
+    }
+    if (!S.super) {
+      if (roleta) {
+        const k = Math.sin(clamp(roleta.k, 0, 1) * Math.PI);
+        fx.runa.visible = true;
+        fx.runa.material.uniforms.uSpin.value = 4;
+        fx.runa.position.set(roleta.c.root.position.x, 0.03, roleta.c.root.position.z);
+        fx.runa.scale.setScalar(2 + 4.5 * k);
+        fx.runa.material.uniforms.uI.value = k * 1.4;
+        fx.runa.material.uniforms.uColor.value.copy(corDe(roleta.c)).multiplyScalar(2.5);
+      } else if (fx.runa.visible) fx.runa.visible = false;
+    }
+  }
+
+  function inicioDrible(c, st, heroi) {
+    const e = corDe(c);
+    fx.rings.spawn(tA.copy(B.p), { camera, color: e, r0: 0.1, r1: st === "dribble_rainbow" ? 2.0 : 1.2, life: 0.35, ticks: st === "dribble_elastico" ? 12 : 0, intensity: 3 });
+    fx.parts.burst(B.p, fxN(26), corTmp.copy(e).multiplyScalar(2.4), { speed: st === "dribble_rainbow" ? 4 : 3, up: st === "dribble_rainbow" ? 1.5 : 0.3, size: 0.11, life: 0.4 });
+    if (c === heroi) { fx.trilhaPe.setColor(e, 2.6); fx.trilhaPe.start(pe(c, tB)); }
+  }
+
+  // ───── estádio ─────
+  function estadio(realDt, E) {
+    S.goalFlash = Math.max(0, S.goalFlash - realDt * 0.28);
+    S.excite = damp(S.excite, 0.15, 0.35, realDt);
+    U.uGoal.value = S.goalFlash;
+    arena.crowd.userData.u.uExcite.value = S.excite;
+    arena.phones.material.uniforms.uExcite.value = S.excite;
+    if (S.banner && S.T > S.bannerAte) { S.banner = ""; S.quadroPlaca = -9; }
+    if (S.T - S.quadroPlaca > 0.25) {
+      S.quadroPlaca = S.T;
+      const t0 = S.times[0], t1 = S.times[1];
+      const css = (c) => "#" + corTmp.copy(c).getHexString(THREE.SRGBColorSpace);
+      let clock = "--:--";
+      if (typeof E.relogio === "number") {
+        const s = Math.max(0, Math.ceil(E.relogio));
+        clock = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+      } else if (E.modo === "training") clock = "TREINO";
+      arena.board.draw({
+        a: (t0 && (t0.short || t0.name)) || "CASA", b: (t1 && (t1.short || t1.name)) || "FORA",
+        ca: css(S.cores[0]), cb: css(S.cores[1]),
+        sa: E.placar ? E.placar[0] : 0, sb: E.placar ? E.placar[1] : 0, clock, banner: S.banner,
+      });
+    }
+  }
+
+  // ───── API ─────
+  const api = {
+    U, arena, post, fx,
+    get qualidadeAtual() { return Q; },
+    // Para inspeção pelo console (window.cfVisual.api.depurar): estado interno
+    // e o efeito de gol sob demanda. Não mexe em nada do jogo.
+    depurar: { S, B, gol: (time = 0) => gol(time, B.p) },
+
+    prepararBola(mesh) {
+      if (!mesh) return;
+      const look = createBallLook(FIELD.BALL_R);
+      if (mesh.geometry) mesh.geometry.dispose();
+      if (mesh.material) { if (mesh.material.map) mesh.material.map.dispose(); mesh.material.dispose(); }
+      mesh.geometry = look.geo; mesh.material = look.mat;
+      mesh.castShadow = true; mesh.receiveShadow = false;
+      bolaU = look.U;
+    },
+
+    qualidade(nome) {
+      Q = QUALIDADE[nome] || Q;
+      post.configure(Q);
+      arena.crowd.setDensity(Q.torcida);
+      fx.fantasmas.limite = Q.fantasmas;
+    },
+
+    redimensionar() { post.syncSize(); },
+
+    render() {
+      renderer.info.reset();
+      post.render();
+    },
+
+    // Chamado pelos efeitos antigos do jogo (substituem o fogo e a poeira).
+    passada(c, sprint) {
+      if (!c || !c.root || Q.fx < 0.3) return;
+      const e = corDe(c);
+      pe(c, tA, Math.random() < 0.5 ? 0 : 1);
+      const n = sprint ? 3 : 1;
+      for (let k = 0; k < n; k++) {
+        tB.set(rand(-0.4, 0.4), rand(0.2, 0.8), rand(-0.4, 0.4));
+        fx.parts.emit(tA, tB, corTmp.copy(e).multiplyScalar(1.6), 0.09, 0.35, 2, -1);
+      }
+    },
+    carrinho(c) {
+      if (!c || !c.root) return;
+      let s = porChar.get(c);
+      if (!s) { s = { st: "", t: 0, g: 0, rip: 0 }; porChar.set(c, s); }
+      const e = corDe(c);
+      pe(c, tA);
+      if (Math.random() < 0.7) {
+        tB.set(rand(-1, 1), rand(0.5, 1.6), rand(-1, 1));
+        fx.parts.emit(tA, tB, corTmp.copy(e).multiplyScalar(1.6), 0.12, 0.5, 2, -4);
+      }
+      if (S.T - s.rip > 0.22) {
+        s.rip = S.T;
+        ripple(tA.x, tA.z, 0.8);
+        fx.rings.spawn(tC.set(tA.x, 0.05, tA.z), { normal: CIMA, color: e, r0: 0.2, r1: 1.8, life: 0.4, thick: 0.06, intensity: 2 });
+      }
+    },
+
+    quadro(dt, realDt, E) {
+      S.T += realDt;
+      U.uTime.value += dt;
+      aplicarTimes(E);
+      const jogando = E.modo === "match" || E.modo === "training" || E.modo === "multiplayer";
+
+      // gols: o placar subiu
+      if (E.placar) {
+        const a = E.placar[0] | 0, b = E.placar[1] | 0;
+        if (!S.placarOk || a < S.placar[0] || b < S.placar[1] || !jogando) { S.placar[0] = a; S.placar[1] = b; S.placarOk = true; }
+        else {
+          if (a > S.placar[0]) gol(0, E.bola);
+          if (b > S.placar[1]) gol(1, E.bola);
+          S.placar[0] = a; S.placar[1] = b;
+        }
+      }
+
+      acompanharBola(dt, E);
+      if (jogando) acompanharChars(dt, E);
+
+      // super chute
+      if (E.superAtivo && jogando) superCarga(E, realDt);
+      else if (S.super) superFim(E);
+      if (E.superVoando && jogando) {
+        S.cometa = true;
+        fx.parts.burst(B.p, fxN(4), corTmp.copy(S.corBola).multiplyScalar(3), { speed: 2, size: 0.16, life: 0.4, drag: 3, grav: 0 });
+        luzSegurada(B.p, S.corBola, 60);
+        if (Math.random() < 0.35) ripple(B.p.x, B.p.z, 0.5);
+      } else if (S.cometa) { S.cometa = false; luzSegurada(B.p, S.corBola, 0); }
+
+      // sprint do herói: energia nos pés
+      const h = E.heroi;
+      if (jogando && h && h.root && Q.fx >= 0.5) {
+        const sp = h.vel ? Math.hypot(h.vel.x, h.vel.z) : 0;
+        if (sp > 6.5 && Math.random() < 0.3) api.passada(h, false);
+      }
+      if (h && h.root) U.uPlayer.value.copy(h.root.position);
+      if (E.bola) U.uBall.value.copy(E.bola);
+
+      // bola: brilho de energia (carga do super, cometa, chute forte)
+      S.brilhoBola = Math.max(0, S.brilhoBola - realDt * 1.4);
+      if (bolaU) {
+        const alvo = E.superAtivo ? 0.3 + 0.7 * (E.superFrac || 0) : E.superVoando ? 1 : S.brilhoBola;
+        bolaU.uCharge.value = damp(bolaU.uCharge.value, alvo, alvo > bolaU.uCharge.value ? 20 : 3, realDt);
+        bolaU.uTime.value = U.uTime.value;
+        bolaU.uEnergy.value.copy(S.corBola);
+      }
+
+      // luz de estúdio do lobby só no lobby/vestiário
+      if (lobby) lobby.intensity = jogando ? 0 : lobbyI;
+
+      // tarefas agendadas (fogos)
+      if (S.tarefas.length) {
+        for (let i = S.tarefas.length - 1; i >= 0; i--) {
+          const t = S.tarefas[i];
+          if (S.T >= t.t) { S.tarefas.splice(i, 1); t.fn(); }
+        }
+      }
+
+      // efeitos andam no tempo do jogo, mas nunca congelam na câmera lenta
+      const dfx = Math.max(dt, realDt * 0.5);
+      fx.parts.update(dfx); fx.rings.update(dfx);
+      fx.trilhaBola.update(dfx, camera, U.uTime.value); fx.trilhaPe.update(dfx, camera, U.uTime.value);
+      fx.fantasmas.update(dfx, U.uTime.value);
+      if (fx.luzes) fx.luzes.update(dfx);
+      fx.runa.material.uniforms.uTime.value = U.uTime.value;
+
+      estadio(realDt, E);
+
+      // pós: decaimento dos efeitos de tela
+      S.punch = Math.max(0, S.punch - realDt * 2.2); S.aberr = Math.max(0, S.aberr - realDt * 1.6); S.flash = Math.max(0, S.flash - realDt * 2.5);
+      const P = post.U;
+      P.uPunch.value = S.punch; P.uAberr.value = S.aberr + (S.super ? S.carga * 0.2 : 0); P.uFlash.value = S.flash; P.uTime.value = S.T;
+      P.uFlashColor.value.copy(S.cores[Math.max(0, S.timeHeroi)]).lerp(BRANCO, 0.6);
+      const px = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      fx.parts.mat.uniforms.uPx.value = px; arena.phones.material.uniforms.uPx.value = px;
+    },
+  };
+  api.qualidade(gfx);
+  return api;
+}

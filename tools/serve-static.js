@@ -16,12 +16,15 @@ const MIME = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml",
-  ".ico": "image/x-icon", ".webmanifest": "application/manifest+json"
+  ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
+  ".mjs": "text/javascript; charset=utf-8", ".webp": "image/webp",
+  ".glb": "model/gltf-binary", ".gltf": "model/gltf+json",
+  ".hdr": "application/octet-stream", ".bin": "application/octet-stream"
 };
 
 http.createServer((req, res) => {
   let pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
-  if (pathname === "/") pathname = "/index.html";
+  if (pathname.endsWith("/")) pathname += "index.html";   // /preview/ -> /preview/index.html
 
   const file = path.normalize(path.join(ROOT, pathname));
   if (!file.startsWith(ROOT)) { res.writeHead(403).end("Forbidden"); return; }

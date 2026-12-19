@@ -15,8 +15,10 @@ const ESTILO = /^[a-z0-9_-]{1,24}$/i;
 
 const CORES = ["skinColor", "hairColor", "jerseyColor", "jerseySecColor", "shortsColor",
                "sockColor", "cleatColor", "cleatSecColor"];
+// "personagem": o atleta do elenco (kaito, yuna, ryo, mika ou classico). O
+// cliente confere se conhece o nome; aqui vale a mesma regra de formato.
 const ESTILOS = ["hairStyle", "faceShape", "sleeveType", "tattooStyle", "jerseyStyle",
-                 "cleatStyle", "bodyType"];
+                 "cleatStyle", "bodyType", "personagem"];
 
 function cor(v) {
   return typeof v === "string" && (COR_HEX.test(v) || COR_NOME.test(v)) ? v : undefined;

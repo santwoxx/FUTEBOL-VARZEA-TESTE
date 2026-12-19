@@ -1,4 +1,4 @@
-"""Mapa 1 — ARENA MORRO NEON (releitura futurista da quadra da favela).
+"""Mapa 1 — ARENA 2077 (estádio futurista do CREATIVE FOOTBALL 2077).
 
     blender -b -P art/blender/build_arena.py
 

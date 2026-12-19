@@ -90,10 +90,11 @@ function teamMaterial(asset, part, U) {
   return m;
 }
 
-function rebindSkeleton(root) {
+// Também usado pelos personagens anime (visual/anime.js), que têm uma malha só.
+export function rebindSkeleton(root, meshNames = ["Body", "Gear"]) {
   root.updateMatrixWorld(true);
-  const body = root.getObjectByName("Body");
-  const gear = root.getObjectByName("Gear");
+  const meshes = meshNames.map((n) => root.getObjectByName(n));
+  const [body, gear] = meshes;
   const oldBones = body.skeleton.bones;
   const P = {};
   for (const b of oldBones) P[b.name] = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
@@ -123,9 +124,8 @@ function rebindSkeleton(root) {
   rigParent.add(bones.Hips);
   root.updateMatrixWorld(true);
   const sk = new THREE.Skeleton(oldBones.map((b) => bones[b.name]));   // mesma ordem dos JOINTS_0
-  body.bind(sk, body.matrixWorld);
-  gear.bind(sk, gear.matrixWorld);
-  return { bones, body, gear, skeleton: sk };
+  for (const m of meshes) m.bind(sk, m.matrixWorld);
+  return { bones, body, gear, meshes, skeleton: sk };
 }
 
 function buildRig(asset) {

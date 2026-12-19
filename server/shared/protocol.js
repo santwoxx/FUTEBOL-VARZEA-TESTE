@@ -62,9 +62,16 @@ export function makeInput() {
     jump: false,
     dance: false,
     callPass: false,   // toque: pede a bola para quem estiver conduzindo
+    kick: false,       // toque: chute de gesto (celular), ja com a forca
+    kickP: 0,          // forca do chute de gesto (0.3..1)
     aimx: 0, aimy: 1, aimz: 0   // ponto de mira no mundo (crosshair)
   };
 }
+
+// Recursos que este servidor entende alem do protocolo base. Vai no WELCOME:
+// o cliente novo so usa o que o servidor anunciar, e cai no caminho antigo
+// (segurar e soltar o chute) quando conversa com um servidor sem o recurso.
+export const RECURSOS = ["chuteDireto"];
 
 // ─────────────────────────── snapshot: campo "m" ───────────────────────────
 //
@@ -90,8 +97,12 @@ export const ME = {
   VY: 11,          // velocidade vertical (pulo/cabeceio/mergulho)
   // Posicao e velocidade com 4 casas (o array da entidade leva so 2)
   X: 12, Y: 13, Z: 14, VX: 15, VZ: 16, YAW: 17,
-  CHARGE: 18       // carga do chute, exata
+  CHARGE: 18,      // carga do chute, exata
+  TACKLE_OK: 19,   // 1 = o carrinho em andamento ja resolveu o contato
+  SEM_BOLA: 20,    // ticks ate o pe que bateu poder reaver a bola
+  CABECEIO_OK: 21  // 1 = o cabeceio em andamento ja tocou na bola
 };
 
-// Bits da mascara ME.PREV, na mesma ordem nos dois lados.
-export const BOTOES = ["shoot", "pass", "steal", "tackle", "dribble", "jump", "dance", "callPass"];
+// Bits da mascara ME.PREV, na mesma ordem nos dois lados. Botao novo entra
+// sempre NO FIM: os bits anteriores nao podem mudar de significado.
+export const BOTOES = ["shoot", "pass", "steal", "tackle", "dribble", "jump", "dance", "callPass", "kick"];

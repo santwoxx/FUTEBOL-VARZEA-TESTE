@@ -1,4 +1,4 @@
-// CREATIVE FOOTBALL — prévia visual (Arena Morro Neon + atletas futuristas).
+// CREATIVE FOOTBALL — prévia visual (Arena 2077 + atletas futuristas).
 // Tudo aqui é só apresentação: a jogabilidade continua no frontend/index.html.
 import * as THREE from "three";
 import { RGBELoader } from "three/addons/loaders/RGBELoader.js";

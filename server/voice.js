@@ -43,7 +43,7 @@ export async function voiceToken({ roomId, team, entId, name }) {
 
   const at = new AccessToken(cfg.key, cfg.secret, {
     identity,
-    name: name || "CRIA",
+    name: name || "JOGADOR",
     ttl: TTL
   });
   at.addGrant({

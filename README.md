@@ -1,6 +1,6 @@
 # CREATIVE FOOTBALL
 
-Jogo de futebol de várzea 3D com multiplayer online (1v1 · 2v2 · 3v3 · 4v4) e
+Jogo de futebol futurista 3D com multiplayer online (1v1 · 2v2 · 3v3 · 4v4) e
 **servidor autoritativo**: a física, as regras e o placar são decididos no
 servidor. O navegador só manda comandos e desenha o resultado.
 

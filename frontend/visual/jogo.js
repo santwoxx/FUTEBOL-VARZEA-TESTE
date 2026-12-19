@@ -1,4 +1,4 @@
-// Ponte entre o jogo (frontend/index.html) e o visual futurista da Arena Morro Neon.
+// Ponte entre o jogo (frontend/index.html) e o visual futurista da Arena 2077.
 //
 // O jogo continua dono de tudo que é jogabilidade: física, IA, rede e câmera.
 // Este módulo só desenha. Ele troca cenário, luz e pós-processamento, veste a
@@ -107,7 +107,11 @@ class Fantasmas {
     c.root.updateMatrixWorld(true);
     const lista = this._lista; lista.length = 0;
     let nV = 0, nI = 0;
-    c.root.traverseVisible((o) => {
+    // Personagem anime (visual/elenco.js): a malha tem esqueleto, então quem
+    // assa a pose é ele, a partir da versão simplificada.
+    const anime = c.anime && c.anime.fantasma ? c.anime.fantasma() : null;
+    if (anime) { nV = anime.nV; nI = anime.nI; }
+    else c.root.traverseVisible((o) => {
       if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.userData.cfOverlay) return;
       const g = o.geometry, mat = o.material;
       if (!g || !g.attributes.position || !g.attributes.normal || Array.isArray(mat)) return;
@@ -130,6 +134,7 @@ class Fantasmas {
     }
     const P = it.pos, N = it.nor, I = it.idx;
     let v = 0, ii = 0;
+    if (anime) { anime.assar(P, N, I); v = nV; ii = nI; }
     for (const o of lista) {
       const g = o.geometry, pa = g.attributes.position.array, na = g.attributes.normal.array, cnt = g.attributes.position.count;
       const e = o.matrixWorld.elements;
@@ -141,8 +146,10 @@ class Fantasmas {
         P[b + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
         const nx = na[a], ny = na[a + 1], nz = na[a + 2];
         let mx = q[0] * nx + q[3] * ny + q[6] * nz, my = q[1] * nx + q[4] * ny + q[7] * nz, mz = q[2] * nx + q[5] * ny + q[8] * nz;
-        const l = Math.hypot(mx, my, mz) || 1;
-        N[b] = mx / l; N[b + 1] = my / l; N[b + 2] = mz / l;
+        const l = Math.hypot(mx, my, mz);
+        // normal nula viraria NaN no normalize() do shader do fantasma
+        if (l > 1e-8) { N[b] = mx / l; N[b + 1] = my / l; N[b + 2] = mz / l; }
+        else { N[b] = 0; N[b + 1] = 1; N[b + 2] = 0; }
       }
       if (g.index) { const ia = g.index.array; for (let i = 0; i < ia.length; i++) I[ii++] = ia[i] + v; }
       else for (let i = 0; i < cnt; i++) I[ii++] = v + i;
@@ -252,6 +259,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
     super: false, superDisparo: -9, cometa: false, heroiAura: null, auraLista: [],
     ultimoChute: -9, ultimoToque: -9, ultimoQuique: -9, ultimaParede: -9, brilhoBola: 0,
     corBola: new THREE.Color(0.1, 0.75, 1),
+    corForcada: null, corTrailer: new THREE.Color(),   // trailer: a cor do atleta em cena
     quadroPlaca: -9,
   };
   const B = { p: V(), v: V(), vAnt: V(), ok: false, parado: 0, quieto: 0 };
@@ -273,7 +281,10 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
 
   const iterChars = (E) => (E.chars instanceof Map ? E.chars.values() : E.chars || []);
   const emCampo = (c) => c && c.root && c.root.visible && c.root.position.y > -5;
-  const corDe = (c) => (c && (c.team === 0 || c.team === 1) ? S.cores[c.team] : S.cores[Math.max(0, S.timeHeroi)]);
+  // No trailer de abertura (E.trailer) os efeitos rodam como numa partida, e a
+  // cor é a do atleta em cena (E.corHeroi) em vez da do time.
+  const emJogo = (E) => !!E.trailer || E.modo === "match" || E.modo === "training" || E.modo === "multiplayer";
+  const corDe = (c) => S.corForcada || (c && (c.team === 0 || c.team === 1) ? S.cores[c.team] : S.cores[Math.max(0, S.timeHeroi)]);
   function pe(c, out, lado) {
     const i = lado ?? (c.foot === -1 ? 0 : 1);
     const fg = c.legs && c.legs[i] && c.legs[i].footGroup;
@@ -421,6 +432,8 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   function ligarAura(c, cor) {
     desligarAura();
     if (!c || !c.root) return;
+    // Personagem anime: a aura dele é a própria malha inflada, no mesmo esqueleto.
+    if (c.anime) { c.anime.ligarAura(cor); S.auraAnime = c.anime; S.heroiAura = c; return; }
     auraMat.userData.u.uColor.value.copy(cor).multiplyScalar(1.6);
     const alvo = [];
     c.root.traverseVisible((o) => {
@@ -438,6 +451,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   function desligarAura() {
     for (const a of S.auraLista) if (a.parent) a.parent.remove(a);
     S.auraLista.length = 0;
+    if (S.auraAnime) { S.auraAnime.desligarAura(); S.auraAnime = null; }
     S.heroiAura = null;
   }
 
@@ -449,8 +463,12 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
       S.super = true;
       ligarAura(h, e);
       fx.runa.visible = true; fx.runa.material.uniforms.uSpin.value = 1;
+      // runa e raios na cor de quem carrega (no jogo é a mesma do time do herói)
+      fx.runa.material.uniforms.uColor.value.copy(e).multiplyScalar(2.5);
+      fx.raios.setColor(e, 5);
     }
     S.carga = lv;
+    if (S.auraAnime) S.auraAnime.cargaAura(lv, U.uTime.value);
     const u = auraMat.userData.u;
     u.uOpacity.value = 0.45 + lv * 0.55; u.uTime.value = U.uTime.value;
     u.uInflate.value = 0.035 + lv * 0.035;
@@ -478,6 +496,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
     fx.raios.update(0, false, B.p);
     luzSegurada(B.p, S.corBola, 0);
     const h = E.heroi;
+    if (h && h.anime) h.anime.clarao(1);          // as linhas de energia estouram no disparo
     if (E.superVoando && h && h.root) {
       pe(h, tA);
       tB.copy(B.v).setY(0); if (tB.lengthSq() < 1e-4) h.root.getWorldDirection(tB); tB.setY(0).normalize();
@@ -489,7 +508,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   function acompanharBola(dt, E) {
     const p = E.bola;
     if (!p) return;
-    const jogando = E.modo === "match" || E.modo === "training" || E.modo === "multiplayer";
+    const jogando = emJogo(E);
     if (!B.ok || !jogando) {
       B.p.copy(p); B.v.set(0, 0, 0); B.vAnt.set(0, 0, 0); B.ok = jogando; B.parado = 0; B.quieto = 0; CAND.on = false;
       if (!jogando) fx.trilhaBola.stop();
@@ -633,6 +652,26 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
     // Para inspeção pelo console (window.cfVisual.api.depurar): estado interno
     // e o efeito de gol sob demanda. Não mexe em nada do jogo.
     depurar: { S, B, gol: (time = 0) => gol(time, B.p) },
+    // Cor de energia dos dois times (a mesma das linhas, do rastro e do gol):
+    // os personagens anime usam nas linhas de energia do uniforme.
+    coresTimes() { return S.cores; },
+
+    // Trailer de abertura: fogos sobre a arquibancada, torcida acesa e um
+    // texto no telão. Só efeito: não mexe em placar, bola nem jogadores.
+    vinheta({ banner = "", fogos = 10, time = 0 } = {}) {
+      const e = S.cores[time] || S.corBola;
+      S.excite = 1; S.goalFlash = Math.max(S.goalFlash, 0.7);
+      if (banner) { S.banner = banner; S.bannerAte = S.T + 4; S.quadroPlaca = -9; }
+      for (let k = 0; k < fogos; k++) {
+        depois(k * 0.2 + Math.random() * 0.12, () => {
+          const a = Math.random() * Math.PI * 2, r = 55 + Math.random() * 18;
+          tD.set(Math.cos(a) * r, 30 + Math.random() * 14, Math.sin(a) * r * 1.25);
+          const sorte = Math.random();
+          const cc = sorte < 0.55 ? corTmp.copy(e) : sorte < 0.8 ? corTmp.setRGB(1, 0.18, 0.6) : corTmp.setRGB(1, 0.85, 0.4);
+          fx.parts.burst(tD, fxN(120), cc.multiplyScalar(4), { speed: 11, up: 0, size: 0.9, life: 1.6, drag: 1.2, grav: -3 });
+        });
+      }
+    },
 
     prepararBola(mesh) {
       if (!mesh) return;
@@ -690,7 +729,8 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
       S.T += realDt;
       U.uTime.value += dt;
       aplicarTimes(E);
-      const jogando = E.modo === "match" || E.modo === "training" || E.modo === "multiplayer";
+      S.corForcada = E.trailer && E.corHeroi ? S.corTrailer.copy(E.corHeroi) : null;
+      const jogando = emJogo(E);
 
       // gols: o placar subiu
       if (E.placar) {
@@ -735,7 +775,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
       }
 
       // luz de estúdio do lobby só no lobby/vestiário
-      if (lobby) lobby.intensity = jogando ? 0 : lobbyI;
+      if (lobby) lobby.intensity = jogando && !E.trailer ? 0 : lobbyI;
 
       // tarefas agendadas (fogos)
       if (S.tarefas.length) {

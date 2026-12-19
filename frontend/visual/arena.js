@@ -1,4 +1,4 @@
-// Arena Morro Neon: carrega o GLB do Blender e troca cada material FX_* pelo
+// Arena 2077: carrega o GLB do Blender e troca cada material FX_* pelo
 // shader vivo correspondente. Também monta torcida, céu e luzes do estádio.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -47,12 +47,12 @@ function adsCanvas() {
   row(1, "#00070a", () => {
     g.strokeStyle = "rgba(0,255,220,.25)"; g.lineWidth = 3;
     for (let x = 0; x < W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 40, RH); g.stroke(); }
-    for (let x = 0; x < W; x += 2048) txt("ARENA MORRO NEON", x + 200, 86, "#9ffff0", "#00ffd5");
+    for (let x = 0; x < W; x += 2048) txt("ARENA 2077", x + 200, 86, "#9ffff0", "#00ffd5");
   });
   // 2: torneio
   row(2, "#14000c", () => {
     const gr = g.createLinearGradient(0, 0, 0, RH); gr.addColorStop(0, "#ff2d95"); gr.addColorStop(1, "#ff7a00");
-    for (let x = 0; x < W; x += 2048) { txt("VÁRZEA 2077", x + 80, 96, gr, "#ff2d95"); txt("FUTEBOL DO FUTURO", x + 1000, 64, "#ffd9ef", "#ff2d95", "800"); }
+    for (let x = 0; x < W; x += 2048) { txt("COPA 2077", x + 80, 96, gr, "#ff2d95"); txt("FUTEBOL DO FUTURO", x + 1000, 64, "#ffd9ef", "#ff2d95", "800"); }
   });
   // 3: super chute
   row(3, "#0b0b00", () => {
@@ -94,7 +94,7 @@ export class Scoreboard {
     g.fillStyle = "#01040b"; g.fillRect(0, 0, W, H);
     g.strokeStyle = "rgba(120,200,255,.35)"; g.lineWidth = 6; g.strokeRect(10, 10, W - 20, H - 20);
     g.font = '800 34px "Segoe UI", Arial'; g.fillStyle = "#8fd8ff"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText("CREATIVE FOOTBALL · ARENA MORRO NEON", W / 2, 54);
+    g.fillText("CREATIVE FOOTBALL · ARENA 2077", W / 2, 54);
     if (banner) {
       g.font = '900 italic 200px "Segoe UI", Arial'; g.fillStyle = "#fff"; g.shadowColor = ca; g.shadowBlur = 40;
       g.fillText(banner, W / 2, 285); g.shadowBlur = 0;
@@ -343,8 +343,8 @@ function fxMaterials(U, T) {
         for (int i = 0; i < 8; i++){
           vec4 r = uRip[i]; float age = uTime - r.w;
           if (age < 0.0 || age > 3.5) continue;
-          float d = length(fp - r.xz);
-          rip += exp(-pow((d - age * 15.0) / 1.8, 2.0)) * exp(-age * 1.2) * r.y;
+          float d = length(fp - r.xz), t = (d - age * 15.0) / 1.8;   // t*t, não pow(t, 2.0): pow de base negativa é indefinido no GLSL
+          rip += exp(-t * t) * exp(-age * 1.2) * r.y;
         }
         float cell = 0.6 + 0.4 * sin(uTime * 1.6 + hg.y * 0.8 + hg.z * 1.7);
         float grid = hedge * (0.012 * inF + prox + rip * 2.0 + uGoal * 0.45 * inF) + (1.0 - inF) * hedge * 0.07 * cell;
@@ -367,9 +367,9 @@ function fxMaterials(U, T) {
       float prox = exp(-dB * dB / 9.0) * 1.6 + exp(-dP * dP / 12.0) * 0.45;
       float hit = 0.0;
       for (int i = 0; i < 4; i++){ vec4 r = uHits[i]; float age = uTime - r.w; if (age < 0.0 || age > 2.5) continue;
-        float d = distance(vWP, r.xyz); hit += exp(-pow((d - age * 11.0) / 1.4, 2.0)) * exp(-age * 1.6) + exp(-d * d / 6.0) * exp(-age * 5.0) * 2.0; }
+        float d = distance(vWP, r.xyz), t = (d - age * 11.0) / 1.4; hit += exp(-t * t) * exp(-age * 1.6) + exp(-d * d / 6.0) * exp(-age * 5.0) * 2.0; }
       float wall = 1.0 - abs(normalize(vWN).y);
-      float fres = pow(1.0 - abs(dot(normalize(vWN), normalize(vView))), 3.0);
+      float fres = pow(max(1.0 - abs(dot(normalize(vWN), normalize(vView))), 0.0), 3.0);   // max(): pow de base negativa é NaN
       float scan = smoothstep(0.985, 1.0, sin(vWP.y * 1.2 - uTime * 2.0)) * 0.25;
       float rims = wall * (exp(-vWP.y * 4.0) * 0.9 + exp(-(${FIELD.CEIL.toFixed(1)} - vWP.y) * 5.0) * 0.4);
       float flick = 0.7 + 0.3 * hash12(h.yz + floor(uTime * 3.0));
@@ -387,8 +387,8 @@ function fxMaterials(U, T) {
       float dl = 0.5 - max(f.x, f.y);
       float fw = fwidth(dl) * 1.5 + 1e-3;
       float line = 1.0 - smoothstep(0.0, 0.03 + fw, dl);
-      float age = uTime - uNetHit.w; float d = distance(vWP, uNetHit.xyz);
-      float wave = age > 0.0 && age < 3.0 ? exp(-pow((d - age * 6.0) / 0.6, 2.0)) * exp(-age * 1.2) * 5.0 + exp(-d * d) * exp(-age * 3.0) * 6.0 : 0.0;
+      float age = uTime - uNetHit.w; float d = distance(vWP, uNetHit.xyz), tw = (d - age * 6.0) / 0.6;
+      float wave = age > 0.0 && age < 3.0 ? exp(-tw * tw) * exp(-age * 1.2) * 5.0 + exp(-d * d) * exp(-age * 3.0) * 6.0 : 0.0;
       float shim = 0.65 + 0.35 * sin(uTime * 2.5 + vWP.y * 2.5 + vWP.x * 0.6);
       vec3 c = mix(vec3(0.85, 0.95, 1.0), uEnergy, 0.55);
       gl_FragColor = vec4(c * (line * (0.55 * shim + wave) + 0.015 + wave * 0.05), 1.0);
@@ -493,15 +493,20 @@ function fxMaterials(U, T) {
       float rock = fbm(vWP.xz * 0.02 + vWP.y * 0.01);
       vec3 c = vec3(0.010, 0.012, 0.013) * (0.6 + 0.8 * rock);
       c += vec3(0.05, 0.065, 0.09) * pow(max(dot(n, moon), 0.0), 2.0) * 0.6;
-      // favela subindo o morro: janelinhas quentes, mais densas embaixo
+      // curvas de nível em neon, como um mapa holográfico do relevo; um pulso
+      // sobe a encosta devagar e cada setor alterna entre ciano e magenta
       float ang = atan(vWP.z, vWP.x);
-      vec2 cell = vec2(ang * 260.0, vWP.y * 0.55);
-      vec2 id = floor(cell), f = fract(cell);
-      float dens = smoothstep(95.0, 8.0, vWP.y) * smoothstep(-2.0, 6.0, vWP.y) * smoothstep(0.55, 0.85, n.y + 0.3);
-      float lit = step(1.0 - dens * 0.55, hash12(id));
-      float spot = smoothstep(0.32, 0.0, length(f - 0.5 + (hash22(id) - 0.5) * 0.4));
-      vec3 wc = mix(vec3(1.0, 0.62, 0.28), vec3(0.75, 0.85, 1.0), step(0.8, hash12(id + 7.0)));
-      c += wc * lit * spot * 1.6 * (0.85 + 0.15 * sin(uTime * 3.0 + id.x));
+      float hgt = vWP.y * 0.11 + rock * 0.7;
+      float fw = fwidth(hgt) * 1.2 + 1e-4;
+      float lin = 1.0 - smoothstep(0.0, fw, 0.5 - abs(fract(hgt) - 0.5));
+      float faixa = smoothstep(-1.0, 8.0, vWP.y) * smoothstep(150.0, 50.0, vWP.y);
+      float pulso = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(vWP.y * 0.06 - uTime * 0.9 + ang * 2.0), 3.0);
+      vec3 lc = mix(vec3(0.10, 0.75, 1.0), vec3(1.0, 0.22, 0.62), step(0.72, hash12(vec2(floor(ang * 5.0), 3.0))));
+      c += lc * lin * faixa * pulso * 1.25;
+      // luz de topo piscando nas cristas
+      vec2 bid = floor(vec2(ang * 40.0, vWP.y * 0.05));
+      float topo = step(0.985, hash12(bid)) * step(40.0, vWP.y) * smoothstep(0.25, 0.0, length(fract(vec2(ang * 40.0, vWP.y * 0.05)) - 0.5));
+      c += vec3(1.0, 0.18, 0.25) * topo * step(0.5, fract(uTime * 0.6 + hash12(bid + 1.7))) * 2.2;
       gl_FragColor = vec4(c, 1.0);
       #include <fog_fragment>
     }`);
@@ -516,7 +521,7 @@ function fxMaterials(U, T) {
       float lit = step(0.52 + bld * 0.3, hash12(id + bld * 31.0));
       vec3 warm = vec3(1.0, 0.68, 0.38), cool = vec3(0.55, 0.78, 1.0), mag = vec3(1.0, 0.25, 0.7);
       vec3 wc = hash12(id * 1.7 + 3.0) < 0.7 ? warm : (hash12(id + 9.0) < 0.6 ? cool : mag);
-      vec3 c = vec3(0.012, 0.014, 0.02) + vec3(0.03, 0.04, 0.06) * pow(1.0 - abs(dot(normalize(vWN), normalize(vView))), 4.0);
+      vec3 c = vec3(0.012, 0.014, 0.02) + vec3(0.03, 0.04, 0.06) * pow(max(1.0 - abs(dot(normalize(vWN), normalize(vView))), 0.0), 4.0);
       c += wc * win * lit * (0.9 + 0.5 * hash12(id + 2.0));
       float neon = smoothstep(0.06, 0.0, abs(f.y - 0.05)) * step(0.85, bld) * step(mod(id.y, 7.0), 0.5);
       c += mix(uEnergy, mag, bld) * neon * 2.0;

@@ -1,0 +1,94 @@
+{
+ "mat": {
+  "SKIN": 0,
+  "FACE": 1,
+  "JERSEY": 2,
+  "TRIM": 3,
+  "SHORTS": 4,
+  "SOCKS": 5,
+  "BOOT": 6,
+  "SOLE": 7,
+  "METAL": 8,
+  "GUNMETAL": 9,
+  "CORE": 10,
+  "GLOW": 11,
+  "HAIR": 12,
+  "VISOR": 13,
+  "ACCENT": 14,
+  "INNER": 15
+ },
+ "chars": [
+  {
+   "id": "kaito",
+   "name": "KAITO",
+   "title": "O Relâmpago",
+   "role": "Atacante",
+   "bio": "Franja varrida, braço esquerdo de liga leve com núcleo de energia. Acelera como um raio.",
+   "kind": "m",
+   "colors": {
+    "skin": "#f2c9a6",
+    "hair": "#161c2b",
+    "hair2": "#3f7bff",
+    "metal": "#dfe5ef",
+    "gunmetal": "#2b313d",
+    "core": "#0a0c12",
+    "accent": "#2ad4ff"
+   },
+   "verts": 29379
+  },
+  {
+   "id": "yuna",
+   "name": "YUNA",
+   "title": "A Lâmina",
+   "role": "Meia",
+   "bio": "Rabo de cavalo prateado e pernas biônicas de cerâmica. Drible que corta como lâmina.",
+   "kind": "f",
+   "colors": {
+    "skin": "#f8dccb",
+    "hair": "#cfc8ef",
+    "hair2": "#ff5bd6",
+    "metal": "#f3f1f7",
+    "gunmetal": "#3a2f45",
+    "core": "#120c16",
+    "accent": "#ff4fd1"
+   },
+   "verts": 29170
+  },
+  {
+   "id": "ryo",
+   "name": "RYO",
+   "title": "O Forjado",
+   "role": "Zagueiro",
+   "bio": "Meia máscara de titânio e olho óptico vermelho. Braço direito hidráulico: ninguém passa.",
+   "kind": "m",
+   "colors": {
+    "skin": "#c98f66",
+    "hair": "#a5122a",
+    "hair2": "#ff5a3a",
+    "metal": "#c7ccd6",
+    "gunmetal": "#24262d",
+    "core": "#0b0b0e",
+    "accent": "#ff3b2f"
+   },
+   "verts": 32897
+  },
+  {
+   "id": "mika",
+   "name": "MIKA",
+   "title": "A Androide",
+   "role": "Goleira",
+   "bio": "Androide de porcelana com olhos de varredura. Antebraços mecânicos que leem a bola antes do chute.",
+   "kind": "f",
+   "colors": {
+    "skin": "#f6ebe6",
+    "hair": "#edf2ff",
+    "hair2": "#7ae6ff",
+    "metal": "#f4f6fa",
+    "gunmetal": "#2f3644",
+    "core": "#0c1016",
+    "accent": "#47f0ff"
+   },
+   "verts": 29853
+  }
+ ]
+}

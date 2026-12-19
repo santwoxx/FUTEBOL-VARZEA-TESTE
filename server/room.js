@@ -31,14 +31,22 @@ const SNAP_HEAD = `{"t":"${S2C.SNAPSHOT}","d":`;
 //     para voltar ao presente, sem nunca perder um toque.
 const FILA = {
   max: 10,      // teto absoluto (~330ms): passou disso, o mais velho sai
-  dreno: 3,     // com isto ou mais ainda esperando, consome dois no mesmo tick
+  // Com isto ou mais ainda esperando, consome dois no mesmo tick. Era 3, mas o
+  // cliente novo acerta o proprio ritmo para manter a fila curta (campo "q"
+  // do snapshot): fundir cedo so gerava um tranco a cada oscilacao normal da
+  // rede. Fica para a rajada de verdade, depois de um engasgo.
+  dreno: 6,
+  // Cliente antigo (app instalado, aba que nao recarregou) nao acerta o ritmo:
+  // sem fundir cedo, a fila dele ficava parada em 4-5 depois de um engasgo,
+  // ~150ms de atraso a mais em todo comando. Quem acerta avisa no HELLO.
+  drenoSemRitmo: 3,
   segurar: 6,   // ticks repetindo o ultimo input inteiro (~200ms)
   afk: 90       // ticks sem input (3s): bot joga no lugar ate o jogador voltar
 };
 
 // Botoes de toque (borda). Ao fundir dois inputs, o toque de qualquer um dos
 // dois vale — senao um clique podia sumir justamente no momento de lag.
-const TOQUES = ["dribble", "tackle", "steal", "jump", "callPass", "dance"];
+const TOQUES = ["dribble", "tackle", "steal", "jump", "callPass", "dance", "kick"];
 
 // Ultimo humano caiu no meio da partida (queda de rede, wifi -> 4G): a sala
 // segura o jogo esse tempo esperando a volta. Saida pelo botao nao espera.
@@ -72,6 +80,8 @@ function sanitizar(raw, seq) {
     jump: !!raw.jump,
     dance: !!raw.dance,
     callPass: !!raw.callPass,
+    kick: !!raw.kick,
+    kickP: num(raw.kickP, 0, 1),
     aimx: num(raw.aimx, -60, 60),
     aimy: num(raw.aimy, 0, 12),
     aimz: num(raw.aimz, -60, 60)
@@ -80,6 +90,9 @@ function sanitizar(raw, seq) {
 
 function juntarToques(de, para) {
   if (!de || !para) return;
+  // O chute de gesto leva a forca junto: sem isto o toque sobrevivia a fusao
+  // mas saia com a forca do comando seguinte (zero = o chute mais fraco).
+  if (de.kick && !para.kick) para.kickP = de.kickP;
   for (let i = 0; i < TOQUES.length; i++) {
     const k = TOQUES[i];
     if (de[k]) para[k] = true;
@@ -212,7 +225,7 @@ export class Room {
     const reconexao = !!client.identidade && ent.identidade === client.identidade;
     ent.isBot = false;
     ent.identidade = client.identidade || null;
-    ent.name = client.name || "CRIA";
+    ent.name = client.name || "JOGADOR";
     ent.customConfig = client.customConfig || null;
     ent.mpGoals = client.mpGoals || 0;
     ent.cardTier = client.cardTier || "silver";
@@ -418,7 +431,7 @@ export class Room {
         inp = c.fila.shift();
         // Rajada (o cliente engasgou e mandou varios de uma vez): funde mais
         // um neste tick para a fila nao virar atraso permanente.
-        if (c.fila.length >= FILA.dreno && podeFundir(inp, c.fila[0])) {
+        if (c.fila.length >= (c.ritmo ? FILA.dreno : FILA.drenoSemRitmo) && podeFundir(inp, c.fila[0])) {
           const prox = c.fila.shift();
           juntarToques(inp, prox);
           inp = prox;
@@ -426,8 +439,12 @@ export class Room {
         c.ackSeq = inp.seq;
         c.semInput = 0;
         c.ultimoInput = inp;
+        // Folga da fila depois deste tick, a menor desde o ultimo snapshot. O
+        // cliente usa para acertar o proprio ritmo de envio (ver "q" no snapshot).
+        if (c.fila.length < (c.folgaMin ?? 99)) c.folgaMin = c.fila.length;
       } else if (c.ultimoInput) {
         c.semInput++;
+        c.folgaMin = -1;   // faltou input: este tick repetiu o anterior
         if (c.semInput <= FILA.segurar) {
           // Repetir o mesmo objeto nao dispara nada de novo: as bordas sao
           // comparadas com e.prev, que ja viu esses botoes apertados.
@@ -501,7 +518,15 @@ export class Room {
     for (const c of this.clients.values()) {
       const e = getEnt(this.world, c.entId);
       const m = e ? JSON.stringify(estadoProprio(this.world, e)) : "null";
-      c.sendRaw(head + (c.ackSeq || 0) + ',"m":' + m + "}}");
+      // "q": menor folga da fila de inputs desde o snapshot anterior (-1 = o
+      // servidor ficou sem input e repetiu o ultimo). Cada repeticao — e cada
+      // fusao de dois inputs para recuperar o atraso — vira um tranco no
+      // boneco de quem joga, porque o servidor simulou um tick que o cliente
+      // nao previu. Com o numero, o cliente adianta ou atrasa o proprio relogio
+      // um pouco e mantem sempre um input de reserva na fila.
+      const q = c.folgaMin ?? 0;
+      c.folgaMin = undefined;
+      c.sendRaw(head + (c.ackSeq || 0) + ',"q":' + q + ',"m":' + m + "}}");
     }
   }
 
@@ -533,7 +558,7 @@ export class Room {
     return this.world.ents.map((e) => ({
       id: e.id, team: e.team, role: e.role, foot: e.foot,
       keeper: e.role === "keeper",
-      bot: e.isBot, name: e.name || (e.isBot ? "BOT" : "CRIA"),
+      bot: e.isBot, name: e.name || (e.isBot ? "BOT" : "JOGADOR"),
       customConfig: e.customConfig || null,
       mpGoals: e.mpGoals || 0,
       cardTier: e.cardTier || "silver"

@@ -26,7 +26,10 @@ export const smooth01 = (t) => t * t * (3 - 2 * t);
 export const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 export const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
-export const angleLerp = (a, b, t) => { const d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + d * t; };
+// Diferença angular sempre em [-PI, PI): o % do JS mantém o sinal, e a conta
+// antiga ((b-a+3PI) % 2PI) - PI ia pelo caminho longo com ângulo acumulado > 3PI.
+export const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d >= Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2; return d; };
+export const angleLerp = (a, b, t) => a + angDiff(a, b) * t;
 
 // GLSL: ruído, fbm, hexágonos.
 export const GLSL_NOISE = /* glsl */`
@@ -69,7 +72,11 @@ export function fresnelAdditive({ color = [0.2, 0.7, 1], power = 2.2, inflate = 
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform vec3 uColor; uniform float uOpacity, uPower, uTime, uBase;\nvarying vec3 vNView; varying vec3 vPView;")
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>
-        float fr = pow(1.0 - abs(dot(normalize(vNView), normalize(vPView))), uPower);
+        // max(): com a normal de frente para a câmera o arredondamento deixa o
+        // |dot| um fio acima de 1, e pow() de base negativa dá NaN — que a
+        // mistura aditiva grava no buffer HDR e o bloom espalha pela tela toda
+        // (um quadro inteiro preto quando nasce um fantasma de drible).
+        float fr = pow(max(1.0 - abs(dot(normalize(vNView), normalize(vPView))), 0.0), uPower);
         float scan = 0.75 + 0.25 * sin(vPView.y * 40.0 - uTime * 18.0);
         gl_FragColor = vec4(uColor * (uBase + fr * 1.6) * scan * uOpacity, 1.0);`);
   };

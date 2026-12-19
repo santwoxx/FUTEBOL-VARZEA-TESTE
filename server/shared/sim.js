@@ -27,8 +27,11 @@ const grade = (v) => Math.round(v * 1e6) / 1e6;
 const smooth = (l, dt) => 1 - Math.exp(-l * dt);
 const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 
+// Diferença angular em [-PI, PI) (o % do JS mantém o sinal: a conta antiga
+// ((b-a+3PI) % 2PI) - PI ia pelo caminho longo com ângulo acumulado > 3PI).
 function angleLerp(a, b, t) {
-  const d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  let d = (b - a) % (Math.PI * 2);
+  if (d >= Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
   return a + d * t;
 }
 
@@ -493,7 +496,11 @@ function doShoot(w, e, power, over = 0, lat = 0) {
   if (bomba) { e.state = STATE.SHOT_POWER; e.act = 0.30; e.cool = 0.34; }
   else       { e.state = STATE.SHOT_TECHNIQUE; e.act = 0.24; e.cool = 0.28; }
 
-  e.yaw = Math.atan2(dx, dz);
+  // O corpo olha para onde o jogador MIROU (com a abertura da curva), sem o
+  // erro do pe. O erro e sorteado aqui e o cliente nao tem como saber: com ele
+  // no angulo do corpo, todo chute parado terminava num tranco de giro quando
+  // o snapshot chegava. A diferenca para a bola e de no maximo ~1 grau.
+  e.yaw = Math.atan2(Math.sin(ang), Math.cos(ang));
   w.ownerId = 0;
   e.semBolaAte = w.tick + RECUO_TOQUE;
   return true;
@@ -989,6 +996,26 @@ function applyInput(w, e, input, dt) {
       return;
     }
     doShoot(w, e, p, over, lat);
+  }
+
+  // Chute de gesto (celular): arrastar o dedo dispara de uma vez, com a forca
+  // ja escolhida no tamanho e na velocidade do arraste. E um toque (borda),
+  // como o drible: nao passa pela carga, entao nao existe chute furado aqui.
+  // O resto e o mesmo caminho de soltar o chute: curva pelo direcional e o
+  // combo com o drible.
+  if (pressed("kick")) {
+    e.lastKickT = w.tick;
+    e.charge = 0;
+    e.state = STATE.IDLE;
+    const lat = lateralDoDirecional(w, e, input);
+    if (dist2(e.x, e.z, w.ball.x, w.ball.z) <= 3.2 &&
+        Math.abs(w.tick - (e.lastDribT ?? -1e9)) <= COMBO_WINDOW * CFG.TICK_HZ) {
+      burstDribble(w, e, COMBO_MOVES[w.tick % COMBO_MOVES.length]);
+      e.lastDribT = -1e9;
+      guardarPrev(e, input);
+      return;
+    }
+    doShoot(w, e, clamp(Number(input.kickP) || 0, 0.3, 1), 0, lat);
   }
 
   // Carregamento de passe
@@ -1582,7 +1609,13 @@ export function estadoProprio(w, e) {
     prev,
     r4(e.vy || 0),
     r4(e.x), r4(e.y), r4(e.z), r4(e.vx), r4(e.vz), r4(e.yaw),
-    e.charge || 0
+    e.charge || 0,
+    // Acrescentados no fim (o cliente antigo le por indice e para no 18):
+    // sem eles o cliente adivinhava se o carrinho ja tinha batido, quanto
+    // falta para o pe poder reaver a bola e se o cabeceio ja tocou nela.
+    e.tackleResolved ? 1 : 0,
+    Math.max(0, Math.min(99, (e.semBolaAte ?? -1e9) - w.tick)),
+    e.headerDone ? 1 : 0
   ];
 }
 

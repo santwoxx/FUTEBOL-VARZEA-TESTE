@@ -12,7 +12,7 @@ import { WebSocketServer } from "ws";
 import "./env.js";                 // le server/.env em dev (no-op em producao)
 
 import { MODES } from "./shared/constants.js";
-import { C2S, S2C, encode, decode } from "./shared/protocol.js";
+import { C2S, S2C, encode, decode, RECURSOS } from "./shared/protocol.js";
 import { Room } from "./room.js";
 import { voiceConfig, voiceToken } from "./voice.js";
 import { accessConfig, checkMultiplayerAccess } from "./auth.js";
@@ -210,7 +210,7 @@ wss.on("connection", (ws) => {
   const client = {
     id: nextClientId++,
     ws,
-    name: "CRIA",
+    name: "JOGADOR",
     room: null,
     entId: 0,
     team: 0,
@@ -241,7 +241,7 @@ wss.on("connection", (ws) => {
     }
   };
   clients.set(client.id, client);
-  client.send(S2C.WELCOME, { id: client.id, modes: Object.keys(MODES) });
+  client.send(S2C.WELCOME, { id: client.id, modes: Object.keys(MODES), recursos: RECURSOS });
 
   ws.on("message", (raw, isBinary) => {
     client.alive = true;   // qualquer mensagem prova que a conexao vive
@@ -282,6 +282,9 @@ wss.on("connection", (ws) => {
         // Funcao escolhida no lobby. So "keeper" muda alguma coisa; qualquer
         // outro valor cai na linha, que e o padrao.
         client.role = d.role === "keeper" ? "keeper" : "field";
+        // Cliente que acerta o proprio ritmo de envio pelo "q" do snapshot. So
+        // ele aguenta a fila fundindo tarde (ver FILA.dreno em room.js).
+        client.ritmo = d.ritmo === true;
         client.cardTier = ["silver", "gold", "legend"].includes(d.cardTier) ? d.cardTier : "silver";
 
         // O lobby manda HELLO de novo antes de criar/entrar numa sala (o token

@@ -95,7 +95,10 @@ const RING_FS = /* glsl */`
   uniform vec3 uColor; uniform float uK, uThick, uOpacity, uTicks; varying vec2 vUv;
   void main(){
     vec2 q = vUv * 2.0 - 1.0; float d = length(q);
-    float ring = exp(-pow((d - 0.92) / uThick, 2.0));
+    // t*t, não pow(t, 2.0): pow de base negativa é indefinido no GLSL (NaN em
+    // várias GPUs, e o bloom espalha um NaN pela tela inteira)
+    float t = (d - 0.92) / uThick;
+    float ring = exp(-t * t);
     float a = atan(q.y, q.x);
     float ticks = mix(1.0, 0.55 + 0.45 * step(0.5, fract(a * uTicks / 6.2831853)), step(0.5, uTicks));
     float fill = smoothstep(1.0, 0.0, d) * 0.12 * (1.0 - uK);
@@ -158,11 +161,11 @@ export class Trail {
       vertexShader: RING_VS,
       fragmentShader: /* glsl */`
         uniform vec3 uColor; uniform float uOpacity, uTime; varying vec2 vUv;
-        void main(){ float age = vUv.x; float edge = 1.0 - abs(vUv.y * 2.0 - 1.0);
+        void main(){ float age = vUv.x; float edge = max(0.0, 1.0 - abs(vUv.y * 2.0 - 1.0));
           float core = pow(edge, 3.0); float glow = pow(edge, 1.2) * 0.45;
           float flick = 0.8 + 0.2 * sin(age * 40.0 - uTime * 30.0);
           vec3 c = mix(vec3(1.0), uColor, smoothstep(0.0, 0.35, age + (1.0 - core) * 0.6));
-          gl_FragColor = vec4(c * (core + glow) * pow(1.0 - age, 1.6) * flick * uOpacity, 1.0); }`,
+          gl_FragColor = vec4(c * (core + glow) * pow(max(1.0 - age, 0.0), 1.6) * flick * uOpacity, 1.0); }`,
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(g, this.mat);
@@ -215,7 +218,8 @@ export function makeRune(scene) {
       void main(){
         vec2 q = vUv * 2.0 - 1.0; float d = length(q); if (d > 1.0) discard;
         float a = atan(q.y, q.x);
-        float r1 = exp(-pow((d - 0.95) / 0.018, 2.0)) + exp(-pow((d - 0.78) / 0.012, 2.0)) * 0.8;
+        float t1 = (d - 0.95) / 0.018, t2 = (d - 0.78) / 0.012;   // t*t, não pow(t, 2.0)
+        float r1 = exp(-t1 * t1) + exp(-t2 * t2) * 0.8;
         float glyph = step(0.55, fract((a + uTime * 0.8 * uSpin) * 5.0 / 3.14159)) * smoothstep(0.012, 0.0, abs(d - 0.865) - 0.045);
         float spokes = smoothstep(0.03, 0.0, abs(fract((a - uTime * 0.4 * uSpin) * 6.0 / 6.28318) - 0.5) - 0.47) * smoothstep(0.75, 0.2, d) * step(0.18, d);
         vec3 h = hexCell(q * 7.0 + vec2(uTime * 0.1, 0.0));

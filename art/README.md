@@ -1,4 +1,4 @@
-# CREATIVE FOOTBALL: visual novo (Arena Morro Neon + atletas futuristas)
+# CREATIVE FOOTBALL: visual novo (Arena 2077 + atletas futuristas)
 
 Esta pasta guarda o **pipeline de arte** do visual novo. Tudo é gerado por script no
 Blender, sem modelagem manual, então dá para mudar um número e reconstruir.
@@ -12,13 +12,42 @@ de junta e as mesmas convenções de rotação do `createHumanoidCria` do
 
 O visual futurista já é o padrão do jogo (`frontend/index.html`). Ele troca o
 cenário, a luz, o pós-processamento, a bola e os efeitos. **Física, IA, rede e
-câmera continuam as mesmas.** Os personagens também ficam como estão, com toda a
-personalização (cabelo, pele, tatuagens, acessórios, vestiário, cartas). O atleta
-futurista desta pasta está pronto, mas ainda não entra em campo.
+câmera continuam as mesmas.**
+
+### Elenco: KAITO, YUNA, RYO e MIKA
+
+Os quatro atletas anime-ciborgue (`art/blender/build_anime.py` →
+`frontend/assets/visual/anime/`) entram em campo nos dois visuais, o futurista e o
+leve. Cada boneco do jogo continua sendo o mesmo `createHumanoidCria`: o
+`frontend/visual/elenco.js` pendura o personagem no esqueleto dele e esconde o
+corpo de peças. Por isso a animação, a física e a rede não mudam.
+
+- **Escolha:** Vestiário → aba **Atleta**. Os outros três completam o seu time (a
+  MIKA no gol, a não ser que ela seja você). O rival entra com os quatro. O
+  **Clássico** volta ao boneco antigo, com toda a personalização (rosto, tatuagens
+  etc.).
+- **Uniforme:** a camisa, o calção, o meião e a chuteira vêm do clube ou do
+  vestiário. As linhas de energia acendem na cor do time.
+- **Online:** o personagem viaja no `customConfig`. O servidor só repassa o campo
+  depois de publicado com o `server/sanitize.js` novo. Antes disso, cada tela
+  escolhe um personagem fixo pelo id do jogador.
+- **Custo:** cada atleta tem 4 níveis de detalhe. Contorno e sombra saem de quem
+  está longe, conforme o preset (`ELENCO_PRESET` no `index.html`).
+- **Trailer de abertura** (~17 s, só na primeira abertura da sessão): KAITO no
+  super chute, YUNA na roleta, RYO no carrinho e MIKA na ponte, cada um com o nome
+  na tela, e depois os quatro com a aura acesa até o título. As jogadas são as do
+  `frontend/visual/moves.js`, as mesmas da prévia. Sem o elenco carregado, roda o
+  trailer clássico de 12,6 s. `?intro=1` força o trailer, `?intro=0` desliga.
+
+No console: `cfElenco.bonecos()` lista os oito bonecos,
+`cfElenco.foto({ personagem: "yuna" })` gera a carta FUT, `cfIntro.tempo()` mostra
+o segundo do trailer e `cfIntro.depurar()` mostra a câmera dele.
+
+O atleta de armadura (`build_athlete.py`) continua só na prévia.
 
 | O quê | Como fica |
 |---|---|
-| Mapa | Arena Morro Neon: gaiola hexagonal, torcida de 14 mil nas cores dos times, telões e placar ao vivo |
+| Mapa | Arena 2077: gaiola hexagonal, torcida de 14 mil nas cores dos times, telões e placar ao vivo |
 | Bola | Bola nova com costuras de energia na cor do último time que chutou |
 | Chute | Anel de choque, faíscas e rastro. O chute forte ganha ondulação no gramado e tranco de câmera |
 | Drible | Pós-imagens do jogador, rastro no pé, runa no chão na roleta |
@@ -31,9 +60,9 @@ single-player e no online, sem mudar o servidor. O super chute só existe no
 offline (o servidor não tem super chute).
 
 **Trocar de visual:** *SISTEMA & CONTROLES → VISUAL DO JOGO* (fica salvo no
-`localStorage`, chave `fut_cria_visual`), ou pela URL: `?visual=classico` /
+`localStorage`, chave `fut_cria_visual`), ou pela URL: `?visual=leve` /
 `?visual=futurista`. Se a arena não carregar em 60 s, o jogo entra no visual
-clássico sozinho.
+leve sozinho (quadra de resina neon com skyline, feita para não travar).
 
 **Qualidade:** a tecla `F4` gira os presets do jogo, e o visual acompanha:
 
@@ -81,6 +110,8 @@ art/
     athlete_gear.py     equipamento: capacete fechado, ombreiras, peitoral, caneleiras, chuteiras
     athlete_texture.py  texturas procedurais (numpy) + bake Cycles: albedo, ORM, normal, emissão, máscara
     build_athlete.py    monta tudo → frontend/assets/visual/athlete/
+    build_anime.py      elenco anime (KAITO, YUNA, RYO, MIKA) → frontend/assets/visual/anime/
+    anime_*.py          corpo, cabeça, cabelo e rosto do elenco
     build_arena.py      estádio inteiro → frontend/assets/visual/arena/
     cf_studio.py        luz/câmera de estúdio para conferir renders
     cf_check.py         renders de conferência
@@ -105,6 +136,10 @@ blender -b --factory-startup -P art/blender/build_arena.py
 # 3) atleta (~4 min em 2048; sem --factory-startup porque precisa do MPFB instalado)
 $env:CF_TEX_RES = "2048"   # 1024 para testar rápido / versão mobile
 blender -b -P art/blender/build_athlete.py
+
+# 4) elenco anime (todos, ou um só com CF_CHAR)
+blender -b -P art/blender/build_anime.py
+$env:CF_CHAR = "kaito"; blender -b -P art/blender/build_anime.py
 ```
 
 ### Como o time muda de cor
@@ -150,7 +185,7 @@ baixa a resolução sozinho quando precisa):
 
 | Visual / preset | FPS | Draw calls |
 |---|---|---|
-| Clássico, Alto | ~55–60 | ~360–440 |
+| Leve, Alto | ~60 | ~180 |
 | Futurista, Baixo | ~43–46 | ~310 |
 | Futurista, Médio | ~45 | ~600 |
 | Futurista, Alto | ~48 | — |

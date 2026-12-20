@@ -17,7 +17,11 @@ export const C2S = {
   LAN_HOST: "lan_host",        // anfitriao pede um codigo de 4 digitos
   LAN_JOIN: "lan_join",        // convidado procura o anfitriao pelo codigo
   LAN_SIGNAL: "lan_signal",    // oferta/resposta do WebRTC, repassada ao outro lado
-  LAN_STOP: "lan_stop"         // anfitriao fechou a sala: o codigo deixa de valer
+  LAN_STOP: "lan_stop",        // anfitriao fechou a sala: o codigo deixa de valer
+  // A ligacao direta nao fechou (roteador que isola os aparelhos, PC com PC que
+  // nao se acham): as mensagens da partida vao pelo servidor, que so repassa.
+  // { to, c: "abrir"|"ok"|"fechar" } ou { to, x: pedaco do texto, f: 1 = continua }
+  LAN_RELAY: "lan_relay"
 };
 
 export const S2C = {
@@ -38,7 +42,8 @@ export const S2C = {
   ERROR: "error",
   LAN_CODE: "lan_code",          // codigo da sala do Wi-Fi (para o anfitriao)
   LAN_PEER: "lan_peer",          // alguem digitou o codigo (para o anfitriao)
-  LAN_SIGNAL: "lan_signal"       // oferta/resposta do WebRTC vinda do outro lado
+  LAN_SIGNAL: "lan_signal",      // oferta/resposta do WebRTC vinda do outro lado
+  LAN_RELAY: "lan_relay"         // mensagem da partida repassada ({ from, c } ou { from, x, f })
 };
 
 export function encode(type, data) {
@@ -84,10 +89,12 @@ export function makeInput() {
 // conversa com um servidor sem o recurso.
 // "wifi": o servidor apresenta anfitriao e convidado (LAN_*). Sem ele, o botao
 // MESMO WI-FI avisa que o servidor ainda nao foi atualizado.
+// "wifiRepasse": quando a ligacao direta do Wi-Fi nao fecha, o servidor repassa
+// as mensagens entre anfitriao e convidado (LAN_RELAY). Sem ele, so o direto.
 // "goleiroAuto": goleiro humano com o direcional solto se posiciona sozinho, e
 // o mergulho para o lado certo tem ima (sim.js). A predicao do cliente so faz
 // essas contas quando o servidor anuncia: sem isso, puxaria o boneco de volta.
-export const RECURSOS = ["chuteDireto", "cruzamento", "wifi", "goleiroAuto"];
+export const RECURSOS = ["chuteDireto", "cruzamento", "wifi", "goleiroAuto", "wifiRepasse"];
 
 // ─────────────────────────── snapshot: campo "m" ───────────────────────────
 //

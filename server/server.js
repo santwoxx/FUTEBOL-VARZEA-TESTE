@@ -36,6 +36,16 @@ const MAX_MSG_BYTES = 32 * 1024;
 // deixar um cliente modificado afogar o processo.
 const MAX_MSGS_POR_SEG = 150;
 
+// Repasse do Wi-Fi (LAN_RELAY): o anfitriao manda 30 snapshots/s PARA CADA
+// convidado que nao ligou direto (num 4v4, ate 7), entao a conta e a parte.
+// O teto de bytes segura um anfitriao modificado tentando usar o servidor de
+// cano; o de fila, um convidado com a rede entupida (o atraso so cresceria).
+const REPASSE_MSGS_POR_SEG = 600;
+const REPASSE_BYTES_POR_SEG = 768 * 1024;
+const REPASSE_FILA_MAX = 256 * 1024;
+const PREFIXO_REPASSE = Buffer.from('{"t":"lan_relay"');
+let lanRepassadas = 0;
+
 // Quantos snapshots foram descartados por congestionamento desde que o
 // processo subiu. Aparece em /health: se esse numero sobe rapido, o problema
 // e a rede dos jogadores (ou o plano do Render), nao a simulacao.
@@ -129,6 +139,7 @@ const server = http.createServer((req, res) => {
       //   revela quem esta na lista, mas responde "o convite chegou?".
       snapshotsDropped,
       lanSalas: lanSalas.size,                // salas do Wi-Fi esperando convidado
+      lanRepassadas,                          // mensagens do Wi-Fi que precisaram passar por aqui
       uptime: Math.round(process.uptime())
     }));
     return;
@@ -184,6 +195,11 @@ function newRoomCode() {
 // repassa a oferta e a resposta do WebRTC entre os dois. Sao duas mensagens de
 // poucos KB por convidado; depois disso ninguem mais passa por aqui.
 //
+// Quando a ligacao direta nao fecha (roteador que isola os aparelhos, dois PCs
+// que nao se acham), o convidado pede o repasse: as mensagens da partida passam
+// por aqui, sem abrir (a partida continua no aparelho de quem criou). Mais
+// lento, mas joga.
+//
 // Nao pede login: nada aqui toca em conta, sala autoritativa ou voz.
 const lanSalas = new Map();   // codigo -> client do anfitriao
 const LAN_TENTATIVAS_POR_MIN = 8;   // codigo de 4 digitos: sem isto dava para varrer todos
@@ -200,6 +216,23 @@ function novoCodigoLan() {
 function fecharLan(client) {
   if (client.lanCodigo && lanSalas.get(client.lanCodigo) === client) lanSalas.delete(client.lanCodigo);
   client.lanCodigo = null;
+}
+
+// So entre um anfitriao e quem digitou o codigo DELE, nos dois sentidos.
+function parLan(a, b) {
+  return !!((a.lanCodigo && lanSalas.get(a.lanCodigo) === a && b.lanAnfitriao === a.id)
+         || (b.lanCodigo && lanSalas.get(b.lanCodigo) === b && a.lanAnfitriao === b.id));
+}
+
+// Caiu um lado do repasse: o outro fica sabendo na hora (sem isto, o convidado
+// esperava 15 s de silencio para perceber).
+function avisarFimDoRepasse(client) {
+  if (!client.lanRepasse) return;
+  for (const id of client.lanRepasse) {
+    const outro = clients.get(id);
+    if (outro) outro.send(S2C.LAN_RELAY, { from: client.id, c: "fechar" });
+  }
+  client.lanRepasse = null;
 }
 
 function novaSala(mode, opts = {}) {
@@ -283,16 +316,31 @@ wss.on("connection", (ws) => {
 
     // Limite de vazao: janela de 1s. Estourou um pouco, a mensagem e
     // ignorada; estourou muito (cliente modificado em loop), cai a conexao.
+    // O repasse do Wi-Fi tem a conta dele (ver REPASSE_MSGS_POR_SEG).
     const agora = Date.now();
-    if (agora - client.msgJanela >= 1000) { client.msgJanela = agora; client.msgConta = 0; }
-    if (++client.msgConta > MAX_MSGS_POR_SEG) {
-      if (client.msgConta > MAX_MSGS_POR_SEG * 4) { try { ws.terminate(); } catch (e) {} }
-      return;
+    const repasse = !isBinary && Buffer.isBuffer(raw) && raw.length > PREFIXO_REPASSE.length &&
+      raw.subarray(0, PREFIXO_REPASSE.length).equals(PREFIXO_REPASSE);
+    if (repasse) {
+      if (agora - (client.repJanela || 0) >= 1000) { client.repJanela = agora; client.repConta = 0; client.repBytes = 0; }
+      client.repBytes += raw.length;
+      if (++client.repConta > REPASSE_MSGS_POR_SEG || client.repBytes > REPASSE_BYTES_POR_SEG) {
+        if (client.repConta > REPASSE_MSGS_POR_SEG * 4 || client.repBytes > REPASSE_BYTES_POR_SEG * 4) { try { ws.terminate(); } catch (e) {} }
+        return;
+      }
+    } else {
+      if (agora - client.msgJanela >= 1000) { client.msgJanela = agora; client.msgConta = 0; }
+      if (++client.msgConta > MAX_MSGS_POR_SEG) {
+        if (client.msgConta > MAX_MSGS_POR_SEG * 4) { try { ws.terminate(); } catch (e) {} }
+        return;
+      }
     }
     if (isBinary) return;
 
     const msg = decode(raw.toString());
     if (!msg) return;
+    // '{"t":"lan_relay","t":"input"...}': o JSON.parse fica com o ultimo "t".
+    // Quem passou pela conta do repasse so pode ser repasse.
+    if (repasse && msg.t !== C2S.LAN_RELAY) return;
     const d = msg.d && typeof msg.d === "object" ? msg.d : {};
 
     switch (msg.t) {
@@ -488,12 +536,30 @@ wss.on("connection", (ws) => {
       }
       case C2S.LAN_SIGNAL: {
         const alvo = clients.get(Number(d.to));
-        if (!alvo || alvo === client) break;
-        // So entre um anfitriao e quem digitou o codigo DELE, nos dois sentidos.
-        const ok = (client.lanCodigo && lanSalas.get(client.lanCodigo) === client && alvo.lanAnfitriao === client.id)
-                || (alvo.lanCodigo && lanSalas.get(alvo.lanCodigo) === alvo && client.lanAnfitriao === alvo.id);
-        if (!ok || typeof d.sdp !== "string" || d.sdp.length > LAN_SDP_MAX) break;
+        if (!alvo || alvo === client || !parLan(client, alvo)) break;
+        if (typeof d.sdp !== "string" || d.sdp.length > LAN_SDP_MAX) break;
         alvo.send(S2C.LAN_SIGNAL, { from: client.id, tipo: d.tipo === "answer" ? "answer" : "offer", sdp: d.sdp });
+        break;
+      }
+      case C2S.LAN_RELAY: {
+        const alvo = clients.get(Number(d.to));
+        if (!alvo || alvo === client || !parLan(client, alvo)) break;
+        const c = d.c === "abrir" || d.c === "ok" || d.c === "fechar" ? d.c : undefined;
+        const x = typeof d.x === "string" ? d.x : undefined;
+        if (c === undefined && x === undefined) break;
+        // Convidado com a rede entupida: segurar mais so aumenta o atraso dele
+        // (e a memoria daqui). O anfitriao pula snapshot quando a PROPRIA fila
+        // enche; esta e a do outro lado.
+        if (x !== undefined && alvo.ws.bufferedAmount > REPASSE_FILA_MAX) { snapshotsDropped++; break; }
+        if (c === "fechar") {
+          if (client.lanRepasse) client.lanRepasse.delete(alvo.id);
+          if (alvo.lanRepasse) alvo.lanRepasse.delete(client.id);
+        } else {
+          (client.lanRepasse || (client.lanRepasse = new Set())).add(alvo.id);
+          (alvo.lanRepasse || (alvo.lanRepasse = new Set())).add(client.id);
+        }
+        lanRepassadas++;
+        alvo.send(S2C.LAN_RELAY, { from: client.id, c, x, f: d.f ? 1 : undefined });
         break;
       }
       case C2S.LAN_STOP: {
@@ -509,6 +575,7 @@ wss.on("connection", (ws) => {
   const caiu = () => {
     if (client.room) client.room.removeClient(client, { explicito: false });
     fecharLan(client);
+    avisarFimDoRepasse(client);
     clients.delete(client.id);
   };
   ws.on("close", caiu);

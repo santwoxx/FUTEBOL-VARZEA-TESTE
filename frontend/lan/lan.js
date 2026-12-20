@@ -25,7 +25,19 @@
    backend, e o código que o backend der vira o código da sala (o app aceita os
    dois). Quem está no PC entra pelo site (WebRTC), quem está no app entra pela
    rede local, todos com o mesmo número. E o app, ao entrar, procura pelos dois
-   caminhos ao mesmo tempo: a sala pode estar num celular ou num PC. */
+   caminhos ao mesmo tempo: a sala pode estar num celular ou num PC.
+
+   O nome .local: o Chrome esconde o endereço do aparelho atrás de um nome
+   (mDNS), e muita rede não resolve esse nome (Windows em rede "Pública" não
+   resolve nem o próprio). Aí ninguém se acha. O app sabe o endereço de verdade
+   (RedeLocal.java) e o põe na oferta e na resposta: basta UM lado com endereço
+   para os dois se ligarem. E, quando o outro lado esconde o dele, o app tenta o
+   roteador da rede — que é o PC quando o app roda num emulador, ou quando o
+   notebook é o roteador.
+
+   Se mesmo assim a ligação direta não fecha (roteador que isola os aparelhos,
+   PC com PC), as mensagens passam pelo servidor, que só repassa: a partida
+   continua no aparelho de quem criou, com mais atraso para o convidado. */
 
 import { Room } from "./servidor/room.js";
 import { C2S, S2C, encode, decode, RECURSOS } from "./servidor/shared/protocol.js";
@@ -42,6 +54,11 @@ const ICE = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:
 const ESPERA_CANDIDATOS_MS = 2500;
 const SILENCIO_CANDIDATOS_MS = 350;
 const PRAZO_LIGAR_MS = 20000;       // do código digitado até o canal abrir
+// Na mesma rede a ligação direta abre em menos de 1 s (medido: ~90 ms). Passou
+// disto sem abrir, ela não vai abrir: vai pelo servidor.
+const PRAZO_DIRETO_MS = 6000;
+const PRAZO_REPASSE_MS = 10000;     // o anfitrião responder o pedido de repasse
+const PEDACO_REPASSE = 6000;        // caracteres por mensagem repassada (o servidor aceita até 32 KB)
 const QUEDA_MS = 8000;              // "disconnected" por mais que isto = caiu
 const BACKLOG_MAX = 8 * 1024;       // mesmo teto do servidor (server.js)
 const TENTATIVAS_SINAL = 12;        // ~48 s: cobre o Render acordando
@@ -86,9 +103,11 @@ function abrirSinal(url, aviso, cancelado) {
       let abriu = false, pronto = false;
       const ouvintes = new Map();
       const sinal = {
+        repasse: false,   // o servidor sabe repassar a partida (LAN_RELAY)
         enviar(t, d) { if (ws.readyState === 1) ws.send(encode(t, d)); },
         on(t, fn) { ouvintes.set(t, fn); },
         fechar() { try { ws.close(); } catch (e) { /* já fechado */ } },
+        cheio() { return ws.bufferedAmount > BACKLOG_MAX; },
         get aberto() { return ws.readyState === 1; }
       };
       const acordando = setTimeout(() => {
@@ -105,6 +124,7 @@ function abrirSinal(url, aviso, cancelado) {
             reject(new Error("O servidor ainda não tem o modo Wi-Fi: ele precisa ser atualizado."));
             return;
           }
+          sinal.repasse = rec.includes("wifiRepasse");
           pronto = true;
           resolve(sinal);
           return;
@@ -166,6 +186,99 @@ function vigiarQueda(pc, aoCair) {
     if (s === "failed" || s === "closed") aoCair();
     else if (s === "disconnected") t = setTimeout(() => { if (pc.connectionState === "disconnected") aoCair(); }, QUEDA_MS);
   });
+}
+
+// ───────────────────── endereços de verdade (só no app) ─────────────────────
+//
+// Medido no Chrome do PC (Windows, rede "Pública"): com o nome .local, nem duas
+// conexões da MESMA página se acham; com o endereço de verdade no lugar, ligam
+// em ~90 ms. E o socket do WebRTC fica preso em 0.0.0.0: um pacote que chega
+// por outro endereço do aparelho (127.0.0.1, o roteador do celular) também
+// cai nele. Por isso dá para acrescentar endereços com a MESMA porta.
+
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const soIpv4 = (a) => Array.isArray(a)
+  ? [...new Set(a.filter((x) => typeof x === "string" && IPV4.test(x) && !/^(127|169\.254|0)\./.test(x)))]
+  : [];
+
+// Os endereços deste aparelho nas redes locais e os roteadores dessas redes.
+function redesNativas() {
+  if (!NATIVO) return { ips: [], roteadores: [] };
+  if (typeof NATIVO.redes === "function") {
+    try {
+      const r = JSON.parse(NATIVO.redes() || "{}");
+      return { ips: soIpv4(r.ips), roteadores: soIpv4(r.roteadores) };
+    } catch (e) { /* cai na ponte antiga */ }
+  }
+  return { ips: soIpv4(ipsNativos()), roteadores: [] };
+}
+
+const CANDIDATO_HOST = /^a=candidate:(\S+) (\d+) udp (\d+) (\S+) (\d+) typ host(.*)$/i;
+
+// Ao lado de cada caminho "host" UDP, cópias com outros endereços e a mesma
+// porta. `quais(endereco)` diz quais endereços acrescentar àquele caminho.
+export function comEnderecos(sdp, quais) {
+  if (typeof sdp !== "string") return sdp;
+  const linhas = sdp.split("\r\n");
+  const ja = new Set();
+  for (const l of linhas) { const m = CANDIDATO_HOST.exec(l); if (m) ja.add(m[4] + " " + m[5]); }
+  const saida = [];
+  for (const l of linhas) {
+    saida.push(l);
+    const m = CANDIDATO_HOST.exec(l);
+    if (!m) continue;
+    let k = 0;
+    for (const ip of quais(m[4])) {
+      if (ja.has(ip + " " + m[5])) continue;
+      ja.add(ip + " " + m[5]);
+      k++;
+      saida.push(`a=candidate:${m[1]}${k} ${m[2]} udp ${Math.max(1, Number(m[3]) - k)} ${ip} ${m[5]} typ host${m[6]}`);
+    }
+  }
+  return saida.join("\r\n");
+}
+
+// O que este aparelho manda (oferta ou resposta): com o endereço de verdade.
+function anunciarEnderecos(sdp) {
+  if (!NATIVO) return sdp;
+  const { ips } = redesNativas();
+  return ips.length ? comEnderecos(sdp, () => ips) : sdp;
+}
+
+// O que chega do outro lado: se ele escondeu o endereço, tenta o roteador desta
+// rede (no emulador, 10.0.2.2 é o PC; no roteador do notebook, é o notebook).
+function procurarNoRoteador(sdp) {
+  if (!NATIVO) return sdp;
+  const { roteadores } = redesNativas();
+  return roteadores.length ? comEnderecos(sdp, (end) => /\.local$/i.test(end) ? roteadores : []) : sdp;
+}
+
+// ───────────────────── repasse pelo servidor (o direto falhou) ─────────────────────
+
+// Mensagem grande (a escalação com as aparências passa de 32 KB num 4v4) vai
+// em pedaços; o último leva f ausente.
+function enviarRepasse(sinal, para, texto) {
+  if (texto.length <= PEDACO_REPASSE) { sinal.enviar(C2S.LAN_RELAY, { to: para, x: texto }); return; }
+  for (let i = 0; i < texto.length; i += PEDACO_REPASSE) {
+    const fim = i + PEDACO_REPASSE >= texto.length;
+    sinal.enviar(C2S.LAN_RELAY, fim ? { to: para, x: texto.slice(i) } : { to: para, x: texto.slice(i, i + PEDACO_REPASSE), f: 1 });
+  }
+}
+
+// Junta os pedaços. Devolve o texto inteiro, ou null enquanto falta pedaço.
+function juntarPedacos() {
+  let parte = "";
+  return (d) => {
+    if (typeof d.x !== "string") return null;
+    if (d.f) {
+      parte += d.x;
+      if (parte.length > 2 * 1024 * 1024) parte = "";   // nada legítimo chega perto
+      return null;
+    }
+    const t = parte ? parte + d.x : d.x;
+    parte = "";
+    return t;
+  };
 }
 
 // ─────────────────────────── anfitrião: o "servidor" ───────────────────────────
@@ -291,18 +404,27 @@ class MiniServidor {
     if (this.desligado || !peer || this.pendentes.has(peer)) return;
     const pc = new RTCPeerConnection({ iceServers: ICE });
     const dc = pc.createDataChannel("jogo", { ordered: true });
-    const p = { pc, dc, client: null, nome };
+    const p = { pc, dc, client: null, nome, repasse: false, prazo: 0, largar: null, fecharDireto: null, juntar: null };
     this.pendentes.set(peer, p);
-    const largar = () => {
-      clearTimeout(prazo);
-      this.pendentes.delete(peer);
+    p.fecharDireto = () => {
+      dc.onopen = dc.onclose = dc.onmessage = null;
       try { dc.close(); } catch (e) { /* já fechado */ }
       try { pc.close(); } catch (e) { /* já fechado */ }
+    };
+    p.largar = () => {
+      clearTimeout(p.prazo);
+      if (this.pendentes.get(peer) !== p) return;
+      this.pendentes.delete(peer);
+      p.fecharDireto();
       if (p.client) this.caiu(p.client);
     };
-    const prazo = setTimeout(() => { if (!p.client) largar(); }, PRAZO_LIGAR_MS);
+    const largar = p.largar;
+    // Depois que o convidado passou para o repasse, o fim do direto não derruba ninguém.
+    const largarDireto = () => { if (!p.repasse) largar(); };
+    p.prazo = setTimeout(() => { if (!p.client) largar(); }, PRAZO_LIGAR_MS);
     dc.onopen = () => {
-      clearTimeout(prazo);
+      if (p.repasse) return;
+      clearTimeout(p.prazo);
       if (this.desligado) { largar(); return; }
       p.client = this.novoCliente({
         OPEN: ABERTO,
@@ -314,29 +436,70 @@ class MiniServidor {
       dc.onmessage = (ev) => this.mensagem(p.client, ev.data);
       this.avisar();
     };
-    dc.onclose = largar;
-    vigiarQueda(pc, largar);
+    dc.onclose = largarDireto;
+    vigiarQueda(pc, largarDireto);
     try {
       const juntou = esperarCandidatos(pc);
       await pc.setLocalDescription(await pc.createOffer());
       await juntou;
-      sinal.enviar(C2S.LAN_SIGNAL, { to: peer, tipo: "offer", sdp: pc.localDescription.sdp });
+      if (p.repasse || this.pendentes.get(peer) !== p) return;
+      sinal.enviar(C2S.LAN_SIGNAL, { to: peer, tipo: "offer", sdp: anunciarEnderecos(pc.localDescription.sdp) });
     } catch (e) {
       console.warn("[wifi] a oferta falhou:", e);
-      largar();
+      largarDireto();
     }
   }
 
   async respostaDe(peer, d) {
     const p = this.pendentes.get(peer);
-    if (!p || d.tipo !== "answer" || typeof d.sdp !== "string") return;
-    try { await p.pc.setRemoteDescription({ type: "answer", sdp: d.sdp }); }
+    if (!p || p.repasse || d.tipo !== "answer" || typeof d.sdp !== "string") return;
+    try { await p.pc.setRemoteDescription({ type: "answer", sdp: procurarNoRoteador(d.sdp) }); }
     catch (e) { console.warn("[wifi] resposta inválida:", e); }
+  }
+
+  // Mensagem repassada pelo servidor. "abrir": o convidado não conseguiu a
+  // ligação direta e pede para seguir por ali.
+  peloServidor(sinal, peer, d) {
+    const p = this.pendentes.get(peer);
+    if (d.c === "abrir") {
+      if (!p || this.desligado) { sinal.enviar(C2S.LAN_RELAY, { to: peer, c: "fechar" }); return; }
+      if (p.repasse) return;
+      p.repasse = true;
+      clearTimeout(p.prazo);
+      p.fecharDireto();
+      // O direto chegou a abrir deste lado, mas o convidado desistiu dele.
+      if (p.client) { this.caiu(p.client); p.client = null; }
+      p.juntar = juntarPedacos();
+      sinal.enviar(C2S.LAN_RELAY, { to: peer, c: "ok" });
+      let aberto = true;
+      p.client = this.novoCliente({
+        OPEN: ABERTO,
+        get readyState() { return aberto && sinal.aberto ? ABERTO : FECHADO; },
+        enviar(t) { if (aberto) enviarRepasse(sinal, peer, t); },
+        cheio() { return sinal.cheio(); },
+        close() {
+          if (aberto) { aberto = false; sinal.enviar(C2S.LAN_RELAY, { to: peer, c: "fechar" }); }
+          p.largar();
+        }
+      }, false);
+      p.client.viaServidor = true;
+      this.avisar();
+      return;
+    }
+    if (!p || !p.repasse || !p.client) return;
+    if (d.c === "fechar") { p.largar(); return; }
+    const t = p.juntar(d);
+    if (t !== null) this.mensagem(p.client, t);
+  }
+
+  // Caiu a apresentação no servidor: quem estava no repasse caiu junto.
+  servidorCaiu() {
+    for (const p of [...this.pendentes.values()]) if (p.repasse) p.largar();
   }
 
   jogadores() {
     if (!this.room) return [];
-    return [...this.room.clients.values()].map((c) => ({ nome: c.name || "JOGADOR", local: !!c.local }));
+    return [...this.room.clients.values()].map((c) => ({ nome: c.name || "JOGADOR", local: !!c.local, viaServidor: !!c.viaServidor }));
   }
 
   avisar() { if (this.aoMudar) this.aoMudar(); }
@@ -416,12 +579,14 @@ function apresentarNoBackend(url, srv, ao) {
     sinal.on(S2C.LAN_CODE, (d) => ao.codigo(String(d.code || "")));
     sinal.on(S2C.LAN_PEER, (d) => { srv.convidadoChegando(sinal, Number(d.peer), sanitizarNome(d.name) || "JOGADOR"); });
     sinal.on(S2C.LAN_SIGNAL, (d) => { srv.respostaDe(Number(d.from), d); });
+    sinal.on(S2C.LAN_RELAY, (d) => { srv.peloServidor(sinal, Number(d.from), d); });
     sinal.on(S2C.ERROR, (d) => ao.erro(d.message || "Erro no servidor."));
     sinal.on("__fechou", () => {
       clearInterval(vivo);
+      srv.servidorCaiu();
       if (parado) return;
-      // Quem já entrou continua jogando (a ligação é direta). Só o código some
-      // até a apresentação voltar — e volta com outro número.
+      // Quem ligou direto continua jogando. Só o código some até a
+      // apresentação voltar — e volta com outro número.
       ao.caiu();
       setTimeout(() => { if (!parado) conectar(); }, 3000);
     });
@@ -471,6 +636,86 @@ export function criarSalaWifi({ url, aoMudar }) {
   return { canal, estado, comecar: () => srv.comecar(), parar };
 }
 
+// Base dos "WebSockets" que chegam ABERTOS ao jogo (o anfitrião já manda o
+// WELCOME): o que chegar antes de o jogo ligar o onmessage fica guardado e é
+// entregue na ordem.
+class CanalComFila {
+  constructor() {
+    this.readyState = 0;
+    this.bufferedAmount = 0;
+    this.onopen = this.onclose = this.onerror = null;
+    this._onmessage = null;
+    this._guardadas = [];
+    this._entregando = false;
+  }
+  get onmessage() { return this._onmessage; }
+  set onmessage(fn) { this._onmessage = fn; this._agendar(); }
+  _receber(x) {
+    if (this._onmessage && !this._guardadas.length) this._onmessage({ data: x });
+    else { this._guardadas.push(x); this._agendar(); }
+  }
+  _agendar() {
+    if (this._entregando || !this._onmessage || !this._guardadas.length) return;
+    this._entregando = true;
+    setTimeout(() => {
+      this._entregando = false;
+      while (this._guardadas.length && this._onmessage && this.readyState === ABERTO) {
+        this._onmessage({ data: this._guardadas.shift() });
+      }
+    }, 0);
+  }
+  _fechou() {
+    if (this.readyState === FECHADO) return;
+    this.readyState = FECHADO;
+    this._aoFechar();
+    setTimeout(() => { if (this.onclose) this.onclose({}); }, 0);
+  }
+  _aoFechar() { /* cada canal solta o que é dele */ }
+}
+
+// O "WebSocket" do convidado quando a ligação direta não fecha: as mensagens
+// vão pelo servidor (LAN_RELAY), que só repassa ao anfitrião e de volta. O
+// sinal do backend fica aberto: é ele a ligação.
+class CanalPeloServidor extends CanalComFila {
+  constructor(sinal, para) {
+    super();
+    this.sinal = sinal;
+    this.para = para;
+    this.viaServidor = true;
+    this.aberto = new Promise((res, rej) => { this._abriu = res; this._falhou = rej; });
+    this.aberto.catch(() => { /* quem esperar trata */ });
+    const juntar = juntarPedacos();
+    sinal.on(S2C.LAN_RELAY, (d) => {
+      if (Number(d.from) !== para || this.readyState === FECHADO) return;
+      if (d.c === "ok") {
+        if (this.readyState === 0) { this.readyState = ABERTO; this._abriu(); }
+        return;
+      }
+      if (d.c === "fechar") { this._fechou(); return; }
+      const t = juntar(d);
+      if (t !== null && this.readyState === ABERTO) this._receber(t);
+    });
+    sinal.on("__fechou", () => this._fechou());
+    // O jogo só manda o ping dele durante a partida: no lobby, isto mantém o
+    // Render acordado e a ligação viva.
+    this._vivo = setInterval(() => sinal.enviar(C2S.PING, { t: Date.now() }), 25000);
+    sinal.enviar(C2S.LAN_RELAY, { to: para, c: "abrir" });
+  }
+  send(t) {
+    if (this.readyState === ABERTO && typeof t === "string") enviarRepasse(this.sinal, this.para, t);
+  }
+  close() {
+    if (this.readyState === FECHADO) return;
+    this.sinal.enviar(C2S.LAN_RELAY, { to: this.para, c: "fechar" });
+    this._fechou();
+  }
+  _aoFechar() {
+    clearInterval(this._vivo);
+    this._falhou(new Error(ERRO_LIGAR));
+    this.sinal.fechar();
+  }
+}
+
 // O "WebSocket" do convidado: um canal de dados direto até o anfitrião.
 class CanalRtc {
   constructor(pc) {
@@ -516,7 +761,7 @@ const ERRO_SALA_MUDA = "O aparelho da sala não respondeu. A sala ainda está ab
 
 async function entrarPeloBackend({ url, codigo, nome, aviso, cancelado }) {
   const sinal = await abrirSinal(url, aviso, cancelado);
-  let pc = null, vigia = 0;
+  let pc = null, vigia = 0, sinalFica = false;
   // Desistiu (ou, no app, o outro caminho ganhou): para de esperar na hora.
   const desistencia = new Promise((_, reject) => {
     vigia = setInterval(() => { if (cancelado()) reject(new Error("cancelado")); }, 250);
@@ -535,25 +780,47 @@ async function entrarPeloBackend({ url, codigo, nome, aviso, cancelado }) {
     aviso("Sala encontrada. Ligando os dois aparelhos...");
     pc = new RTCPeerConnection({ iceServers: ICE });
     const canal = new CanalRtc(pc);
-    await pc.setRemoteDescription({ type: "offer", sdp: oferta.sdp });
+    await pc.setRemoteDescription({ type: "offer", sdp: procurarNoRoteador(oferta.sdp) });
     const juntou = esperarCandidatos(pc);
     await pc.setLocalDescription(await pc.createAnswer());
     await juntou;
-    sinal.enviar(C2S.LAN_SIGNAL, { to: oferta.from, tipo: "answer", sdp: pc.localDescription.sdp });
+    sinal.enviar(C2S.LAN_SIGNAL, { to: oferta.from, tipo: "answer", sdp: anunciarEnderecos(pc.localDescription.sdp) });
+    // Servidor que sabe repassar: o direto tem uns segundos; sem repasse, todo o prazo.
     let prazo = 0;
-    await Promise.race([
-      canal.aberto,
+    const direto = await Promise.race([
+      canal.aberto.then(() => true, () => false),
       desistencia,
-      new Promise((_, reject) => { prazo = setTimeout(() => reject(new Error(ERRO_LIGAR)), PRAZO_LIGAR_MS); })
+      new Promise((ok) => { prazo = setTimeout(() => ok(false), sinal.repasse ? PRAZO_DIRETO_MS : PRAZO_LIGAR_MS); })
     ]).finally(() => clearTimeout(prazo));
     if (cancelado()) { canal.close(); throw new Error("cancelado"); }
-    return canal;
+    if (direto) return canal;
+    canal.close();
+    pc = null;
+    if (!sinal.repasse || !sinal.aberto) throw new Error(ERRO_LIGAR);
+
+    // A rede não deixou os dois se ligarem direto: a partida vai pelo servidor.
+    aviso("A rede não deixou ligar direto. Ligando pela internet...");
+    const r = new CanalPeloServidor(sinal, Number(oferta.from));
+    let prazoR = 0;
+    try {
+      await Promise.race([
+        r.aberto,
+        desistencia,
+        new Promise((_, reject) => { prazoR = setTimeout(() => reject(new Error(ERRO_LIGAR)), PRAZO_REPASSE_MS); })
+      ]).finally(() => clearTimeout(prazoR));
+    } catch (e) {
+      r.close();
+      throw e;
+    }
+    if (cancelado()) { r.close(); throw new Error("cancelado"); }
+    sinalFica = true;   // agora o sinal É a ligação
+    return r;
   } catch (e) {
     try { if (pc) pc.close(); } catch (e2) { /* já fechado */ }
     throw e;
   } finally {
     clearInterval(vigia);
-    sinal.fechar();
+    if (!sinalFica) sinal.fechar();
   }
 }
 
@@ -588,7 +855,7 @@ function entrarSalaDupla({ url, codigo, nome, aviso, cancelado }) {
     // dizem nada a quem pode estar sem internet de propósito.
     const avisoWeb = (t) => {
       if (/^Procurando a sala/.test(t)) noServidor = true;
-      else if (/^Sala encontrada/.test(t)) aviso(t);
+      else if (/^(Sala encontrada|A rede não deixou)/.test(t)) aviso(t);
     };
     entrarPeloBackend({ url, codigo, nome, cancelado: desistiuWeb, aviso: avisoWeb })
       .then((c) => acabar(null, c), (e) => falhou("web", e));
@@ -779,36 +1046,13 @@ function entrarSalaNativa({ codigo, aviso, cancelado }) {
 }
 
 // O "WebSocket" do convidado no app: a ligação com o celular da sala. Chega
-// aberta, e o anfitrião já manda o WELCOME: o que chegar antes de o jogo ligar
-// o onmessage fica guardado e é entregue na ordem.
-class CanalNativo {
+// aberta, e o anfitrião já manda o WELCOME (ver CanalComFila).
+class CanalNativo extends CanalComFila {
   constructor(id) {
+    super();
     this.id = id;
     this.readyState = ABERTO;
-    this.bufferedAmount = 0;
-    this.onopen = this.onclose = this.onerror = null;
-    this._onmessage = null;
-    this._guardadas = [];
-    this._entregando = false;
-    ouvintesNativos.set(id, {
-      msg: (x) => {
-        if (this._onmessage && !this._guardadas.length) this._onmessage({ data: x });
-        else { this._guardadas.push(x); this._agendar(); }
-      },
-      caiu: () => this._fechou()
-    });
-  }
-  get onmessage() { return this._onmessage; }
-  set onmessage(fn) { this._onmessage = fn; this._agendar(); }
-  _agendar() {
-    if (this._entregando || !this._onmessage || !this._guardadas.length) return;
-    this._entregando = true;
-    setTimeout(() => {
-      this._entregando = false;
-      while (this._guardadas.length && this._onmessage && this.readyState === ABERTO) {
-        this._onmessage({ data: this._guardadas.shift() });
-      }
-    }, 0);
+    ouvintesNativos.set(id, { msg: (x) => this._receber(x), caiu: () => this._fechou() });
   }
   send(t) {
     if (this.readyState === ABERTO) NATIVO.enviar(this.id, t);
@@ -818,10 +1062,5 @@ class CanalNativo {
     try { NATIVO.fechar(this.id); } catch (e) { /* já fechada */ }
     this._fechou();
   }
-  _fechou() {
-    if (this.readyState === FECHADO) return;
-    this.readyState = FECHADO;
-    ouvintesNativos.delete(this.id);
-    setTimeout(() => { if (this.onclose) this.onclose({}); }, 0);
-  }
+  _aoFechar() { ouvintesNativos.delete(this.id); }
 }

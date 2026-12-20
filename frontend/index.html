@@ -20673,8 +20673,12 @@ async function wifiEntrar(){
     });
     if(mpWifi !== eu){ canal.close(); return; }   // desistiu no meio
     eu.conectando = false;
+    // A rede não deixou a ligação direta: vai pelo servidor (joga, com mais atraso)
+    eu.viaServidor = !!canal.viaServidor;
     mpLigarCanal(canal, nome, { aoAbrir: () => mpSend(C2S.JOIN_ROOM, { id: 0 }) });
-    mpSetStatus("Ligado ao aparelho da sala. Esperando quem criou começar a partida...", "matched");
+    mpSetStatus(eu.viaServidor
+      ? "Ligado pela internet: a rede não deixou ligar direto, então pode ter um pouco de atraso. Esperando quem criou começar..."
+      : "Ligado ao aparelho da sala. Esperando quem criou começar a partida...", "matched");
   } catch(e){
     if(mpWifi !== eu) return;
     mpWifi = null;
@@ -20707,7 +20711,7 @@ function wifiAtualizarUI(){
     if(rot) rot.textContent = "PASSE ESTE CÓDIGO PARA OS AMIGOS";
     if(num){ num.textContent = e.codigo || "····"; num.classList.toggle("espera", !e.codigo); }
     const js = e.jogadores || [];
-    const nomes = js.map(j => j.local ? "VOCÊ" : escapeHtml(j.nome)).join(" • ");
+    const nomes = js.map(j => j.local ? "VOCÊ" : escapeHtml(j.nome) + (j.viaServidor ? ' <span style="opacity:.6">(pela internet)</span>' : "")).join(" • ");
     if(quem) quem.innerHTML = (nomes ? `<b>${js.length}</b> na sala: ${nomes}` : "Abrindo a sala...") +
       (e.erro ? `<br><span style="color:#ff9b9b">${escapeHtml(e.erro)}</span>`
               : e.aviso ? `<br><span style="opacity:.7">${escapeHtml(e.aviso)}</span>` : "");
@@ -20716,7 +20720,9 @@ function wifiAtualizarUI(){
   } else {
     if(rot) rot.textContent = w.conectando ? "ENTRANDO NA SALA" : "VOCÊ ESTÁ NA SALA";
     if(num){ num.textContent = w.codigo || "····"; num.classList.toggle("espera", !!w.conectando); }
-    if(quem) quem.textContent = w.conectando ? "Ligando direto no aparelho de quem criou..." : "Quem criou a sala é quem começa a partida.";
+    if(quem) quem.textContent = w.conectando ? "Ligando direto no aparelho de quem criou..."
+      : w.viaServidor ? "Quem criou a sala é quem começa a partida. (Ligado pela internet.)"
+      : "Quem criou a sala é quem começa a partida.";
     if(btnSair) btnSair.textContent = w.conectando ? "CANCELAR" : "SAIR DA SALA";
   }
 }
@@ -20751,7 +20757,8 @@ function mpHandle(msg){
       break;
     case S2C.ROOM_JOINED:
       mp.roomId = msg.d.id;
-      if(mpWifi) mpSetStatus(`Você entrou na sala ${msg.d.mode.toUpperCase()} (${msg.d.players}/${msg.d.capacity}). Esperando quem criou começar...`, "matched");
+      if(mpWifi) mpSetStatus(`Você entrou na sala ${msg.d.mode.toUpperCase()} (${msg.d.players}/${msg.d.capacity}). Esperando quem criou começar...` +
+        (mpWifi.viaServidor ? " Ligado pela internet (a rede não deixou ligar direto): pode ter um pouco de atraso." : ""), "matched");
       else mpSetStatus(`Você entrou na sala ${msg.d.mode.toUpperCase()} — aguardando jogadores (${msg.d.players}/${msg.d.capacity}).`);
       break;
     case S2C.ROOM_LIST:

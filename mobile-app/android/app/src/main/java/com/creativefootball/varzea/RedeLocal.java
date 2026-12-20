@@ -108,10 +108,22 @@ public class RedeLocal {
 
     // ─────────────────────────── chamadas do JavaScript ───────────────────────────
 
-    /** 2 = aceita o código do servidor também (hostCodigoExtra). */
+    /** 2 = aceita o código do servidor também (hostCodigoExtra). 3 = redes(). */
     @JavascriptInterface
     public String versao() {
-        return "2";
+        return "3";
+    }
+
+    /**
+     * {ips, roteadores}: os endereços deste aparelho nas redes locais e os
+     * roteadores delas. O WebRTC do WebView esconde o endereço atrás de um nome
+     * .local, que muita rede não resolve; o JS põe estes no lugar (lan.js).
+     */
+    @JavascriptInterface
+    public String redes() {
+        Set<String> roteadores = new LinkedHashSet<>();
+        for (Alvo g : gateways()) roteadores.add(g.ip.getHostAddress());
+        return ev("ips", new JSONArray(ipsLocais()), "roteadores", new JSONArray(roteadores)).toString();
     }
 
     /** A sala aberta passa a aceitar (e anunciar) também este código. */

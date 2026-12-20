@@ -26,11 +26,14 @@ const ENV_URL = new URL("../assets/visual/env/night_1k.hdr", import.meta.url).hr
 
 // Preset gráfico do jogo -> custo do visual. `luzes` e `particulas` nascem com a
 // cena (mudar o número de luzes recompila todos os shaders), o resto troca na hora.
+// `aniso` é o filtro das texturas do gramado: o mesmo de cada preset do jogo
+// (GFX_PRESETS no index.html). A arena carregava tudo em 12x, inclusive no médio
+// do celular, onde três texturas a 12x no chão inteiro pesam na GPU.
 export const QUALIDADE = {
-  ultra: { gtao: true,  aa: "smaa", bloom: 0.55, torcida: 1.0, particulas: 5000, fantasmas: 6, luzes: 2, fx: 1.0 },
-  alto:  { gtao: false, aa: "smaa", bloom: 0.55, torcida: 1.0, particulas: 4000, fantasmas: 5, luzes: 2, fx: 0.85 },
-  medio: { gtao: false, aa: "fxaa", bloom: 0.50, torcida: 0.6, particulas: 2500, fantasmas: 3, luzes: 1, fx: 0.6 },
-  baixo: { gtao: false, aa: "fxaa", bloom: 0.45, torcida: 0.4, particulas: 1500, fantasmas: 0, luzes: 0, fx: 0.4 },
+  ultra: { gtao: true,  aa: "smaa", bloom: 0.55, torcida: 1.0, particulas: 5000, fantasmas: 6, luzes: 2, fx: 1.0, aniso: 16 },
+  alto:  { gtao: false, aa: "smaa", bloom: 0.55, torcida: 1.0, particulas: 4000, fantasmas: 5, luzes: 2, fx: 0.85, aniso: 8 },
+  medio: { gtao: false, aa: "fxaa", bloom: 0.50, torcida: 0.6, particulas: 2500, fantasmas: 3, luzes: 1, fx: 0.6, aniso: 4 },
+  baixo: { gtao: false, aa: "fxaa", bloom: 0.45, torcida: 0.4, particulas: 1500, fantasmas: 0, luzes: 0, fx: 0.4, aniso: 2 },
 };
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -72,6 +75,8 @@ export async function carregarVisual({ aoProgresso } = {}) {
     uBall: { value: V(0, 0.28, 0) }, uPlayer: { value: V() },
     uRip: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, -99)) },
     uHits: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, -99)) },
+    // Quantas ondas/impactos ainda correm: com zero, o gramado e a gaiola pulam o laço
+    uRipVivas: { value: 0 }, uHitsVivos: { value: 0 },
   };
   const [arena, hdr] = await Promise.all([loadArena(manager, U), new RGBELoader(manager).loadAsync(ENV_URL)]);
   return { U, arena, hdr };
@@ -185,6 +190,8 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
 
   // cena
   scene.add(arena.group);
+  // O que é fixo no chão e a poeira dos feixes saem numa textura, uma vez (arena.js)
+  if (arena.assar) arena.assar(renderer);
   arena.sky.userData.noAO = true;
   arena.crowd.userData.noAO = true;        // 14 mil torcedores não precisam de AO
   const pm = new THREE.PMREMGenerator(renderer);
@@ -271,8 +278,10 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   const driblando = (c) => typeof c.state === "string" && c.state.startsWith("dribble_");
   const porChar = new WeakMap();
   let ripK = 0, hitK = 0;
-  const ripple = (x, z, str = 1) => { U.uRip.value[ripK].set(x, str, z, U.uTime.value); ripK = (ripK + 1) % 8; };
-  const cageHit = (p) => { U.uHits.value[hitK].set(p.x, p.y, p.z, U.uTime.value); hitK = (hitK + 1) % 4; };
+  // O contador de vivas acende na hora (o quadro() recontará): uma onda criada
+  // fora do quadro() — o carrinho, por exemplo — aparece já no próximo desenho.
+  const ripple = (x, z, str = 1) => { U.uRip.value[ripK].set(x, str, z, U.uTime.value); ripK = (ripK + 1) % 8; U.uRipVivas.value = Math.min(8, U.uRipVivas.value + 1); };
+  const cageHit = (p) => { U.uHits.value[hitK].set(p.x, p.y, p.z, U.uTime.value); hitK = (hitK + 1) % 4; U.uHitsVivos.value = Math.min(4, U.uHitsVivos.value + 1); };
   const depois = (seg, fn) => S.tarefas.push({ t: S.T + seg, fn });
   const fxN = (n) => Math.max(1, Math.round(n * Q.fx));
 
@@ -688,6 +697,10 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
       post.configure(Q);
       arena.crowd.setDensity(Q.torcida);
       fx.fantasmas.limite = Q.fantasmas;
+      const p = arena.M.FX_Pitch;
+      for (const t of [p.map, p.normalMap, p.roughnessMap]) {
+        if (t && t.anisotropy !== Q.aniso) { t.anisotropy = Q.aniso; t.needsUpdate = true; }
+      }
     },
 
     redimensionar() { post.syncSize(); },
@@ -698,10 +711,11 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
     },
 
     // Chamado pelos efeitos antigos do jogo (substituem o fogo e a poeira).
-    passada(c, sprint) {
+    // `lado` = a perna que acabou de pisar (a corrida nova avisa no toque).
+    passada(c, sprint, lado) {
       if (!c || !c.root || Q.fx < 0.3) return;
       const e = corDe(c);
-      pe(c, tA, Math.random() < 0.5 ? 0 : 1);
+      pe(c, tA, lado === 0 || lado === 1 ? lado : (Math.random() < 0.5 ? 0 : 1));
       const n = sprint ? 3 : 1;
       for (let k = 0; k < n; k++) {
         tB.set(rand(-0.4, 0.4), rand(0.2, 0.8), rand(-0.4, 0.4));
@@ -794,6 +808,13 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
       fx.runa.material.uniforms.uTime.value = U.uTime.value;
 
       estadio(realDt, E);
+
+      // Ondas no gramado (3,5 s) e impactos na gaiola (2,5 s) ainda acesos,
+      // contados depois de tudo o que este quadro pode ter disparado
+      let vivas = 0, vivos = 0;
+      for (const r of U.uRip.value) { const a = U.uTime.value - r.w; if (a >= 0 && a <= 3.5) vivas++; }
+      for (const r of U.uHits.value) { const a = U.uTime.value - r.w; if (a >= 0 && a <= 2.5) vivos++; }
+      U.uRipVivas.value = vivas; U.uHitsVivos.value = vivos;
 
       // pós: decaimento dos efeitos de tela
       S.punch = Math.max(0, S.punch - realDt * 2.2); S.aberr = Math.max(0, S.aberr - realDt * 1.6); S.flash = Math.max(0, S.flash - realDt * 2.5);

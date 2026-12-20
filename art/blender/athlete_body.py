@@ -98,10 +98,19 @@ GAME_RIG = {
 GAME_BONES = list(GAME_RIG.keys())
 
 
+# Alvos finos do MPFB além dos macros (nome do arquivo .target -> peso). Viram
+# shape keys e são assados junto com os macros em bake_shape_and_drop_helpers.
+TARGETS = {}
+
+
 def create_mpfb_human():
     enable_mpfb()
     HumanService = mpfb("mpfb.services.humanservice", "HumanService")
     body = HumanService.create_human(macro_detail_dict=MACRO)
+    if TARGETS:
+        TargetService = mpfb("mpfb.services.targetservice", "TargetService")
+        for nome, peso in TARGETS.items():
+            TargetService.load_target(body, TargetService.target_full_path(nome), weight=peso, name=nome)
     rig = HumanService.add_builtin_rig(body, "game_engine")
     return body, rig
 

@@ -72,6 +72,7 @@ async function boot() {
   ]);
   arena = ar; asset = at;
   scene.add(arena.group);
+  arena.assar(renderer);                   // chão e poeira dos feixes numa textura (arena.js)
   arena.sky.userData.noAO = true;
   arena.crowd.userData.noAO = true;        // 14 mil torcedores não precisam de AO (e custam 800 mil triângulos)
 

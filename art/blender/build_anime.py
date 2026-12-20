@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bpy
 
-from anime_body import build_outfit, drop_feet, make_body, remove_head
+from anime_body import build_outfit, drop_feet, make_body, medir_pes, remove_head
 from anime_common import ATTR, MAT, set_uniform
 from anime_face import paint_face
 from anime_head import (STYLES, HeadFrame, build_ear_modules, build_face_plate, build_hair, build_hair_cap,
@@ -30,6 +30,7 @@ from athlete_gear import body_bvh, head_landmarks
 from cf_common import BUILD, PREVIEW_ASSETS, log, reset_scene, set_active
 
 OUT = os.path.join(PREVIEW_ASSETS, "anime")
+HEAD_LIFT = 0.035
 os.makedirs(OUT, exist_ok=True)
 
 EYE_M = dict(x=0.143, w=0.083, up=0.68, lo=0.52, tilt=0.05, lash=(0.06, 0.05, 0.08), lash_in=0.06, lash_out=0.13,
@@ -43,7 +44,7 @@ CHARS = {
     "kaito": dict(
         name="KAITO", title="O Relâmpago", role="Atacante",
         bio="Franja varrida, braço esquerdo de liga leve com núcleo de energia. Acelera como um raio.",
-        kind="m", style="swept", head_scale=1.15, sleeve=0.15, collar="crew",
+        kind="m", style="swept", head_scale=1.05, sleeve=0.15, collar="crew",
         mech=dict(arms=[1], pads=[1]), ear=dict(r=0.100, depth=0.070, fin=(0.10, 0.16)),
         colors=dict(skin="#f2c9a6", hair="#161c2b", hair2="#3f7bff", metal="#dfe5ef", gunmetal="#2b313d",
                     core="#0a0c12", accent="#2ad4ff"),
@@ -54,7 +55,7 @@ CHARS = {
     "yuna": dict(
         name="YUNA", title="A Lâmina", role="Meia",
         bio="Rabo de cavalo prateado e pernas biônicas de cerâmica. Drible que corta como lâmina.",
-        kind="f", style="hime_pony", head_scale=1.13, sleeve=0.13, collar="v",
+        kind="f", style="hime_pony", head_scale=1.04, sleeve=0.13, collar="v",
         mech=dict(legs=True), ear=dict(r=0.105, depth=0.08, fin=(0.17, 0.12), fin_mat="METAL"),
         colors=dict(skin="#f8dccb", hair="#cfc8ef", hair2="#ff5bd6", metal="#f3f1f7", gunmetal="#3a2f45",
                     core="#120c16", accent="#ff4fd1"),
@@ -65,7 +66,7 @@ CHARS = {
     "ryo": dict(
         name="RYO", title="O Forjado", role="Zagueiro",
         bio="Meia máscara de titânio e olho óptico vermelho. Braço direito hidráulico: ninguém passa.",
-        kind="m", style="center", head_scale=1.15, sleeve=0.16, collar="crew",
+        kind="m", style="center", head_scale=1.05, sleeve=0.16, collar="crew",
         mech=dict(arms=[-1], pads=[-1]), face_plate=-1, ear=dict(r=0.11, depth=0.08, fin=(0.20, 0.06), fin_mat="GUNMETAL"),
         colors=dict(skin="#c98f66", hair="#a5122a", hair2="#ff5a3a", metal="#c7ccd6", gunmetal="#24262d",
                     core="#0b0b0e", accent="#ff3b2f"),
@@ -76,7 +77,7 @@ CHARS = {
     "mika": dict(
         name="MIKA", title="A Androide", role="Goleira",
         bio="Androide de porcelana com olhos de varredura. Antebraços mecânicos que leem a bola antes do chute.",
-        kind="f", style="bob", head_scale=1.13, sleeve=0.12, collar="crew",
+        kind="f", style="bob", head_scale=1.04, sleeve=0.12, collar="crew",
         mech=dict(arms=[-1, 1]), ear=dict(r=0.095, depth=0.07, fin=(0.30, 0.20), fin_mat="METAL"),
         colors=dict(skin="#f6ebe6", hair="#edf2ff", hair2="#7ae6ff", metal="#f4f6fa", gunmetal="#2f3644",
                     core="#0c1016", accent="#47f0ff"),
@@ -110,10 +111,13 @@ def build_char(cid, C):
     body, rig = make_body(C["kind"])
     L = head_landmarks(body, rig)
     remove_head(body)
+    pes = medir_pes(body)          # antes de drop_feet: a chuteira sai do tamanho do pé
     drop_feet(body)
     head_bone = rig.matrix_world @ rig.data.bones["Head"].head_local
     H = (L["topo"] - L["queixo"]) * C["head_scale"]
-    frame = HeadFrame(L["queixo"] - 0.004, head_bone.y - 0.012, H)
+    # A cabeça sobe 3,5 cm: no lugar do queixo da cabeça realista o anime ficava
+    # com o queixo na junta do pescoço (pescoço quase sumido, anel na mandíbula)
+    frame = HeadFrame(L["queixo"] - 0.004 + HEAD_LIFT, head_bone.y - 0.012, H)
     P = head_params(C["kind"])
     head, head_local, sdf = build_head(frame, P)
     bvh = body_bvh(body)
@@ -124,7 +128,7 @@ def build_char(cid, C):
     if C.get("face_plate"):
         extra.append(build_face_plate(frame, P, head_local, side=C["face_plate"]))
     head_local.free()
-    R, parts = build_outfit(body, rig, C)
+    R, parts = build_outfit(body, rig, C, pes=pes, head=head)
 
     paint_face(os.path.join(OUT, f"{cid}_face.png"), C["face"])
 

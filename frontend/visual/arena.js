@@ -56,7 +56,7 @@ function adsCanvas() {
   });
   // 3: super chute
   row(3, "#0b0b00", () => {
-    for (let x = 0; x < W; x += 2048) { txt("⚡ SUPER CHUTE", x + 100, 90, "#f6ff3a", "#e1ff00"); txt("SEGURA · CARREGA · SOLTA", x + 1050, 56, "#fffbd0", "#e1ff00", "700"); }
+    for (let x = 0; x < W; x += 2048) { txt("SUPER CHUTE", x + 100, 90, "#f6ff3a", "#e1ff00"); txt("SEGURA · CARREGA · SOLTA", x + 1050, 56, "#fffbd0", "#e1ff00", "700"); }
   });
   // 4: GOL
   row(4, "#ffffff", () => {
@@ -137,17 +137,19 @@ function personGeometry() {
   return g;
 }
 
+// A torcida é dividida em fatias do estádio (em ângulo, a partir do centro do
+// campo). Cada fatia é um InstancedMesh com a própria esfera envolvente, e o
+// three.js deixa de desenhar as que estão fora da câmera — a que fica atrás do
+// jogador, por exemplo. Inteira num objeto só, eram ~500 mil triângulos por
+// quadro, metade deles de costas para a câmera. O desenho é o mesmo.
+const SETORES_TORCIDA = 12;
+// Folga da esfera envolvente: o pulo e os braços levantados saem da pose parada.
+const FOLGA_ANIMACAO = 2.0;
+
 function buildCrowd(buf, U) {
   const data = new Float32Array(buf);
   const n = data.length / 5;
-  // Ordem embaralhada: qualquer começo da lista cobre o estádio inteiro, então
-  // baixar mesh.count (qualidade baixa) afina a torcida por igual, sem esvaziar
-  // um setor inteiro.
-  const src = new Uint32Array(n);
-  for (let i = 0; i < n; i++) src[i] = i;
-  for (let i = n - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = src[i]; src[i] = src[j]; src[j] = t; }
-  const geo = personGeometry();
-  const aData = new Float32Array(n * 4);
+  const base = personGeometry();
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const cu = { uTime: U.uTime, uExcite: { value: 0.15 }, uWave: { value: 0 } };
   mat.onBeforeCompile = (sh) => {
@@ -181,37 +183,77 @@ function buildCrowd(buf, U) {
         else if (vPart > 1.5 && vPart < 3.5) diffuseColor.rgb = mix(diffuseColor.rgb, skin, 0.35);
         else if (vPart > 3.5) diffuseColor.rgb = vec3(0.03, 0.035, 0.05);`);
   };
-  const mesh = new THREE.InstancedMesh(geo, mat, n);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  // Separa os torcedores por fatia. Dentro de cada fatia a ordem é embaralhada:
+  // qualquer começo da lista cobre a fatia inteira, então baixar o count
+  // (qualidade baixa) afina a torcida por igual, sem esvaziar um pedaço.
+  const porSetor = Array.from({ length: SETORES_TORCIDA }, () => []);
   for (let i = 0; i < n; i++) {
-    const k5 = src[i] * 5;
-    const x = data[k5], y = data[k5 + 1], z = data[k5 + 2], nx = data[k5 + 3], nz = data[k5 + 4];
-    q.setFromAxisAngle(up, Math.atan2(nx, nz) + (Math.random() - 0.5) * 0.4);
-    const k = 0.9 + Math.random() * 0.18;
-    s.set(k, k * (0.92 + Math.random() * 0.14), k);
-    m4.compose(p.set(x, y, z), q, s);
-    mesh.setMatrixAt(i, m4);
-    aData.set([Math.random(), Math.random(), Math.random(), 0], i * 4);
+    const a = Math.atan2(data[i * 5 + 2], data[i * 5]);
+    porSetor[Math.min(SETORES_TORCIDA - 1, Math.floor(((a + Math.PI) / (2 * Math.PI)) * SETORES_TORCIDA))].push(i);
   }
-  geo.setAttribute("aData", new THREE.InstancedBufferAttribute(aData, 4));
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.frustumCulled = false;
-  mesh.userData.u = cu;
-  mesh.userData.positions = data;
-  mesh.setTeams = (home, away) => {
+  const grupo = new THREE.Group();
+  grupo.name = "Torcida";
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const setores = [];
+  for (const lista of porSetor) {
+    if (!lista.length) continue;
+    const src = Uint32Array.from(lista);
+    for (let i = src.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = src[i]; src[i] = src[j]; src[j] = t; }
+    // Mesma malha de pessoa em todas as fatias (os buffers sobem uma vez só);
+    // só o atributo por instância é de cada uma.
+    const geo = new THREE.BufferGeometry();
+    for (const k of ["position", "normal", "part"]) geo.setAttribute(k, base.attributes[k]);
+    geo.setIndex(base.index);
+    geo.boundingBox = base.boundingBox || (base.computeBoundingBox(), base.boundingBox);
+    geo.boundingSphere = base.boundingSphere || (base.computeBoundingSphere(), base.boundingSphere);
+    const aData = new Float32Array(src.length * 4);
+    const mesh = new THREE.InstancedMesh(geo, mat, src.length);
+    for (let i = 0; i < src.length; i++) {
+      const k5 = src[i] * 5;
+      const x = data[k5], y = data[k5 + 1], z = data[k5 + 2], nx = data[k5 + 3], nz = data[k5 + 4];
+      q.setFromAxisAngle(up, Math.atan2(nx, nz) + (Math.random() - 0.5) * 0.4);
+      const k = 0.9 + Math.random() * 0.18;
+      s.set(k, k * (0.92 + Math.random() * 0.14), k);
+      m4.compose(p.set(x, y, z), q, s);
+      mesh.setMatrixAt(i, m4);
+      aData.set([Math.random(), Math.random(), Math.random(), 0], i * 4);
+    }
+    geo.setAttribute("aData", new THREE.InstancedBufferAttribute(aData, 4));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    mesh.boundingSphere.radius += FOLGA_ANIMACAO;
+    mesh.userData.noAO = true;
+    setores.push({ mesh, src });
+    grupo.add(mesh);
+  }
+  grupo.userData.u = cu;
+  grupo.userData.positions = data;
+  grupo.userData.setores = setores.map((st) => st.mesh);
+  grupo.setTeams = (home, away) => {
     const c = new THREE.Color(), H = new THREE.Color(...home), A = new THREE.Color(...away);
     const extra = [new THREE.Color(0.85, 0.85, 0.85), new THREE.Color(0.02, 0.02, 0.025), new THREE.Color(0.9, 0.75, 0.05)];
-    for (let i = 0; i < n; i++) {
-      const z = data[src[i] * 5 + 2], r = Math.random();
-      const homeSide = z > 0 ? 0.72 : 0.38;               // a torcida da casa fica atrás do gol +Z
-      if (r < homeSide) c.copy(H); else if (r < 0.9) c.copy(A); else c.copy(extra[(Math.random() * 3) | 0]);
-      c.multiplyScalar(0.3 + Math.random() * 0.35);        // à noite a torcida fica mais escura que o gramado
-      mesh.setColorAt(i, c);
+    for (const { mesh, src } of setores) {
+      for (let i = 0; i < src.length; i++) {
+        const z = data[src[i] * 5 + 2], r = Math.random();
+        const homeSide = z > 0 ? 0.72 : 0.38;               // a torcida da casa fica atrás do gol +Z
+        if (r < homeSide) c.copy(H); else if (r < 0.9) c.copy(A); else c.copy(extra[(Math.random() * 3) | 0]);
+        c.multiplyScalar(0.3 + Math.random() * 0.35);        // à noite a torcida fica mais escura que o gramado
+        mesh.setColorAt(i, c);
+      }
+      mesh.instanceColor.needsUpdate = true;
     }
-    mesh.instanceColor.needsUpdate = true;
   };
-  mesh.setDensity = (f) => { mesh.count = Math.max(1, Math.round(n * Math.min(1, Math.max(0, f)))); };
-  return mesh;
+  grupo.setDensity = (f) => {
+    const k = Math.min(1, Math.max(0, f));
+    for (const { mesh, src } of setores) mesh.count = Math.max(1, Math.round(src.length * k));
+  };
+  // Total desenhável (para inspeção e para a prévia, que lia mesh.count)
+  Object.defineProperty(grupo, "count", {
+    get: () => setores.reduce((a, st) => a + st.mesh.count, 0),
+    set: (v) => grupo.setDensity(v / n),
+  });
+  grupo.userData.total = n;
+  return grupo;
 }
 
 function phoneLights(data, U) {
@@ -274,6 +316,145 @@ function makeSky(U) {
   return sky;
 }
 
+// ───────────────────────── chão assado ─────────────────────────
+// Boa parte do desenho do gramado é FIXA no chão: as manchas grandes, o
+// desgaste no círculo central e nas áreas, onde passam as linhas do campo e a
+// borda dos hexágonos de dentro do campo. Calcular isso a cada pixel de cada
+// quadro era metade do custo do gramado (duas fbm de 5 oitavas, nove distâncias
+// com fwidth, dois hexágonos) — e o gramado cobre a maior parte da tela. Aqui
+// sai uma vez numa textura, na largada (arena.assar), com as MESMAS funções do
+// shader; o gramado só a lê.
+//   r = manchas (fbm), g = desgaste × 2, b = distância à linha mais próxima ÷ 4
+//   (em metros, até 4), a = borda dos hexágonos de dentro do campo.
+// O que tem borda fina NÃO sai da textura: uma textura de 6 cm por texel deixa
+// linha e hexágono moles de perto e falhados de longe (fwidth de uma distância
+// sem sinal some bem em cima da linha). A distância assada só diz ONDE fazer a
+// conta: perto de alguma linha, o gramado calcula a linha exata de antes; longe,
+// pula. A borda dos hexágonos é a mesma coisa: exata onde acende (bola, onda,
+// gol); a assada só no brilho de fundo, quase apagado.
+const ASSADO = { x0: -(FIELD.HW + 0.5), z0: -(FIELD.HH + 0.5), w: FIELD.W + 1, h: FIELD.H + 1, pxm: 16 };
+
+const GLSL_CHAO = /* glsl */`
+  float sdBox(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+  // sdBox com o gradiente (x = distância, yz = direção de crescimento)
+  vec3 sdgBox(vec2 p, vec2 b){
+    vec2 w = abs(p) - b;
+    vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+    float g = max(w.x, w.y);
+    vec2 q = max(w, 0.0);
+    float l = length(q);
+    return vec3(g > 0.0 ? l : g, s * (g > 0.0 ? q / max(l, 1e-6) : (w.x > w.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0))));
+  }
+  // A linha de antes (lineM), com o fwidth(d) escrito por extenso: |∇d·∂p/∂x| +
+  // |∇d·∂p/∂y|. Dá o mesmo valor e pode ficar dentro de um if (derivada de tela
+  // dentro de if que muda de pixel para pixel é indefinida no GLSL).
+  float lineG(float d, vec2 g, vec2 dx, vec2 dy, float w){
+    float fw = (abs(dot(g, dx)) + abs(dot(g, dy))) * 1.2 + 1e-4;
+    return 1.0 - smoothstep(w * 0.5 - fw, w * 0.5 + fw, abs(d));
+  }
+  // As linhas do campo, idênticas às de antes. dx/dy = dFdx/dFdy de p.
+  float linhasCampo(vec2 p, vec2 dx, vec2 dy){
+    const float w = 0.22;
+    vec3 b = sdgBox(p, vec2(${FIELD.HW.toFixed(1)}, ${FIELD.HH.toFixed(1)}));
+    float L = lineG(b.x, b.yz, dx, dy, w);
+    L = max(L, lineG(p.y, vec2(0.0, 1.0), dx, dy, w) * step(abs(p.x), ${FIELD.HW.toFixed(1)}));
+    float r = length(p);
+    L = max(L, lineG(r - 8.0, p / max(r, 1e-6), dx, dy, w));
+    L = max(L, 1.0 - smoothstep(0.36, 0.42, r));
+    vec2 q = vec2(p.x, abs(p.y));
+    float sy = p.y < 0.0 ? -1.0 : 1.0;                 // q.y = |p.y|: a derivada vira junto
+    vec2 qx = vec2(dx.x, dx.y * sy), qy = vec2(dy.x, dy.y * sy);
+    b = sdgBox(q - vec2(0.0, ${(FIELD.HH - 5.75).toFixed(2)}), vec2(13.0, 5.75));
+    L = max(L, lineG(b.x, b.yz, qx, qy, w));
+    b = sdgBox(q - vec2(0.0, ${(FIELD.HH - 2.3).toFixed(2)}), vec2(9.0, 2.3));
+    L = max(L, lineG(b.x, b.yz, qx, qy, w));
+    vec2 c = q - vec2(0.0, ${(FIELD.HH - 8.5).toFixed(2)});
+    float rc = length(c);
+    L = max(L, 1.0 - smoothstep(0.34, 0.40, rc));
+    L = max(L, lineG(rc - 7.2, c / max(rc, 1e-6), qx, qy, w) * step(q.y, ${(FIELD.HH - 8.5).toFixed(2)}));
+    return L;
+  }
+  float desgasteChao(vec2 fp){
+    float wear = smoothstep(7.5, 0.0, length(fp)) * 0.35 + smoothstep(9.0, 0.0, length(vec2(fp.x, abs(fp.y) - 33.0))) * 0.45;
+    return wear * smoothstep(0.35, 0.75, fbm(fp * 0.9));
+  }
+  // Distância (m) à linha mais próxima, só para saber onde há linha. As marcas
+  // do centro e do pênalti são discos: dentro deles a distância é 0.
+  float distLinhas(vec2 p){
+    const float mw = 0.11;
+    float d = abs(sdBox(p, vec2(${FIELD.HW.toFixed(1)}, ${FIELD.HH.toFixed(1)})));
+    d = min(d, abs(p.y) + (abs(p.x) > ${FIELD.HW.toFixed(1)} ? 1e3 : 0.0));
+    d = min(d, abs(length(p) - 8.0));
+    d = min(d, max(length(p) - 0.39 + mw, 0.0));
+    vec2 q = vec2(p.x, abs(p.y));
+    d = min(d, abs(sdBox(q - vec2(0.0, ${(FIELD.HH - 5.75).toFixed(2)}), vec2(13.0, 5.75))));
+    d = min(d, abs(sdBox(q - vec2(0.0, ${(FIELD.HH - 2.3).toFixed(2)}), vec2(9.0, 2.3))));
+    float dp = length(q - vec2(0.0, ${(FIELD.HH - 8.5).toFixed(2)}));
+    d = min(d, max(dp - 0.37 + mw, 0.0));
+    d = min(d, abs(dp - 7.2) + (q.y > ${(FIELD.HH - 8.5).toFixed(2)} ? 1e3 : 0.0));
+    return d;
+  }
+  vec4 dadosChao(vec2 fp){
+    return vec4(fbm(fp * 0.07), desgasteChao(fp) * 2.0, clamp(distLinhas(fp) * 0.25, 0.0, 1.0), smoothstep(0.45, 0.5, hexCell(fp * 0.55).x));
+  }`;
+
+// Poeira dos feixes de luz: a mesma fbm de 5 oitavas, só que periódica (cabe
+// numa textura que se repete). Cada pixel de feixe lia 20 hashes; agora lê um
+// texel. Período de 16 unidades de ruído = 64 m de estádio.
+const POEIRA_PERIODO = 16;
+const GLSL_FBM_PERIODICA = /* glsl */`
+  float vnoiseP(vec2 p, float per){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+    return mix(mix(hash12(mod(i, per)), hash12(mod(i + vec2(1,0), per)), f.x), mix(hash12(mod(i + vec2(0,1), per)), hash12(mod(i + vec2(1,1), per)), f.x), f.y); }
+  float fbmP(vec2 p, float per){ float v = 0., a = .5; for(int i=0;i<5;i++){ v += a*vnoiseP(p, per); p = p*2.0 + 17.0; per *= 2.0; a *= .5; } return v; }`;
+
+// Desenha uma vez, na GPU, numa textura: um quadrado de tela cheia com o shader dado.
+function assarTextura(renderer, largura, altura, fragmento, uniforms, opcoes = {}) {
+  const rt = new THREE.WebGLRenderTarget(largura, altura, Object.assign({
+    depthBuffer: false, stencilBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat,
+    minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false,
+  }, opcoes));
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: fragmento, depthTest: false, depthWrite: false,
+  });
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  quad.frustumCulled = false;
+  const cena = new THREE.Scene();
+  cena.add(quad);
+  const alvoAntes = renderer.getRenderTarget();
+  renderer.setRenderTarget(rt);
+  renderer.render(cena, new THREE.Camera());
+  renderer.setRenderTarget(alvoAntes);
+  mat.dispose(); quad.geometry.dispose();
+  return rt;
+}
+
+function assarChao(renderer, M) {
+  const W = Math.round(ASSADO.w * ASSADO.pxm), H = Math.round(ASSADO.h * ASSADO.pxm);
+  const rt = assarTextura(renderer, W, H, /* glsl */`
+    varying vec2 vUv; uniform vec4 uR;
+    ${GLSL_NOISE}
+    ${GLSL_CHAO}
+    void main(){ gl_FragColor = dadosChao(uR.xy + vUv * uR.zw); }`,
+    { uR: { value: new THREE.Vector4(ASSADO.x0, ASSADO.z0, ASSADO.w, ASSADO.h) } });
+  M._chao.uAssado.value = rt.texture;
+  M._chao.uAssadoOk.value = 1;
+  return rt;
+}
+
+function assarPoeira(renderer, M) {
+  const rt = assarTextura(renderer, 512, 512, /* glsl */`
+    varying vec2 vUv;
+    ${GLSL_NOISE}
+    ${GLSL_FBM_PERIODICA}
+    void main(){ gl_FragColor = vec4(vec3(fbmP(vUv * ${POEIRA_PERIODO.toFixed(1)}, ${POEIRA_PERIODO.toFixed(1)})), 1.0); }`,
+    {}, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  M.FX_Beam.uniforms.uPoeira.value = rt.texture;
+  M.FX_Beam.uniforms.uPoeiraOk.value = 1;
+  return rt;
+}
+
 // ───────────────────────── materiais FX ─────────────────────────
 function fxMaterials(U, T) {
   const mk = (u, fs, opts = {}) => {
@@ -289,44 +470,50 @@ function fxMaterials(U, T) {
   const M = {};
 
   // Gramado: PBR de verdade + linhas, faixas de corte e grade de energia por baixo.
+  // O que é fixo no chão vem assado (ver GLSL_CHAO); sem o assado (arena.assar
+  // não chamado ou falhou) o mesmo cálculo roda aqui, como era antes.
   const turf = new THREE.MeshStandardMaterial({ map: T.albedo, normalMap: T.normal, roughnessMap: T.rough, roughness: 1, metalness: 0, envMapIntensity: 0.55 });
   turf.normalScale.set(0.8, 0.8);
+  const chao = {
+    uAssado: { value: null }, uAssadoOk: { value: 0 },
+    uAssadoR: { value: new THREE.Vector4(ASSADO.x0, ASSADO.z0, 1 / ASSADO.w, 1 / ASSADO.h) },
+  };
   turf.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, chao);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWP;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
-        varying vec3 vWP; uniform float uTime, uGoal; uniform vec3 uEnergy, uBall; uniform vec4 uRip[8];
+        varying vec3 vWP; uniform float uTime, uGoal, uRipVivas, uAssadoOk; uniform vec3 uEnergy, uBall; uniform vec4 uRip[8];
+        uniform sampler2D uAssado; uniform vec4 uAssadoR;
         ${GLSL_NOISE}
-        float sdBox(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
-        float lineM(float d, float w){ float fw = fwidth(d) * 1.2 + 1e-4; return 1.0 - smoothstep(w * 0.5 - fw, w * 0.5 + fw, abs(d)); }
-        float fieldLines(vec2 p){
-          const float w = 0.22;
-          float L = lineM(sdBox(p, vec2(${FIELD.HW.toFixed(1)}, ${FIELD.HH.toFixed(1)})), w);
-          L = max(L, lineM(p.y, w) * step(abs(p.x), ${FIELD.HW.toFixed(1)}));
-          L = max(L, lineM(length(p) - 8.0, w));
-          L = max(L, 1.0 - smoothstep(0.36, 0.42, length(p)));
-          vec2 q = vec2(p.x, abs(p.y));
-          L = max(L, lineM(sdBox(q - vec2(0.0, ${(FIELD.HH - 5.75).toFixed(2)}), vec2(13.0, 5.75)), w));
-          L = max(L, lineM(sdBox(q - vec2(0.0, ${(FIELD.HH - 2.3).toFixed(2)}), vec2(9.0, 2.3)), w));
-          L = max(L, 1.0 - smoothstep(0.34, 0.40, length(q - vec2(0.0, ${(FIELD.HH - 8.5).toFixed(2)}))));
-          L = max(L, lineM(length(q - vec2(0.0, ${(FIELD.HH - 8.5).toFixed(2)})) - 7.2, w) * step(q.y, ${(FIELD.HH - 8.5).toFixed(2)}));
-          return L;
-        }`)
+        ${GLSL_CHAO}
+        float lineM(float d, float w){ float fw = fwidth(d) * 1.2 + 1e-4; return 1.0 - smoothstep(w * 0.5 - fw, w * 0.5 + fw, abs(d)); }`)
       .replace("#include <map_fragment>", `#include <map_fragment>
         vec2 fp = vWP.xz;
+        vec2 dpx = dFdx(fp), dpy = dFdy(fp);            // fora de qualquer if (ver lineG)
         float inF = 1.0 - step(0.0, sdBox(fp, vec2(${FIELD.HW.toFixed(1)}, ${FIELD.HH.toFixed(1)})));
+        // if, não ?: — o ?: pode sair compilado com os dois lados calculados.
+        // Sem o assado: b = 0 (linha calculada em todo pixel) e a < 0 (hexágono também).
+        vec4 asd;
+        if (uAssadoOk > 0.5) asd = texture2D(uAssado, (fp - uAssadoR.xy) * uAssadoR.zw);
+        else asd = vec4(fbm(fp * 0.07), desgasteChao(fp) * 2.0, 0.0, -1.0);
         float stripe = mod(floor((fp.y + ${FIELD.HH.toFixed(1)}) / 4.75), 2.0);
-        float macro = fbm(fp * 0.07);
-        vec3 grass = diffuseColor.rgb * mix(0.86, 1.1, stripe) * (0.82 + 0.36 * macro);
-        float wear = smoothstep(7.5, 0.0, length(fp)) * 0.35 + smoothstep(9.0, 0.0, length(vec2(fp.x, abs(fp.y) - 33.0))) * 0.45;
-        grass = mix(grass, grass * vec3(1.25, 1.1, 0.75), wear * smoothstep(0.35, 0.75, fbm(fp * 0.9)));
-        vec3 hx = hexCell(fp * 0.85);
-        vec3 tech = vec3(0.028, 0.031, 0.038) * (0.75 + 0.5 * hash12(hx.yz));
-        tech *= 1.0 - 0.6 * smoothstep(0.43, 0.5, hx.x);
-        float lines = fieldLines(fp);
+        vec3 grass = diffuseColor.rgb * mix(0.86, 1.1, stripe) * (0.82 + 0.36 * asd.r);
+        grass = mix(grass, grass * vec3(1.25, 1.1, 0.75), asd.g * 0.5);
+        // Fora do campo (piso técnico): os hexágonos só são calculados onde aparecem
+        vec3 tech = vec3(0.0), hgFora = vec3(0.0);
+        if (inF < 0.5) {
+          vec3 hx = hexCell(fp * 0.85);
+          tech = vec3(0.028, 0.031, 0.038) * (0.75 + 0.5 * hash12(hx.yz));
+          tech *= 1.0 - 0.6 * smoothstep(0.43, 0.5, hx.x);
+          hgFora = hexCell(fp * 0.55);
+        }
+        // A linha encosta em quem está a menos de meia largura + 1,2 pegadas de
+        // pixel dela (lineG); a folga cobre o arredondamento da textura.
+        float lines = 0.0;
+        if (asd.b * 4.0 < 0.19 + 1.2 * (length(dpx) + length(dpy))) lines = linhasCampo(fp, dpx, dpy);
         vec3 fcol = mix(tech, grass, inF);
         fcol = mix(fcol, vec3(0.86, 0.9, 0.92), lines);
         diffuseColor.rgb = fcol;`)
@@ -335,17 +522,27 @@ function fxMaterials(U, T) {
         roughnessFactor = mix(roughnessFactor, 0.6, lines);`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(0.5, 0.78, 1.0) * lines * (0.1 + uGoal * 0.8);
-        vec3 hg = hexCell(fp * 0.55);
-        float hedge = smoothstep(0.45, 0.5, hg.x);
+        vec3 hg = hgFora;
         vec2 db = fp - uBall.xz;
         float prox = exp(-dot(db, db) / 4.5) * 0.7 * smoothstep(4.0, 0.3, uBall.y);
         float rip = 0.0;
-        for (int i = 0; i < 8; i++){
-          vec4 r = uRip[i]; float age = uTime - r.w;
-          if (age < 0.0 || age > 3.5) continue;
-          float d = length(fp - r.xz), t = (d - age * 15.0) / 1.8;   // t*t, não pow(t, 2.0): pow de base negativa é indefinido no GLSL
-          rip += exp(-t * t) * exp(-age * 1.2) * r.y;
+        // uRipVivas: quantas ondas ainda correm (o jogo conta a cada quadro). Sem
+        // nenhuma, o laço inteiro fica de fora — é o caso na maior parte do tempo.
+        if (uRipVivas > 0.5) {
+          for (int i = 0; i < 8; i++){
+            vec4 r = uRip[i]; float age = uTime - r.w;
+            if (age < 0.0 || age > 3.5) continue;
+            float d = length(fp - r.xz), t = (d - age * 15.0) / 1.8;   // t*t, não pow(t, 2.0): pow de base negativa é indefinido no GLSL
+            rip += exp(-t * t) * exp(-age * 1.2) * r.y;
+          }
         }
+        // Borda dos hexágonos: exata onde acende (perto da bola, na onda, no gol);
+        // no resto do campo só o brilho de fundo (0,012), que pode vir assado.
+        float realce = prox + rip * 2.0 + uGoal * 0.45;
+        float hedge;
+        if (inF < 0.5) hedge = smoothstep(0.45, 0.5, hg.x);
+        else if (asd.a < 0.0 || realce > 0.003) hedge = smoothstep(0.45, 0.5, hexCell(fp * 0.55).x);
+        else hedge = asd.a;
         float cell = 0.6 + 0.4 * sin(uTime * 1.6 + hg.y * 0.8 + hg.z * 1.7);
         float grid = hedge * (0.012 * inF + prox + rip * 2.0 + uGoal * 0.45 * inF) + (1.0 - inF) * hedge * 0.07 * cell;
         totalEmissiveRadiance += uEnergy * grid;
@@ -358,7 +555,7 @@ function fxMaterials(U, T) {
 
   // Gaiola de campo de força: hexágonos que acendem perto da bola/jogador e com impactos.
   M.FX_Field = mk({ uI: { value: 1 } }, /* glsl */`
-    uniform vec3 uBall, uPlayer; uniform vec4 uHits[4]; uniform float uI;
+    uniform vec3 uBall, uPlayer; uniform vec4 uHits[4]; uniform float uI, uHitsVivos;
     void main(){
       vec2 m = vUv * 4.0;
       vec3 h = hexCell(m * 1.15);
@@ -366,8 +563,11 @@ function fxMaterials(U, T) {
       float dB = distance(vWP, uBall), dP = distance(vWP, uPlayer);
       float prox = exp(-dB * dB / 9.0) * 1.6 + exp(-dP * dP / 12.0) * 0.45;
       float hit = 0.0;
-      for (int i = 0; i < 4; i++){ vec4 r = uHits[i]; float age = uTime - r.w; if (age < 0.0 || age > 2.5) continue;
-        float d = distance(vWP, r.xyz), t = (d - age * 11.0) / 1.4; hit += exp(-t * t) * exp(-age * 1.6) + exp(-d * d / 6.0) * exp(-age * 5.0) * 2.0; }
+      // uHitsVivos: impactos ainda acesos (contados pelo jogo); sem nenhum, sem laço
+      if (uHitsVivos > 0.5) {
+        for (int i = 0; i < 4; i++){ vec4 r = uHits[i]; float age = uTime - r.w; if (age < 0.0 || age > 2.5) continue;
+          float d = distance(vWP, r.xyz), t = (d - age * 11.0) / 1.4; hit += exp(-t * t) * exp(-age * 1.6) + exp(-d * d / 6.0) * exp(-age * 5.0) * 2.0; }
+      }
       float wall = 1.0 - abs(normalize(vWN).y);
       float fres = pow(max(1.0 - abs(dot(normalize(vWN), normalize(vView))), 0.0), 3.0);   // max(): pow de base negativa é NaN
       float scan = smoothstep(0.985, 1.0, sin(vWP.y * 1.2 - uTime * 2.0)) * 0.25;
@@ -449,12 +649,17 @@ function fxMaterials(U, T) {
       #include <fog_fragment>
     }`);
 
-  M.FX_Beam = mk({ uI: { value: 1 } }, /* glsl */`
-    uniform float uI;
+  // Poeira: textura assada da fbm periódica (assarPoeira); sem ela, a fbm aqui mesmo.
+  M.FX_Beam = mk({ uI: { value: 1 }, uPoeira: { value: null }, uPoeiraOk: { value: 0 } }, /* glsl */`
+    uniform float uI, uPoeiraOk; uniform sampler2D uPoeira;
     void main(){
       float along = clamp(vUv.y, 0.0, 1.0);
       float facing = abs(dot(normalize(vWN), normalize(vView)));
-      float dust = 0.55 + 0.9 * fbm(vWP.xz * 0.25 + vec2(vWP.y * 0.3, uTime * 0.05));
+      vec2 pp = vWP.xz * 0.25 + vec2(vWP.y * 0.3, uTime * 0.05);
+      float n;
+      if (uPoeiraOk > 0.5) n = texture2D(uPoeira, pp * ${(1 / POEIRA_PERIODO).toFixed(6)}).r;
+      else n = fbm(pp);
+      float dust = 0.55 + 0.9 * n;
       float a = pow(facing, 2.2) * pow(1.0 - along, 1.8) * 0.022 * dust;
       gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * a * uI, 1.0);
     }`, { additive: true, side: THREE.DoubleSide, fog: false });
@@ -550,11 +755,16 @@ function fxMaterials(U, T) {
   M.FX_Glass = new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.06, metalness: 0.9, emissive: 0xffffff, emissiveMap: glassCanvas(), emissiveIntensity: 0.9 });
   M.FX_Glass.emissiveMap.repeat.set(1, 1);
   M._ads = ads;
+  M._chao = chao;
   return M;
 }
 
 // ───────────────────────── carga ─────────────────────────
 export async function loadArena(manager, U) {
+  // Quantas ondas no chão e impactos na gaiola ainda correm. Quem não conta
+  // (a página de prévia) fica com o laço sempre ligado, como era antes.
+  if (!U.uRipVivas) U.uRipVivas = { value: 8 };
+  if (!U.uHitsVivos) U.uHitsVivos = { value: 4 };
   const tl = new THREE.TextureLoader(manager);
   const tex = async (n, srgb) => {
     const t = await tl.loadAsync(BASE + n);
@@ -598,5 +808,14 @@ export async function loadArena(manager, U) {
 
   const group = new THREE.Group();
   group.add(root, crowd, phones, sky);
-  return { group, root, M, board, crowd, phones, sky };
+  // Assa o chão e a poeira dos feixes (uma vez, antes do primeiro quadro). Se a
+  // GPU recusar o alvo de render, os shaders seguem no cálculo por pixel.
+  let assado = false;
+  const assar = (renderer) => {
+    if (assado) return;
+    assado = true;
+    try { assarChao(renderer, M); } catch (e) { console.warn("[arena] chão não assou, segue calculado por pixel:", e); }
+    try { assarPoeira(renderer, M); } catch (e) { console.warn("[arena] poeira não assou, segue calculada por pixel:", e); }
+  };
+  return { group, root, M, board, crowd, phones, sky, assar };
 }

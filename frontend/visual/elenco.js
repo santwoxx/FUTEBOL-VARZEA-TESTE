@@ -160,6 +160,9 @@ function criarElenco(roster, kits) {
       if (c.anime && c.anime.id === id) { if (cfg) marcarKit(c, cfg); return true; }
       if (c.anime) E.despir(c);
       const a = createAnime(K.asset, K.entry, "neon", { foot: c.foot === -1 ? -1 : 1 });
+      if (K.pernas === undefined) {
+        try { K.pernas = medirPernas(a); } catch (e) { K.pernas = null; }
+      }
       const cena = a.root.children[0];
       a.root.remove(cena);
       c.root.add(cena);
@@ -207,6 +210,7 @@ function criarElenco(roster, kits) {
         },
       };
       c.anime = A;
+      c.pernaDims = K.pernas || null;
       c.hips.visible = false;
       // O jogo troca o uniforme por updateJerseyAndTattoos(cfg); guardamos o cfg
       // (a camisa listrada vira textura e a cor do material fica branca).
@@ -230,6 +234,7 @@ function criarElenco(roster, kits) {
       A.mesh.skeleton.dispose();
       c.hips.visible = true;
       c.anime = null;
+      c.pernaDims = null;
       E.vestidos.delete(c);
     },
 
@@ -311,6 +316,59 @@ function criarElenco(roster, kits) {
     },
   };
   return E;
+}
+
+// Medidas da perna do personagem, em pé, em unidades do root: a corrida do jogo
+// (PASSADA, no index.html) põe o pé no chão por IK com elas. As do boneco de
+// peças não servem: a coxa do elenco é 2,6 cm maior, a junta do quadril fica
+// 5,5 cm mais alta e o tornozelo, 5 cm acima da sola (no boneco, quase nela).
+// Uma vez por personagem, logo depois de criado (pose de repouso).
+function medirPernas(a) {
+  a.root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(a.root.matrixWorld).invert();
+  const P = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+  const quadril = P(a.hips);
+  const y0 = a.hips.position.y;
+  a.hips.position.y = y0 + 0.1; a.root.updateMatrixWorld(true);
+  const ganho = (P(a.hips).y - quadril.y) / 0.1 || 1;
+  a.hips.position.y = y0; a.root.updateMatrixWorld(true);
+  const lados = ["left", "right"].map((s) => ({ coxa: a[s + "UpperLeg"], joelho: a[s + "LowerLeg"], pe: a[s + "Foot"] }));
+  const junta = lados.map((l) => P(l.coxa).sub(quadril).toArray());
+  const media = (f) => (f(lados[0]) + f(lados[1])) / 2;
+  const coxa = media((l) => P(l.coxa).distanceTo(P(l.joelho)));
+  const canela = media((l) => P(l.joelho).distanceTo(P(l.pe)));
+  // sola, calcanhar e ponta: vértices presos ao osso de cada pé
+  const mesh = a.meshes[0], g = mesh.geometry, pos = g.attributes.position;
+  const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ossos = mesh.skeleton.bones;
+  const alvo = lados.map((l) => ossos.indexOf(l.pe));
+  const pts = [[], []], v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    let mb = -1, mw = -1;
+    for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > mw) { mw = w; mb = si.getComponent(i, k); } }
+    const j = alvo.indexOf(mb);
+    if (j < 0 || mw < 0.5) continue;
+    v.fromBufferAttribute(pos, i); mesh.applyBoneTransform(i, v);
+    v.applyMatrix4(mesh.matrixWorld).applyMatrix4(inv);
+    pts[j].push(v.x, v.y, v.z);
+  }
+  const pe = pts.map((p, j) => {
+    const o = P(lados[j].pe);
+    let minY = Infinity;
+    for (let k = 1; k < p.length; k += 3) minY = Math.min(minY, p[k]);
+    let z0 = Infinity, z1 = -Infinity;
+    for (let k = 0; k < p.length; k += 3) if (p[k + 1] < minY + 0.015) { z0 = Math.min(z0, p[k + 2]); z1 = Math.max(z1, p[k + 2]); }
+    return { tornozelo: o.y - minY, calcanhar: o.z - z0, ponta: z1 - o.z };
+  });
+  if (!pe.every((p) => isFinite(p.tornozelo) && isFinite(p.calcanhar) && isFinite(p.ponta))) return null;
+  return {
+    quadrilY: quadril.y, quadrilZ: quadril.z, ganho, junta, coxa, canela,
+    tornozelo: (pe[0].tornozelo + pe[1].tornozelo) / 2,
+    calcanhar: (pe[0].calcanhar + pe[1].calcanhar) / 2,
+    // ponta em que o pé gira ao erguer o calcanhar: a última da sola. Medido na
+    // bancada da corrida: girando ali a biqueira entra 0,9 cm no gramado no pique
+    // (pé a 56°); com o giro 8% mais atrás, entrava 1,6 cm.
+    ponta: (pe[0].ponta + pe[1].ponta) / 2,
+  };
 }
 
 function marcarKit(c, cfg) {

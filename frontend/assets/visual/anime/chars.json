@@ -34,7 +34,7 @@
     "core": "#0a0c12",
     "accent": "#2ad4ff"
    },
-   "verts": 29379
+   "verts": 36715
   },
   {
    "id": "yuna",
@@ -52,7 +52,7 @@
     "core": "#120c16",
     "accent": "#ff4fd1"
    },
-   "verts": 29170
+   "verts": 36645
   },
   {
    "id": "ryo",
@@ -70,7 +70,7 @@
     "core": "#0b0b0e",
     "accent": "#ff3b2f"
    },
-   "verts": 32897
+   "verts": 39693
   },
   {
    "id": "mika",
@@ -88,7 +88,7 @@
     "core": "#0c1016",
     "accent": "#47f0ff"
    },
-   "verts": 29853
+   "verts": 36730
   }
  ]
 }

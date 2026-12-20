@@ -54,13 +54,15 @@ def head_params(kind):
         jaw_a=(0.055, 0.40, 0.285), jaw_b=(0.150, 0.085, 0.085),   # cone da face: bochecha -> queixo
         jaw_sx=1.0, jaw_sf=1.16, jaw_k=0.075,
         nose=(0.020, 0.028, 0.050), nose_z=0.285,
-        neck=((0.0, -0.05, 0.22), (0.0, -0.10, -0.60), 0.150),
+        # pescoço de atleta (0,15 deixava fino): mais grosso e um pouco para trás,
+        # para a linha da mandíbula continuar marcada
+        neck=((0.0, -0.08, 0.20), (0.0, -0.13, -0.78), 0.215),
         eye_z=0.40,
     )
     if kind == "f":
         P.update(cr=(-0.04, 0.585, 0.330, 0.400, 0.415),
                  jaw_a=(0.050, 0.405, 0.282), jaw_b=(0.145, 0.078, 0.070),
-                 nose=(0.016, 0.022, 0.040), neck=((0.0, -0.05, 0.22), (0.0, -0.10, -0.60), 0.128))
+                 nose=(0.016, 0.022, 0.040), neck=((0.0, -0.08, 0.20), (0.0, -0.12, -0.78), 0.168))
     return P
 
 

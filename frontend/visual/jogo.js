@@ -229,8 +229,13 @@ function criarHalos(arena, scene) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("aNor", new THREE.BufferAttribute(nor, 3));
+  // O sprite cobre só até onde o halo ainda aparece (K = 0,55 do raio antigo).
+  // O véu largo e fraco (5%) que ia até a borda saiu: medido no Redmi, os 38
+  // sprites cheios custavam 3,5 a 6,7 ms por quadro só de pixels somados, e
+  // com 0,55 do tamanho são 30% dos pixels para o mesmo miolo e a mesma auréola.
+  const K = 0.55;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uPx: { value: 800 }, uCor: { value: new THREE.Color(1.0, 0.93, 0.82) }, uI: { value: 1 }, uTam: { value: 18 } },
+    uniforms: { uPx: { value: 800 }, uCor: { value: new THREE.Color(1.0, 0.93, 0.82) }, uI: { value: 1 }, uTam: { value: 18 * K } },
     vertexShader: /* glsl */`
       attribute vec3 aNor; uniform float uPx, uTam; varying float vK;
       void main(){
@@ -238,7 +243,7 @@ function criarHalos(arena, scene) {
         vec4 mv = viewMatrix * wp;
         gl_Position = projectionMatrix * mv;
         vK = smoothstep(-0.15, 0.45, dot(normalize(cameraPosition - wp.xyz), aNor));
-        gl_PointSize = vK > 0.0 ? clamp(uTam * uPx / -mv.z, 2.0, 256.0) : 0.0;
+        gl_PointSize = vK > 0.0 ? clamp(uTam * uPx / -mv.z, 2.0, 160.0) : 0.0;
       }`,
     fragmentShader: /* glsl */`
       uniform vec3 uCor; uniform float uI; varying float vK;
@@ -246,9 +251,10 @@ function criarHalos(arena, scene) {
         vec2 q = gl_PointCoord * 2.0 - 1.0;
         float r2 = dot(q, q);
         if (r2 > 1.0) discard;
-        // miolo (~1,4 m de raio) + auréola larga e fraca: o véu que o bloom
-        // deixava na cobertura em volta da fileira de refletores
-        float h = (exp(-r2 * 40.0) * 0.85 + exp(-r2 * 9.0) * 0.12 + exp(-r2 * 2.2) * 0.05) * (1.0 - r2);
+        // raio na escala de antes (o sprite encolheu, o halo não): miolo
+        // (~1,4 m) + auréola, com a borda apagando suave
+        float f = r2 * ${(K * K).toFixed(4)};
+        float h = (exp(-f * 40.0) * 0.85 + exp(-f * 9.0) * 0.12) * (1.0 - r2);
         gl_FragColor = vec4(uCor * h * vK * uI, 1.0);
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -257,6 +263,68 @@ function criarHalos(arena, scene) {
   pts.frustumCulled = false; pts.renderOrder = 7; pts.userData.noAO = true;
   scene.add(pts);
   return pts;
+}
+
+// Sombras de contato (celular). No Redmi a passada do mapa de sombra custava
+// 5 a 7 ms por quadro, e o que ela desenhava era só a bola, as traves e os
+// postes: os atletas de longe já não projetavam sombra (sombraAte do elenco).
+// Sem mapa de sombra, um disco escuro e macio sob cada atleta e sob a bola,
+// num draw call só, que ainda aterra todos eles em vez de um ou dois.
+function criarSombrasContato(scene, max) {
+  const g = new THREE.PlaneGeometry(1, 1);
+  g.rotateX(-Math.PI / 2);
+  const forca = new THREE.InstancedBufferAttribute(new Float32Array(max), 1);
+  g.setAttribute("aForca", forca);
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: /* glsl */`
+      attribute float aForca; varying vec2 vQ; varying float vF;
+      void main(){
+        vQ = uv * 2.0 - 1.0; vF = aForca;
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */`
+      varying vec2 vQ; varying float vF;
+      void main(){
+        float r = dot(vQ, vQ);
+        if (r > 1.0) discard;
+        // miolo escuro e borda macia (com 1-r² a sombra sumia no gramado)
+        float a = smoothstep(1.0, 0.2, sqrt(r));
+        gl_FragColor = vec4(0.0, 0.0, 0.0, a * vF);
+      }`,
+    transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  mat.userData.cfCru = true;               // preto não precisa de tone mapping
+  const mesh = new THREE.InstancedMesh(g, mat, max);
+  mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.count = 0;
+  mesh.userData.noAO = true; mesh.userData.cfOverlay = true;
+  scene.add(mesh);
+  const m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), esc = new THREE.Vector3(), q = new THREE.Quaternion();
+  let n = 0;
+  const por = (x, z, alt, diam, f) => {
+    if (n >= max || !(f > 0.01)) return;
+    // no ar a sombra abre e clareia
+    const k = 1 + Math.max(0, alt) * 0.35;
+    m4.compose(pos.set(x, 0.015, z), q, esc.set(diam * k, 1, diam * k));
+    mesh.setMatrixAt(n, m4);
+    forca.array[n] = f / (k * k);
+    n++;
+  };
+  return {
+    mesh,
+    atualizar(chars, emCampo, bola) {
+      n = 0;
+      for (const c of chars) {
+        if (!emCampo(c)) continue;
+        const p = c.root.position, s = c.root.scale.x || 1;
+        por(p.x, p.z, p.y, 1.15 * s, 0.62 * Math.max(0, 1 - p.y / 3));
+      }
+      if (bola) por(bola.x, bola.z, bola.y - 0.22, 0.6, 0.6 * Math.max(0, 1 - (bola.y - 0.22) / 5));
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+      forca.needsUpdate = true;
+    },
+  };
 }
 
 // ───────────────────────── aplicação ─────────────────────────
@@ -277,6 +345,12 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   scene.environment = pm.fromEquirectangular(hdr).texture;
   scene.environmentIntensity = 0.5;
   hdr.dispose(); pm.dispose();
+  // Celular: o reflexo do ambiente (IBL) em todo material PBR da arena custava
+  // ~4,5 ms de 23 por quadro no Redmi (duas amostras de mapa filtrado por pixel)
+  // e, lado a lado, a arena sem ele sai igual: o que muda é a bola, que escurece.
+  // Então ele fica só na bola (ver prepararBola), que ocupa poucos pixels.
+  const envBola = scene.environment;
+  if (direto) scene.environment = null;
   scene.background = null;
   scene.fog = new THREE.FogExp2(0x070b18, 0.0019);
   camera.far = 3000; camera.updateProjectionMatrix();
@@ -304,6 +378,20 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   post.syncSize();
   // Sem bloom, os refletores ganham halo próprio (ver criarHalos).
   const halos = direto ? criarHalos(arena, scene) : null;
+  // Celular sem mapa de sombra (index.html desliga no desenho direto): sombras
+  // de contato no lugar (ver criarSombrasContato).
+  const sombras = direto ? criarSombrasContato(scene, 16) : null;
+  // A luz de estúdio do lobby fica em intensidade 0 durante o jogo, mas luz
+  // apagada continua sendo calculada em cada pixel do gramado, da torcida e da
+  // arquibancada: no Redmi eram 3,8 ms por quadro. Os atletas anime têm luz
+  // própria (não usam as da cena), então no celular ela sai de vez.
+  if (direto && lobby) lobby.visible = false;
+  // Gaiola do campo de força: no celular só calcula a grade onde ela acende
+  // (ver FX_Field em arena.js).
+  if (direto && arena.M.FX_Field) {
+    arena.M.FX_Field.defines = Object.assign({}, arena.M.FX_Field.defines, { CF_LEVE: 1 });
+    arena.M.FX_Field.needsUpdate = true;
+  }
 
   // efeitos
   const fx = {
@@ -313,7 +401,10 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
     trilhaPe: new Trail(scene, { n: 28, width: 0.14 }),
     runa: makeRune(scene),
     raios: new Lightning(scene),
-    luzes: Q0.luzes > 0 ? new FlashLights(scene, Q0.luzes) : null,
+    // Luzes de flash (gol, chute forte): no celular não. Apagadas na maior
+    // parte do tempo, custavam 2,3 ms por quadro no Redmi pelo mesmo motivo
+    // da luz do lobby.
+    luzes: Q0.luzes > 0 && !direto ? new FlashLights(scene, Q0.luzes) : null,
     fantasmas: new Fantasmas(scene, 6),
   };
   fx.fantasmas.limite = Q.fantasmas;
@@ -737,7 +828,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
 
   // ───── API ─────
   const api = {
-    U, arena, post, fx, halos,
+    U, arena, post, fx, halos, sombras,
     get qualidadeAtual() { return Q; },
     // Para inspeção pelo console (window.cfVisual.api.depurar): estado interno
     // e o efeito de gol sob demanda. Não mexe em nada do jogo.
@@ -765,9 +856,10 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
 
     prepararBola(mesh) {
       if (!mesh) return;
-      const look = createBallLook(FIELD.BALL_R);
+      const look = createBallLook(FIELD.BALL_R, { leve: direto });
       if (mesh.geometry) mesh.geometry.dispose();
       if (mesh.material) { if (mesh.material.map) mesh.material.map.dispose(); mesh.material.dispose(); }
+      if (direto && envBola) { look.mat.envMap = envBola; look.mat.envMapIntensity = 0.5; }
       mesh.geometry = look.geo; mesh.material = look.mat;
       mesh.castShadow = true; mesh.receiveShadow = false;
       bolaU = look.U;
@@ -776,7 +868,10 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
     qualidade(nome) {
       Q = QUALIDADE[nome] || Q;
       post.configure(Q);
-      arena.crowd.setDensity(Q.torcida);
+      // No celular a torcida era a peça mais cara (8,7 ms no Redmi, ~500 mil
+      // triângulos em 0,6). Ela é afinada por igual em cada fatia da
+      // arquibancada (ver buildCrowd), então 0,4 continua cheia de longe.
+      arena.crowd.setDensity(direto ? Math.min(Q.torcida, 0.4) : Q.torcida);
       fx.fantasmas.limite = Q.fantasmas;
       const p = arena.M.FX_Pitch;
       for (const t of [p.map, p.normalMap, p.roughnessMap]) {
@@ -840,6 +935,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
 
       acompanharBola(dt, E);
       if (jogando) acompanharChars(dt, E);
+      if (sombras) sombras.atualizar(iterChars(E), emCampo, E.bola);
 
       // super chute
       if (E.superAtivo && jogando) superCarga(E, realDt);

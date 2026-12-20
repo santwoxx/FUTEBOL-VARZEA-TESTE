@@ -4,10 +4,18 @@ import * as THREE from "three";
 import { FIELD } from "./common.js";
 
 // Só a aparência (geometria + material), para quem já tem a própria física — o jogo.
-export function createBallLook(R = FIELD.BALL_R) {
+// Bola branca: painéis brancos, núcleos dos pentágonos em cinza claro e
+// costuras cinza. A energia (cor do time) só acende com carga (super, chute
+// forte). As bordas são suavizadas pela derivada da tela (fwidth): com largura
+// fixa elas viravam um chuvisco brilhante quando a bola fica pequena na tela.
+// `leve` (celular): o mesmo desenho em MeshStandardMaterial, sem a segunda
+// camada de verniz do MeshPhysicalMaterial.
+export function createBallLook(R = FIELD.BALL_R, { leve = false } = {}) {
   const geo = new THREE.IcosahedronGeometry(R, 12);
   const U = { uEnergy: { value: new THREE.Color(0.1, 0.75, 1) }, uCharge: { value: 0 }, uTime: { value: 0 } };
-  const mat = new THREE.MeshPhysicalMaterial({ color: 0xf2f4f7, roughness: 0.32, metalness: 0.0, clearcoat: 0.8, clearcoatRoughness: 0.12 });
+  const mat = leve
+    ? new THREE.MeshStandardMaterial({ color: 0xf7f8fa, roughness: 0.3, metalness: 0.0 })
+    : new THREE.MeshPhysicalMaterial({ color: 0xf7f8fa, roughness: 0.32, metalness: 0.0, clearcoat: 0.8, clearcoatRoughness: 0.12 });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -28,19 +36,21 @@ export function createBallLook(R = FIELD.BALL_R) {
         vec3 n = normalize(vObjP);
         float d1 = -1.0, d2 = -1.0;
         for (int i = 0; i < 12; i++){ float d = dot(n, icoV(i)); if (d > d1){ d2 = d1; d1 = d; } else if (d > d2) d2 = d; }
-        float pent = smoothstep(0.966, 0.972, d1);                 // núcleo escuro dos painéis
-        float pRing = 1.0 - smoothstep(0.0, 0.0035, abs(d1 - 0.957)); // anel de energia em volta
-        float seam = 1.0 - smoothstep(0.0, 0.012, d1 - d2);        // costura entre células
-        float hexSeam = 1.0 - smoothstep(0.0, 0.01, abs(fract(acos(clamp(d1,-1.,1.)) * 9.5) - 0.5) - 0.46);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.04, 0.05), max(pent, pRing * 0.9));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05), max(seam, hexSeam * (1.0 - pent)) * 0.85);
-        float glowMask = max(max(seam, pRing), hexSeam * (1.0 - pent) * (0.3 + 0.3 * uCharge));`)
+        // meia largura da borda em unidades de d, nunca menor que ~1 pixel
+        float wP = max(fwidth(d1) * 0.75, 0.002);
+        float wS = max(fwidth(d1 - d2) * 0.75, 0.004);
+        float pent = smoothstep(0.966 - wP, 0.966 + wP, d1);                 // núcleo dos pentágonos
+        float pRing = 1.0 - smoothstep(0.0, 0.0035 + wP, abs(d1 - 0.957));  // anel em volta
+        float seam = 1.0 - smoothstep(0.0, 0.010 + wS, d1 - d2);           // costura entre painéis
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.76, 0.8), pent * 0.85);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.45, 0.5), max(seam * 0.75, pRing * 0.6));
+        float glowMask = max(seam, pRing);`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-        // em repouso as costuras só acendem de leve (senão a bola inteira tinge da cor do time)
-        totalEmissiveRadiance += uEnergy * glowMask * (0.45 + uCharge * 7.0) * (0.85 + 0.15 * sin(uTime * 8.0));
+        // em repouso a bola fica branca; a energia só acende com carga
+        totalEmissiveRadiance += uEnergy * glowMask * uCharge * 7.0 * (0.85 + 0.15 * sin(uTime * 8.0));
         totalEmissiveRadiance += uEnergy * pent * uCharge * 1.5;`);
   };
-  mat.customProgramCacheKey = () => "cfBall";
+  mat.customProgramCacheKey = () => (leve ? "cfBallLeve" : "cfBall");
   return { geo, mat, U };
 }
 

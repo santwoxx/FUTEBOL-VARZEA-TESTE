@@ -36,21 +36,24 @@ function angleLerp(a, b, t) {
 }
 
 // Carrinho (slide tackle) — espelha o objeto TACKLE de frontend/index.html.
-// Deslize longo: o contato e checado a cada tick enquanto o corpo esta no chao.
+// Carrinho rapido: o contato e checado a cada tick enquanto o corpo esta no chao.
 const TACKLE = {
-  duration:  0.85,  // duracao da acao (s)
-  recover:   0.35,  // trava extra depois de levantar, antes de poder agir de novo
-  speed:     15.5,  // impulso inicial do deslize
-  drag:       3.5,  // atrito do gramado durante o deslize
-  brake:      3.2,  // multiplicador de atrito na levantada
-  glideEnd:  0.62,  // fracao da acao em que o corpo sai do chao
+  duration:  0.62,  // duracao da acao (s)
+  recover:   0.12,  // trava extra depois de levantar, antes de poder agir de novo
+  speed:     17.0,  // impulso inicial do deslize
+  drag:       4.0,  // atrito do gramado durante o deslize
+  brake:      3.4,  // multiplicador de atrito na levantada
+  glideEnd:  0.55,  // fracao da acao em que o corpo sai do chao
   reachBall: 2.05,  // alcance da perna esticada na bola
   reachFoe:  1.85,  // alcance do corpo no adversario
-  // Carrinho limpo: quem estava conduzindo leva um susto curto em vez de cair.
-  // Nao derruba (derrubar e falta), mas tira o proximo movimento dele — e o
-  // que paga o risco de se jogar no chao para tirar a bola.
-  reachOwner: 2.40, // alcance do susto em quem conduzia
-  stunOwner:  0.30, // atordoamento (s) de quem perdeu a bola no carrinho limpo
+  // Carrinho limpo na bola: quem estava conduzindo vai ao chao, mas NAO e
+  // falta — a perna pegou a bola primeiro. E o que paga o risco de se jogar
+  // no chao para tirar a bola: ele fica fora do lance ate levantar.
+  // Alcance do tombo em quem conduzia. A perna pega a bola a ~2m e a bola
+  // anda ~0,9m a frente do pe dele: de frente, ele esta a ~2,9m no contato.
+  reachOwner: 3.00,
+  quedaOwner: 1.00, // tempo (s) caido de quem perdeu a bola no carrinho limpo
+  stunOwner:  0.30, // goleiro com a bola nas maos nao cai: so um susto curto
   shoveOwner: 3.2,  // empurrao no sentido do deslize
   stunFoul:   1.6   // tombo completo de quem sofreu falta
 };
@@ -174,6 +177,10 @@ const GOLEIRO = {
   recupMerg:      0.30, // trava extra depois de cair, antes de agir de novo
   janelaEncaixe:  0.45, // tempo em que o botao de encaixar deixa a defesa virar posse
   encaixeVelMax:  30.0, // acima disso nem encaixando segura: espalma
+  encaixeAuto:    19.0, // abaixo disso (e baixa) encaixa sozinho, sem segurar nada
+  encaixeAutoAlt: 1.90,
+  imaAlcance:     7.00, // mergulho para o lado certo corrige o voo ate este tanto
+  imaVel:         12.0, // ...sem passar desta velocidade lateral
   socoForca:      17.0, // velocidade que o soco imprime na bola
   socoAlcance:    2.60,
   durSoco:        0.40,
@@ -191,6 +198,72 @@ const CALL = {
   bonus: 1.4,   // peso na escolha do alvo do passe (o dot vai de -1 a 1)
   raio:  34     // longe demais para receber, o pedido nao conta
 };
+
+// Cruzamento e cabeceio. Espelhado em frontend/index.html (jogo local e a
+// predicao do online, bloco <mp-pred>).
+//
+// O cruzamento e um passe pelo alto resolvido para a bola CHEGAR no ponto
+// mirado na altura da cabeca, ja descendo: quem esta la so precisa pular. O
+// tempo de voo cresce com a distancia (tenso de perto, mais aberto de longe) e
+// a velocidade horizontal desconta o arrasto do ar — a bola chega no ponto, nao
+// "mais ou menos por ali".
+const CRUZA = {
+  altura:  2.0,   // m: altura da bola no ponto mirado
+  tBase:   0.62,  // s de voo = tBase + tPorM * distancia, entre tMin e tMax
+  tPorM:   0.028,
+  tMin:    0.85,
+  tMax:    1.45,
+  alcance: 4.2,   // a bola precisa estar no pe (o mesmo alcance do passe)
+  distMin: 6,     // mais perto que isso o ponto e empurrado para longe
+  distMax: 42
+};
+
+// O cabeceio olha para a FRENTE. Ao apertar o pulo, ve quando e onde a bola vai
+// passar mais perto do corpo nos proximos `janela` segundos; se ela passa na
+// altura da cabeca e ao alcance, o pulo ja sai com a altura e o avanco que poem
+// a cabeca la, naquele instante. Antes so valia a bola que JA estava a 2,6m —
+// um cruzamento a 17 m/s atravessa isso em 0,15s, e ninguem acertava o tempo.
+const CABECEIO = {
+  janela:  0.55,  // s a frente que o pulo enxerga
+  alcance: 2.3,   // m: distancia horizontal em que ainda da para ir na bola
+  bolaMin: 1.0,   // altura da bola no encontro
+  bolaMax: 3.6,
+  impulso: 7.5,   // m/s: teto do avanco do corpo ate a bola
+  vyMin:   5.5,
+  vyMax:  10.5,
+  velBase: 15,    // velocidade da cabecada: base + por metro ate o alvo
+  velPorM: 0.25,
+  velMax:  21,
+  vyLim:   6      // teto da velocidade vertical que a cabeca imprime
+};
+
+// Saida de um cruzamento de `d` metros, com a bola em y0. `passo` e o dt da
+// integracao: a bola integrada em passos cai g*dt/2 por segundo a mais que a
+// parabola exata, e sem compensar chegava 30cm abaixo no servidor (30 Hz).
+function vooCruzamento(d, y0, passo) {
+  const t = clamp(CRUZA.tBase + d * CRUZA.tPorM, CRUZA.tMin, CRUZA.tMax);
+  const sp = (d * AR_LAMBDA) / (1 - Math.exp(-AR_LAMBDA * t));
+  const vy = (CRUZA.altura - y0) / t + 0.5 * 18 * (t + passo);
+  return { sp, vy, t };
+}
+
+// Onde e quando a bola passa mais perto de (px, pz) dentro da janela do
+// cabeceio. O caminho horizontal e uma reta: em 0,55s o arrasto tira ~13cm.
+function encontroBola(px, pz, b, out) {
+  const rx = b.x - px, rz = b.z - pz;
+  const v2 = b.vx * b.vx + b.vz * b.vz;
+  const t = clamp(v2 > 1 ? -(rx * b.vx + rz * b.vz) / v2 : 0, 0, CABECEIO.janela);
+  out.t = t;
+  out.x = b.x + b.vx * t;
+  out.z = b.z + b.vz * t;
+  out.y = b.y + b.vy * t - 9 * t * t;
+  out.d = Math.hypot(out.x - px, out.z - pz);
+  return out;
+}
+
+function cabeceioPossivel(m) {
+  return m.y >= CABECEIO.bolaMin && m.y <= CABECEIO.bolaMax && m.d <= CABECEIO.alcance;
+}
 
 // ─────────────────────────── criacao de entidades ───────────────────────────
 
@@ -556,6 +629,44 @@ function doPass(w, e, power) {
   return true;
 }
 
+// Cruzamento: bola pelo alto ate o PONTO mirado (aimx, aimz), chegando na
+// altura da cabeca. O cliente manda o ponto (onde o companheiro vai estar); o
+// servidor confere o alcance e resolve o voo.
+function doCross(w, e) {
+  const b = w.ball;
+  if (dist2(e.x, e.z, b.x, b.z) > CRUZA.alcance || b.y > 2.8) return false;
+  const tx = clamp(e.aimx ?? 0, -HW + 1, HW - 1);
+  const tz = clamp(e.aimz ?? 0, -HH + 1, HH - 1);
+  let dx = tx - b.x, dz = tz - b.z;
+  let d = Math.hypot(dx, dz);
+  if (d < 0.1) { dx = Math.sin(e.yaw); dz = Math.cos(e.yaw); }
+  else { dx /= d; dz /= d; }
+  d = clamp(d, CRUZA.distMin, CRUZA.distMax);
+
+  w.lastTouchEntId = e.id;
+  b.y = Math.max(b.y, 0.30);
+  const v = vooCruzamento(d, b.y, 1 / CFG.TICK_HZ);
+  b.vx = dx * v.sp; b.vz = dz * v.sp; b.vy = v.vy;
+  b.spinY = 0;
+
+  e.yaw = Math.atan2(dx, dz);
+  e.state = STATE.PASS; e.act = 0.30; e.cool = 0.25;
+  w.ownerId = 0;
+  e.semBolaAte = w.tick + RECUO_TOQUE;
+
+  // O companheiro mais perto do ponto e quem vai na bola: se for bot, corre
+  // para la e cabeceia (botThink). Humano decide sozinho.
+  const px = b.x + dx * d, pz = b.z + dz * d;
+  let rec = null, melhor = 10;
+  for (const m of w.ents) {
+    if (m.team !== e.team || m.id === e.id || m.role === "keeper") continue;
+    const dm = dist2(m.x, m.z, px, pz);
+    if (dm < melhor) { melhor = dm; rec = m; }
+  }
+  if (rec) rec.cruzAlvo = { x: px, z: pz, ate: w.tick + Math.ceil((v.t + 0.5) * CFG.TICK_HZ) };
+  return true;
+}
+
 function doSteal(w, e) {
   if (e.cool > 0 || e.act > 0 || e.y > 0.08) return;
   const b = w.ball;
@@ -607,7 +718,7 @@ function resolveTackleContact(w, e) {
   const b = w.ball;
   const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
 
-  // Quem estava conduzindo no momento do contato: e ele que leva o susto se a
+  // Quem estava conduzindo no momento do contato: e ele que vai ao chao se a
   // bola for tirada limpa.
   const dono = w.ownerId ? getEnt(w, w.ownerId) : null;
 
@@ -632,17 +743,26 @@ function resolveTackleContact(w, e) {
     w.ownerId = e.id;
     b.vx = fx * 8.5; b.vz = fz * 8.5; b.vy = 0.8;
 
-    // Bola tirada limpa de quem conduzia: atordoa por instantes em vez de
-    // derrubar. Como findOwner() ignora quem esta atordoado, ele nao recupera a
-    // bola no mesmo passo — e essa janela que faz o carrinho valer a pena.
+    // Bola tirada limpa de quem conduzia: ele vai ao chao, sem falta (o
+    // carrinho foi na bola). findOwner() ignora quem esta caido, entao ele nao
+    // recupera a bola enquanto levanta — e essa janela que faz o carrinho
+    // valer a pena. O goleiro com a bola nas maos nao cai: so leva o susto.
     if (dono && dono.team !== e.team && dono.id !== e.id &&
         dono.state !== STATE.FALL && dono.stunned <= 0 &&
         dist2(e.x, e.z, dono.x, dono.z) < TACKLE.reachOwner) {
-      dono.stunned = TACKLE.stunOwner;
       dono.charge = 0; dono.passCharge = 0;   // perde o chute que carregava
-      dono.state = STATE.IDLE; dono.act = 0;
       dono.vx += fx * TACKLE.shoveOwner;
       dono.vz += fz * TACKLE.shoveOwner;
+      if (dono.role === "keeper") {
+        dono.stunned = TACKLE.stunOwner;
+        dono.state = STATE.IDLE; dono.act = 0;
+      } else {
+        dono.state = STATE.FALL;
+        dono.act = TACKLE.quedaOwner;
+        dono.stunned = TACKLE.quedaOwner;
+        dono.cool = TACKLE.quedaOwner + TACKLE.recover;
+        dono.vy = 1.6;
+      }
     }
   } else if (foe) {
     // Falta: quem cometeu fica penalizado e a bola fica parada no local
@@ -700,7 +820,8 @@ function burstDribble(w, e, m) {
     let ox = o.x - e.x, oz = o.z - e.z;
     const ol = Math.hypot(ox, oz) || 1;
     o.vx += (ox / ol) * 4.2; o.vz += (oz / ol) * 4.2;
-    if (chapelou && o.role !== "keeper") {
+    // Quem ja esta no chao continua caido: o susto do chapeu nao levanta ele.
+    if (chapelou && o.role !== "keeper" && o.state !== STATE.FALL) {
       if (o.stunned < CHAPEU.stun) o.stunned = CHAPEU.stun;
       o.charge = 0; o.passCharge = 0;
       o.state = STATE.IDLE; o.act = 0;
@@ -758,29 +879,48 @@ function doDribbleMove(w, e) {
 
 function doJumpOrHeader(w, e) {
   if (e.y > 0.08 || e.act > 0) return;
-  const b = w.ball;
-  const d = dist2(e.x, e.z, b.x, b.z);
-  if (b.y > 1.15 && b.y < 3.4 && d < 2.6) {
-    e.state = STATE.HEADER; e.act = 0.62; e.cool = 0.35;
-    e.vy = 7.6 + clamp((b.y - 0.9) * 0.85, 0, 1) * 2.4;
-    const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw);
-    e.vx += fx * 2.4; e.vz += fz * 2.4;
-    e.headerDone = false;
-  } else {
-    e.state = STATE.JUMP; e.act = 0.55; e.vy = 7.8;
-  }
+  const m = encontroBola(e.x, e.z, w.ball, e.encontro || (e.encontro = {}));
+  if (cabeceioPossivel(m)) iniciarCabeceio(e, w.ball, m);
+  else { e.state = STATE.JUMP; e.act = 0.55; e.vy = 7.8; }
 }
 
+// Sai do chao com a altura e o avanco que poem a cabeca (1,60m acima dos pes)
+// no ponto de encontro com a bola, no instante do encontro.
+function iniciarCabeceio(e, b, m) {
+  const t = Math.max(m.t, 0.12);
+  const subir = Math.max(0.15, m.y - 1.60);
+  e.vy = clamp((subir + 11.5 * t * t) / t, CABECEIO.vyMin, CABECEIO.vyMax);
+  const dx = m.x - e.x, dz = m.z - e.z, d = Math.hypot(dx, dz);
+  if (d > 0.05) {
+    const v = Math.min(CABECEIO.impulso, d / t);
+    e.vx = (dx / d) * v; e.vz = (dz / d) * v;
+  } else {
+    e.vx *= 0.3; e.vz *= 0.3;
+  }
+  // De frente para a bola que chega
+  const fx = b.x - e.x, fz = b.z - e.z;
+  if (fx * fx + fz * fz > 0.01) e.yaw = Math.atan2(fx, fz);
+  e.state = STATE.HEADER; e.act = 0.62; e.cool = 0.35;
+  e.headerDone = false;
+}
+
+// A cabecada resolve o voo como o chute: a bola PASSA na altura mirada no
+// ponto mirado (o cliente manda o canto do gol; o bot, o canto longe do
+// goleiro). A conta antiga so somava uma constante a diferenca de altura e a
+// cabecada de 10m caia antes do gol ou ia por cima, sem meio-termo.
 function headerContact(w, e) {
   const b = w.ball;
   e.headerDone = true;
+  w.lastTouchEntId = e.id;
   let dx = (e.aimx ?? 0) - b.x, dz = (e.aimz ?? 0) - b.z;
   let l = Math.hypot(dx, dz);
   if (l < 0.1) { dx = Math.sin(e.yaw); dz = Math.cos(e.yaw); l = 1; }
   dx /= l; dz /= l;
-  const sp = 14 + 10 * clamp(l / 30, 0, 1);
+  const sp = Math.min(CABECEIO.velMax, CABECEIO.velBase + l * CABECEIO.velPorM);
+  const t = tempoDeVoo(l + CHUTE.folgaGol, sp);
+  const alvoY = clamp(e.aimy ?? 1.2, 0.3, CHUTE.tetoMira);
   b.vx = dx * sp; b.vz = dz * sp;
-  b.vy = clamp(((e.aimy ?? 1.2) - b.y) * 1.0 + 1.6, -3.5, 4.8);
+  b.vy = clamp((alvoY - b.y) / t + 0.5 * 18 * t, -CABECEIO.vyLim, CABECEIO.vyLim);
   b.spinY = 0;
   w.ownerId = 0;
 }
@@ -896,9 +1036,11 @@ function keeperInput(w, e, input, dt) {
 
   guardarPrev(e, input);
 
-  // Mergulho/salto em andamento: o corpo segue o impulso, sem direcao
+  // Mergulho/salto em andamento: o corpo segue o impulso, sem direcao — a nao
+  // ser o ima do mergulho para o lado certo (goleiroIma)
   if (goleiroOcupado(e)) {
-    e.vx = damp(e.vx, 0, e.state === STATE.PUNCH ? 8 : 2.2, dt);
+    const mergulho = e.state === STATE.DIVE_LEFT || e.state === STATE.DIVE_RIGHT;
+    if (!(mergulho && goleiroIma(w, e, dt))) e.vx = damp(e.vx, 0, e.state === STATE.PUNCH ? 8 : 2.2, dt);
     e.vz = damp(e.vz, 0, 6, dt);
     return;
   }
@@ -913,10 +1055,68 @@ function keeperInput(w, e, input, dt) {
     e.yaw = Math.atan2(nx, nz);
     if (e.act <= 0) e.state = input.sprint ? STATE.SPRINT : STATE.RUN;
   } else {
-    e.vx = damp(e.vx, 0, 13, dt);
-    e.vz = damp(e.vz, 0, 13, dt);
-    if (e.act <= 0) e.state = STATE.IDLE;
+    // Direcional solto: o goleiro assistido se posiciona sozinho, no mesmo
+    // ponto que o goleiro da maquina escolheria, de frente para o campo.
+    const a = goleiroAlvo(w, e, e.alvoGol || (e.alvoGol = { x: 0, z: 0 }));
+    const ddx = a.x - e.x, ddz = a.z - e.z;
+    const l = Math.hypot(ddx, ddz);
+    if (l > GOLEIRO_AUTO.folga) {
+      const v = Math.min(1, l / GOLEIRO_AUTO.rampa) * GOLEIRO.velocidade;
+      e.vx = damp(e.vx, (ddx / l) * v, GOLEIRO_AUTO.suav, dt);
+      e.vz = damp(e.vz, (ddz / l) * v, GOLEIRO_AUTO.suav, dt);
+    } else {
+      e.vx = damp(e.vx, 0, 13, dt);
+      e.vz = damp(e.vz, 0, 13, dt);
+    }
+    e.yaw = side > 0 ? Math.PI : 0;
+    if (e.act <= 0) e.state = Math.hypot(e.vx, e.vz) > 1.2 ? STATE.RUN : STATE.IDLE;
   }
+}
+
+// Goleiro assistido (humano com o direcional solto). Sem isso ele ficava
+// plantado onde o jogador largou o analogico — no celular, quase sempre longe
+// de onde a bola ia passar, e ser goleiro virava castigo.
+const GOLEIRO_AUTO = {
+  folga: 0.18,  // perto assim do ponto, para
+  rampa: 1.50,  // a esta distancia (m) ainda anda na velocidade toda
+  suav:  10     // quao rapido a velocidade acompanha o alvo
+};
+
+// Onde o goleiro deve ficar: entre a bola e o centro do gol, saindo da linha
+// quando ela chega perto, e ja no ponto em que ela vai cruzar se vier chutada.
+function goleiroAlvo(w, e, out) {
+  const b = w.ball;
+  const side = e.team === 0 ? 1 : -1;
+  const line = side * (HH - 1.8);
+  const dz = Math.abs(b.z - side * HH);
+  const advance = clamp(1 - dz / 28, 0, 1) * 2.8;
+  // Antecipa onde a bola vai cruzar a linha: sem isso o goleiro persegue a
+  // posicao atual e chega sempre atrasado em chutes rapidos.
+  let aimX = b.x;
+  if (b.vz * side > 2) {
+    const tHit = Math.abs((line - b.z) / b.vz);
+    aimX = b.x + b.vx * clamp(tHit, 0, 1.2);
+  }
+  out.x = clamp(aimX * 0.92, -GHW + 0.8, GHW - 0.8);
+  out.z = line - side * advance;
+  return out;
+}
+
+// Ima do mergulho: o goleiro humano que se jogou para o lado certo corrige o
+// voo para o ponto onde a bola vai cruzar o plano dele, ate GOLEIRO.imaAlcance.
+// Escolher o lado e a hora continua sendo dele; o ima so tira a exigencia de
+// precisao de milimetro que um dedo na tela nao tem.
+function goleiroIma(w, e, dt) {
+  const b = w.ball;
+  const side = e.team === 0 ? 1 : -1;
+  const dir = e.mergWorld || 0;
+  if (!dir || b.vz * side <= 2) return false;
+  const t = (e.z - b.z) / b.vz;
+  if (t <= 0 || t > 1.4) return false;
+  const falta = b.x + b.vx * t - e.x;
+  if (Math.sign(falta) !== dir || Math.abs(falta) > GOLEIRO.imaAlcance) return false;
+  e.vx = damp(e.vx, clamp(falta / Math.max(t, 0.15), -GOLEIRO.imaVel, GOLEIRO.imaVel), 7, dt);
+  return true;
 }
 
 // Prende o goleiro a propria area depois da integracao.
@@ -965,6 +1165,18 @@ function applyInput(w, e, input, dt) {
 
   // Guarda a mira para as acoes usarem
   e.aimx = input.aimx; e.aimy = input.aimy; e.aimz = input.aimz;
+
+  // Caido no chao (carrinho na bola ou falta): nenhum botao vale ate levantar.
+  // Antes, soltar o chute no meio da queda punha o boneco de pe na hora e
+  // ainda chutava a bola que tinha acabado de perder. Os botoes continuam
+  // anotados, para o que ele segurou na queda nao disparar sozinho depois.
+  if (e.state === STATE.FALL && e.act > 0) {
+    e.charge = 0; e.passCharge = 0;
+    guardarPrev(e, input);
+    e.vx = damp(e.vx, 0, 5, dt);
+    e.vz = damp(e.vz, 0, 5, dt);
+    return;
+  }
 
   // Bordas de botao (press/release) detectadas no servidor
   const pressed = (k) => input[k] && !prev[k];
@@ -1018,9 +1230,12 @@ function applyInput(w, e, input, dt) {
     doShoot(w, e, clamp(Number(input.kickP) || 0, 0.3, 1), 0, lat);
   }
 
-  // Carregamento de passe
+  // Carregamento de passe. O cruzamento (celular: arrastar para cima no botao
+  // de passe) chega junto com o soltar do passe e toma o lugar dele.
   if (input.pass) e.passCharge = Math.min(1, grade(e.passCharge + dt * 1.6));
-  if (released("pass")) {
+  if (pressed("cruza") && doCross(w, e)) {
+    e.passCharge = 0;
+  } else if (released("pass")) {
     const p = 0.15 + e.passCharge * 0.85;
     e.passCharge = 0;
     doPass(w, e, p);
@@ -1041,6 +1256,10 @@ function applyInput(w, e, input, dt) {
   }
 
   guardarPrev(e, input);
+
+  // Cabeceio: no ar o corpo segue o impulso do pulo, que ja aponta para o
+  // encontro com a bola. Com o direcional mandando, o avanco morria em 0,06s.
+  if (e.state === STATE.HEADER && e.act > 0 && (e.y > 0 || e.vy > 0)) return;
 
   // Movimento
   const inDrib = e.state >= STATE.DRIBBLE_STEPOVER && e.state <= STATE.DRIBBLE_CARRETILHA;
@@ -1114,6 +1333,67 @@ function applyInput(w, e, input, dt) {
 
 // ────────────────────────────── IA dos bots ────────────────────────────────
 
+// Companheiro na area para receber o cruzamento: no corredor do gol, entre 3,5m
+// e 16m da linha, o mais livre de marcacao.
+function companheiroNaArea(w, e, atk) {
+  const gz = atk * HH;
+  let melhor = null, melhorLivre = 1.2;
+  for (const m of w.ents) {
+    if (m.team !== e.team || m.id === e.id || m.role === "keeper") continue;
+    if (m.state === STATE.FALL || m.stunned > 0) continue;
+    const dg = Math.abs(m.z - gz);
+    if (Math.abs(m.x) > GHW + 1.5 || dg < 3.5 || dg > 16) continue;
+    let livre = 9;
+    for (const o of w.ents) {
+      if (o.team === e.team || o.role === "keeper") continue;
+      livre = Math.min(livre, dist2(m.x, m.z, o.x, o.z));
+    }
+    if (livre > melhorLivre) { melhorLivre = livre; melhor = m; }
+  }
+  return melhor;
+}
+
+// Cruza no ponto onde o companheiro vai estar quando a bola chegar. Bot corre
+// para o ponto (vai na frente); humano recebe quase no pe — ele nao adivinha.
+function cruzarPara(w, e, m) {
+  const b = w.ball, atk = e.team === 0 ? -1 : 1, gz = atk * HH;
+  const d0 = dist2(b.x, b.z, m.x, m.z);
+  const t = clamp(CRUZA.tBase + d0 * CRUZA.tPorM, CRUZA.tMin, CRUZA.tMax);
+  const lead = m.isBot ? 0.5 : 0.2;
+  let tx = clamp(m.x + m.vx * t * lead, -HW + 1.5, HW - 1.5);
+  let tz = m.z + m.vz * t * lead;
+  // Nunca em cima do goleiro: pelo menos 3,5m da linha
+  if (Math.abs(tz - gz) < 3.5) tz = gz - atk * 3.5;
+  tz = clamp(tz, -HH + 1.5, HH - 1.5);
+  e.aimx = tx; e.aimy = CRUZA.altura; e.aimz = tz;
+  doCross(w, e);
+}
+
+// Para onde o bot cabeceia: perto do gol adversario, no canto longe do goleiro
+// e para baixo; perto do proprio gol, para longe e para o lado; no meio, para
+// a frente.
+function alvoCabecadaBot(w, e, atk) {
+  const a = e.cabAlvo || (e.cabAlvo = { x: 0, y: 1, z: 0 });
+  const gz = atk * HH;
+  if (Math.abs(e.z - gz) < 22) {
+    let kx = 0;
+    for (const o of w.ents) if (o.team !== e.team && o.role === "keeper") kx = o.x;
+    const lado = Math.abs(kx) > 0.3 ? -Math.sign(kx) : (w.ball.vx > 0 ? -1 : 1);
+    a.x = lado * (GHW - 1.4) + (Math.random() - 0.5) * 2;
+    a.y = 0.7 + Math.random() * 1.2;
+    a.z = gz;
+  } else if (Math.abs(e.z + gz) < 22) {
+    a.x = (e.x >= 0 ? 1 : -1) * (HW - 4);
+    a.y = 3;
+    a.z = e.z + atk * 18;
+  } else {
+    a.x = e.x * 0.5;
+    a.y = 1.5;
+    a.z = e.z + atk * 14;
+  }
+  return a;
+}
+
 function botThink(w, e, dt) {
   const b = w.ball;
   const atk = e.team === 0 ? -1 : 1;   // direcao do gol adversario
@@ -1135,6 +1415,39 @@ function botThink(w, e, dt) {
   const owner = w.ownerId ? getEnt(w, w.ownerId) : null;
   const weHaveBall = owner && owner.team === e.team;
 
+  // Cabecada em andamento: a mira e a que o bot escolheu ao pular (applyInput
+  // copia a mira do input para a entidade a cada tick).
+  if (e.state === STATE.HEADER && !e.headerDone && e.cabAlvo) {
+    input.aimx = e.cabAlvo.x; input.aimy = e.cabAlvo.y; input.aimz = e.cabAlvo.z;
+  }
+  // Bola pelo alto vindo: quem foi chamado no cruzamento cabeceia sempre; os
+  // outros so se ela passar bem perto (e nem sempre).
+  const alvoCruz = e.cruzAlvo && w.tick < e.cruzAlvo.ate && !owner ? e.cruzAlvo : null;
+  if (!alvoCruz) e.cruzAlvo = null;
+  if (!owner && b.y > 0.9 && e.y <= 0.08 && e.act <= 0) {
+    const m = encontroBola(e.x, e.z, b, e.encontro || (e.encontro = {}));
+    const quer = alvoCruz ? m.d <= CABECEIO.alcance
+                          : m.d < 1.6 && Math.random() < dt * 3;
+    if (quer && cabeceioPossivel(m)) {
+      e.cabAlvo = alvoCabecadaBot(w, e, atk);
+      input.aimx = e.cabAlvo.x; input.aimy = e.cabAlvo.y; input.aimz = e.cabAlvo.z;
+      e.aimx = input.aimx; e.aimy = input.aimy; e.aimz = input.aimz;
+      iniciarCabeceio(e, b, m);
+      e.cruzAlvo = null;
+      e.prev = e.prev || {};
+      applyInput(w, e, input, dt);
+      return;
+    }
+  }
+  if (alvoCruz) {
+    // Corre para onde a bola vai cair
+    const ddx = alvoCruz.x - e.x, ddz = alvoCruz.z - e.z, l = Math.hypot(ddx, ddz);
+    if (l > 0.4) { input.dx = ddx / l; input.dz = ddz / l; input.sprint = l > 3; }
+    e.prev = e.prev || {};
+    applyInput(w, e, input, dt);
+    return;
+  }
+
   // Escolhe se este bot e o perseguidor do time
   let closest = null, cd = 1e9;
   for (const m of w.ents) {
@@ -1150,9 +1463,18 @@ function botThink(w, e, dt) {
     tx = clamp(b.x * 0.35, -GHW + 2, GHW - 2);
     tz = atk * HH;
     const goalDist = Math.abs(e.z - atk * HH);
+    // Na linha de fundo, aberto, com alguem na area: cruza (quem pediu a bola
+    // recebe na hora). Dali o angulo e fechado, entao o chute fica raro.
+    const fundo = goalDist < 12 && Math.abs(e.x) > GHW - 1;
+    const naArea = fundo && e.kickCd <= 0 ? companheiroNaArea(w, e, atk) : null;
+    if (naArea && (pedindoPasse(w, naArea) || Math.random() < dt * 2.0)) {
+      cruzarPara(w, e, naArea);
+      e.kickCd = 1.2;
+      return;
+    }
     // So finaliza de posicao razoavel, e com impressao proporcional a distancia
     // (chute de longe erra mais) — sem isso os bots faziam ~15 gols por partida.
-    if (e.kickCd <= 0 && goalDist < 19 && Math.random() < dt * 2.2) {
+    if (e.kickCd <= 0 && goalDist < 19 && Math.random() < dt * (naArea ? 0.5 : 2.2)) {
       const spread = 1.6 + (goalDist / 19) * 5.5;
       input.aimx = clamp(
         (Math.random() - 0.5) * CFG.GOAL_W * 0.55 + (Math.random() - 0.5) * spread,
@@ -1229,21 +1551,10 @@ function botThink(w, e, dt) {
 function botKeeper(w, e, dt) {
   const b = w.ball;
   const side = e.team === 0 ? 1 : -1;
-  const line = side * (HH - 1.8);
   const dz = Math.abs(b.z - side * HH);
-  const advance = clamp(1 - dz / 28, 0, 1) * 2.8;
+  const a = goleiroAlvo(w, e, e.alvoGol || (e.alvoGol = { x: 0, z: 0 }));
 
-  // Antecipa onde a bola vai cruzar a linha: sem isso o goleiro persegue a
-  // posicao atual e chega sempre atrasado em chutes rapidos.
-  let aimX = b.x;
-  if (b.vz * side > 2) {
-    const tHit = Math.abs((line - b.z) / b.vz);
-    aimX = b.x + b.vx * clamp(tHit, 0, 1.2);
-  }
-  const tx = clamp(aimX * 0.92, -GHW + 0.8, GHW - 0.8);
-  const tz = line - side * advance;
-
-  const ddx = tx - e.x, ddz = tz - e.z;
+  const ddx = a.x - e.x, ddz = a.z - e.z;
   const l = Math.hypot(ddx, ddz);
   const sp = dz < 20 ? 9.2 : 5.6;
   if (l > 0.5) {
@@ -1341,11 +1652,13 @@ function keeperSave(w, px, py, pz) {
     // Defendeu: coloca a bola no ponto de contato
     b.x = xAt; b.y = Math.max(yAt, CFG.BALL_R); b.z = plane;
     const speed = Math.hypot(b.vx, b.vy, b.vz);
-    // O bot decide pela dificuldade da bola. O humano decide com o botao de
-    // encaixar: segurou na hora do contato e a bola nao veio absurda, encaixou.
+    // O bot decide pela dificuldade da bola. O humano encaixa sozinho a bola
+    // mansa e baixa; a forte so segura com o botao de encaixar apertado na
+    // hora do contato (e se ela nao vier absurda) — senao espalma.
     const hard = gk.isBot
       ? (speed >= 20 || yAt > 1.5)
-      : !(gk.encaixando > 0 && speed < GOLEIRO.encaixeVelMax);
+      : !((gk.encaixando > 0 && speed < GOLEIRO.encaixeVelMax) ||
+          (speed < GOLEIRO.encaixeAuto && yAt <= GOLEIRO.encaixeAutoAlt));
     if (hard) {
       // Espalma para o lado
       b.vz = -b.vz * 0.35;
@@ -1627,16 +1940,23 @@ export function serialize(w) {
     o: w.ownerId,
     f: ticksCongelados(w),
     b: [r2(w.ball.x), r2(w.ball.y), r2(w.ball.z), r2(w.ball.vx), r2(w.ball.vy), r2(w.ball.vz)],
-    // [id, x, y, z, yaw, state, vx, vz, charge, pediuPasse]
-    // vx/vz sao necessarios para a reconciliacao da predicao no cliente
-    e: w.ents.map((e) => [
-      e.id,
-      r2(e.x), r2(e.y), r2(e.z),
-      r2(e.yaw),
-      e.state,
-      r2(e.vx), r2(e.vz),
-      r2(e.charge),
-      pedindoPasse(w, e) ? 1 : 0
-    ])
+    // [id, x, y, z, yaw, state, vx, vz, charge, pediuPasse, (queda)]
+    // vx/vz sao necessarios para a reconciliacao da predicao no cliente.
+    // queda: so com o boneco caido, quanto falta (s) para ele levantar. Assim
+    // quem assiste ve o tombo inteiro, do tamanho certo (carrinho na bola cai
+    // 1s, falta 1,6s), sem o cliente adivinhar. Cliente antigo ignora.
+    e: w.ents.map((e) => {
+      const a = [
+        e.id,
+        r2(e.x), r2(e.y), r2(e.z),
+        r2(e.yaw),
+        e.state,
+        r2(e.vx), r2(e.vz),
+        r2(e.charge),
+        pedindoPasse(w, e) ? 1 : 0
+      ];
+      if (e.state === STATE.FALL && e.act > 0) a.push(r2(e.act));
+      return a;
+    })
   };
 }

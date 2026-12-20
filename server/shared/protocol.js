@@ -11,7 +11,13 @@ export const C2S = {
   CREATE_ROOM: "create_room",  // criar uma sala com modo especifico (e opcional privada)
   JOIN_ROOM: "join_room",      // entrar numa sala por ID (e codigo, se privada) — tambem e a reconexao
   GET_ROOMS: "get_rooms",      // pedir a lista de salas abertas
-  VOICE_TOKEN: "voice_token"   // pedir credencial para entrar na voz do time
+  VOICE_TOKEN: "voice_token",  // pedir credencial para entrar na voz do time
+  // Mesmo Wi-Fi: a partida roda no aparelho de quem cria a sala, e os outros se
+  // ligam DIRETO nele (WebRTC). O servidor so apresenta um ao outro pelo codigo.
+  LAN_HOST: "lan_host",        // anfitriao pede um codigo de 4 digitos
+  LAN_JOIN: "lan_join",        // convidado procura o anfitriao pelo codigo
+  LAN_SIGNAL: "lan_signal",    // oferta/resposta do WebRTC, repassada ao outro lado
+  LAN_STOP: "lan_stop"         // anfitriao fechou a sala: o codigo deixa de valer
 };
 
 export const S2C = {
@@ -29,7 +35,10 @@ export const S2C = {
   PLAYER_LEFT: "left",    // alguem desconectou (virou bot)
   PONG: "pong",
   VOICE_TOKEN: "voice_token",    // credencial de voz (ou {error} se indisponivel)
-  ERROR: "error"
+  ERROR: "error",
+  LAN_CODE: "lan_code",          // codigo da sala do Wi-Fi (para o anfitriao)
+  LAN_PEER: "lan_peer",          // alguem digitou o codigo (para o anfitriao)
+  LAN_SIGNAL: "lan_signal"       // oferta/resposta do WebRTC vinda do outro lado
 };
 
 export function encode(type, data) {
@@ -64,14 +73,21 @@ export function makeInput() {
     callPass: false,   // toque: pede a bola para quem estiver conduzindo
     kick: false,       // toque: chute de gesto (celular), ja com a forca
     kickP: 0,          // forca do chute de gesto (0.3..1)
+    cruza: false,      // toque: cruzamento; o ponto de chegada vai na mira
     aimx: 0, aimy: 1, aimz: 0   // ponto de mira no mundo (crosshair)
   };
 }
 
 // Recursos que este servidor entende alem do protocolo base. Vai no WELCOME:
 // o cliente novo so usa o que o servidor anunciar, e cai no caminho antigo
-// (segurar e soltar o chute) quando conversa com um servidor sem o recurso.
-export const RECURSOS = ["chuteDireto"];
+// (segurar e soltar o chute; passe comum no lugar do cruzamento) quando
+// conversa com um servidor sem o recurso.
+// "wifi": o servidor apresenta anfitriao e convidado (LAN_*). Sem ele, o botao
+// MESMO WI-FI avisa que o servidor ainda nao foi atualizado.
+// "goleiroAuto": goleiro humano com o direcional solto se posiciona sozinho, e
+// o mergulho para o lado certo tem ima (sim.js). A predicao do cliente so faz
+// essas contas quando o servidor anuncia: sem isso, puxaria o boneco de volta.
+export const RECURSOS = ["chuteDireto", "cruzamento", "wifi", "goleiroAuto"];
 
 // ─────────────────────────── snapshot: campo "m" ───────────────────────────
 //
@@ -105,4 +121,4 @@ export const ME = {
 
 // Bits da mascara ME.PREV, na mesma ordem nos dois lados. Botao novo entra
 // sempre NO FIM: os bits anteriores nao podem mudar de significado.
-export const BOTOES = ["shoot", "pass", "steal", "tackle", "dribble", "jump", "dance", "callPass", "kick"];
+export const BOTOES = ["shoot", "pass", "steal", "tackle", "dribble", "jump", "dance", "callPass", "kick", "cruza"];

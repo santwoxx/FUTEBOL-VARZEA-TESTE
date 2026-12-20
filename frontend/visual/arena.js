@@ -269,7 +269,10 @@ function phoneLights(data, U) {
       void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
         float tw = step(0.55 - uExcite * 0.4, fract(aPh * 13.7 + uTime * (0.08 + aPh * 0.1)));
         float fl = step(0.985 - uExcite * 0.05, fract(aPh * 91.3 + uTime * 0.9));
-        vA = tw * 0.7 + fl * 6.0; gl_PointSize = clamp(0.16 * uPx / -mv.z, 1.0, 8.0) * (1.0 + fl); }`,
+        vA = tw * 0.7 + fl * 6.0;
+        // apagado (vA = 0, cerca de metade) não soma nada na mistura aditiva:
+        // tamanho 0 tira o ponto do rasterizador
+        gl_PointSize = vA > 0.0 ? clamp(0.16 * uPx / -mv.z, 1.0, 8.0) * (1.0 + fl) : 0.0; }`,
     fragmentShader: /* glsl */`varying float vA; void main(){ vec2 q = gl_PointCoord*2.-1.; float r = dot(q,q); if(r>1.) discard;
       gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * vA * exp(-r*4.0), 1.0); }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -557,9 +560,6 @@ function fxMaterials(U, T) {
   M.FX_Field = mk({ uI: { value: 1 } }, /* glsl */`
     uniform vec3 uBall, uPlayer; uniform vec4 uHits[4]; uniform float uI, uHitsVivos;
     void main(){
-      vec2 m = vUv * 4.0;
-      vec3 h = hexCell(m * 1.15);
-      float edge = smoothstep(0.41, 0.49, h.x);
       float dB = distance(vWP, uBall), dP = distance(vWP, uPlayer);
       float prox = exp(-dB * dB / 9.0) * 1.6 + exp(-dP * dP / 12.0) * 0.45;
       float hit = 0.0;
@@ -568,12 +568,24 @@ function fxMaterials(U, T) {
         for (int i = 0; i < 4; i++){ vec4 r = uHits[i]; float age = uTime - r.w; if (age < 0.0 || age > 2.5) continue;
           float d = distance(vWP, r.xyz), t = (d - age * 11.0) / 1.4; hit += exp(-t * t) * exp(-age * 1.6) + exp(-d * d / 6.0) * exp(-age * 5.0) * 2.0; }
       }
+      float aceso = prox + hit * 2.4 + uGoal * 0.5;
+      float scan = smoothstep(0.985, 1.0, sin(vWP.y * 1.2 - uTime * 2.0)) * 0.25;
+      float edge = 0.0, flick = 0.0;
+    #ifdef CF_LEVE
+      // Celular: a gaiola cobre a tela quase toda e, longe da bola, do jogador e
+      // dos impactos, a grade soma ~1% de brilho. Lá ela nem é calculada.
+      if (aceso + scan > 0.004) {
+    #endif
+        vec3 h = hexCell(vUv * 4.0 * 1.15);
+        edge = smoothstep(0.41, 0.49, h.x);
+        flick = 0.7 + 0.3 * hash12(h.yz + floor(uTime * 3.0));
+    #ifdef CF_LEVE
+      }
+    #endif
       float wall = 1.0 - abs(normalize(vWN).y);
       float fres = pow(max(1.0 - abs(dot(normalize(vWN), normalize(vView))), 0.0), 3.0);   // max(): pow de base negativa é NaN
-      float scan = smoothstep(0.985, 1.0, sin(vWP.y * 1.2 - uTime * 2.0)) * 0.25;
       float rims = wall * (exp(-vWP.y * 4.0) * 0.9 + exp(-(${FIELD.CEIL.toFixed(1)} - vWP.y) * 5.0) * 0.4);
-      float flick = 0.7 + 0.3 * hash12(h.yz + floor(uTime * 3.0));
-      float v = 0.003 + fres * 0.012 + edge * (0.012 * flick + prox + hit * 2.4 + uGoal * 0.5) + scan * edge * 0.5 + rims * 0.55;
+      float v = 0.003 + fres * 0.012 + edge * (0.012 * flick + aceso) + scan * edge * 0.5 + rims * 0.55;
       gl_FragColor = vec4(uEnergy * v * uI, 1.0);
     }`, { additive: true, side: THREE.DoubleSide, fog: false });
 
@@ -591,7 +603,11 @@ function fxMaterials(U, T) {
       float wave = age > 0.0 && age < 3.0 ? exp(-tw * tw) * exp(-age * 1.2) * 5.0 + exp(-d * d) * exp(-age * 3.0) * 6.0 : 0.0;
       float shim = 0.65 + 0.35 * sin(uTime * 2.5 + vWP.y * 2.5 + vWP.x * 0.6);
       vec3 c = mix(vec3(0.85, 0.95, 1.0), uEnergy, 0.55);
-      gl_FragColor = vec4(c * (line * (0.55 * shim + wave) + 0.015 + wave * 0.05), 1.0);
+      // Câmera atrás da linha de fundo (o goleiro, visto de trás): a rede perto
+      // dela some, senão cobre a tela inteira. Dentro do campo nada muda.
+      float atras = smoothstep(${(FIELD.HH - 1.0).toFixed(1)}, ${(FIELD.HH + 1.0).toFixed(1)}, abs(cameraPosition.z));
+      float some = 1.0 - atras * (1.0 - smoothstep(8.0, 17.0, distance(vWP, cameraPosition)));
+      gl_FragColor = vec4(c * (line * (0.55 * shim + wave) + 0.015 + wave * 0.05) * some, 1.0);
     }`, { additive: true, side: THREE.DoubleSide, fog: false });
 
   const ads = adsCanvas();

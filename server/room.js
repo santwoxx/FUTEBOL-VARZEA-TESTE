@@ -46,7 +46,7 @@ const FILA = {
 
 // Botoes de toque (borda). Ao fundir dois inputs, o toque de qualquer um dos
 // dois vale — senao um clique podia sumir justamente no momento de lag.
-const TOQUES = ["dribble", "tackle", "steal", "jump", "callPass", "dance", "kick"];
+const TOQUES = ["dribble", "tackle", "steal", "jump", "callPass", "dance", "kick", "cruza"];
 
 // Ultimo humano caiu no meio da partida (queda de rede, wifi -> 4G): a sala
 // segura o jogo esse tempo esperando a volta. Saida pelo botao nao espera.
@@ -82,6 +82,7 @@ function sanitizar(raw, seq) {
     callPass: !!raw.callPass,
     kick: !!raw.kick,
     kickP: num(raw.kickP, 0, 1),
+    cruza: !!raw.cruza,
     aimx: num(raw.aimx, -60, 60),
     aimy: num(raw.aimy, 0, 12),
     aimz: num(raw.aimz, -60, 60)
@@ -93,6 +94,12 @@ function juntarToques(de, para) {
   // O chute de gesto leva a forca junto: sem isto o toque sobrevivia a fusao
   // mas saia com a forca do comando seguinte (zero = o chute mais fraco).
   if (de.kick && !para.kick) para.kickP = de.kickP;
+  // ...e a mira junto: no chute de gesto e no cruzamento ela E o alvo (o canto,
+  // o ponto onde o companheiro vai cabecear). Com a mira do comando seguinte,
+  // que e so a da camera, o toque saia para outro lugar.
+  if ((de.kick && !para.kick) || (de.cruza && !para.cruza)) {
+    para.aimx = de.aimx; para.aimy = de.aimy; para.aimz = de.aimz;
+  }
   for (let i = 0; i < TOQUES.length; i++) {
     const k = TOQUES[i];
     if (de[k]) para[k] = true;
@@ -113,6 +120,10 @@ export class Room {
     this.private = !!opts.private;    // sala privada: exige codigo para entrar
     this.code = opts.code || "";      // codigo de 4 digitos (salas privadas)
     this.onEmpty = opts.onEmpty;
+    // Sala do Wi-Fi (frontend/lan): quem decide a hora de comecar e o
+    // anfitriao, no botao COMECAR. Sem isto a sala saia com bots em 12 s,
+    // antes de o amigo terminar de digitar o codigo.
+    this.esperarAnfitriao = !!opts.esperarAnfitriao;
     this.world = createWorld(this.teamSize, { aiKeeper: true });
     this.clients = new Map();         // client.id -> client
     this.inputs = new Map();          // entId -> input aplicado neste tick
@@ -301,7 +312,7 @@ export class Room {
   }
 
   agendarInicio() {
-    if (this.fillTimer || this.started || this.destroyed) return;
+    if (this.fillTimer || this.started || this.destroyed || this.esperarAnfitriao) return;
     this.fillDeadline = Date.now() + ENCHER_MS;
     this.fillTimer = setTimeout(() => {
       this.fillTimer = null;

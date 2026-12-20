@@ -365,27 +365,20 @@ cada caso.
 
 ---
 
-## Apoiar o jogo (LivePix)
+## Apoiar o jogo (Pix)
 
 O botão **APOIAR O JOGO** no menu abre um painel com:
 
-- a **meta de arrecadação** ao vivo, num `<iframe>` do widget do LivePix (o
-  widget é feito para OBS: texto branco em fundo transparente, por isso fica
-  sobre o card escuro, não sobre placa clara);
-- o **QR Code** de <https://livepix.gg/sofia1227bb>, gerado como SVG e embutido
-  no HTML — aparece na hora, sem depender de widget de terceiro carregar;
-- o link direto da página de doação.
+- o **QR Code Pix** da chave (celular), um BR Code estático sem valor — quem
+  doa escolhe quanto. Gerado como SVG e embutido no HTML: aparece na hora, sem
+  serviço de terceiro;
+- **COPIAR PIX COPIA E COLA**, para quem está no celular e não tem como
+  apontar a câmera para a própria tela;
+- **COPIAR SÓ A CHAVE**.
 
-O iframe da meta só recebe `src` quando alguém abre o painel: quem só quer
-jogar não paga o custo de rede de um recurso de terceiro.
-
-Trocar de conta ou de meta = trocar o `data-src` do `#donateGoal` e o link do
-`#donateOpenPage` em [`frontend/index.html`](frontend/index.html). Se mudar o
-endereço da página, o QR precisa ser gerado de novo (ele codifica a URL).
-
-O widget de **alertas** do LivePix não entra aqui de propósito: ele toca som e
-narra doação: é overlay de OBS, não conteúdo de página — cada jogador ouviria o
-alerta da sua live.
+Trocar de chave = gerar de novo o QR **e** o texto `PIX_COPIA_E_COLA` em
+[`frontend/index.html`](frontend/index.html), juntos: o texto termina num CRC16
+(`6304…`) calculado sobre todo o resto, e o QR codifica exatamente esse texto.
 
 ---
 

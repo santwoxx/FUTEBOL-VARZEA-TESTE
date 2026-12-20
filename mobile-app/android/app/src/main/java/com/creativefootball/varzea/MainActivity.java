@@ -1,7 +1,9 @@
 package com.creativefootball.varzea;
 
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -19,14 +21,27 @@ import com.google.android.gms.auth.api.signin.GoogleSignInClient;
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final int RC_SIGN_IN = 9001;
     private GoogleSignInClient mGoogleSignInClient;
 
+    // Login pelo navegador. O seletor nativo do Google so funciona se o SHA-1
+    // do certificado que assinou o APK estiver cadastrado no Firebase; sem isso
+    // ele falha com o codigo 10 em todo aparelho. Entao o jogo abre o login no
+    // Chrome (onde o Google funciona sempre), e o site devolve o token do Google
+    // para este app por cfvarzea://login?token=...&estado=... — o "estado" e um
+    // numero aleatorio que o jogo gerou antes de abrir o navegador e confere na
+    // volta. O token fica aqui ate o jogo pedir (loginPendente).
+    private String loginPendente = null;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // O Android pode ter fechado o app enquanto o navegador estava na frente:
+        // nesse caso a volta do login chega aqui, no intent que reabre o app.
+        guardarLoginDoNavegador(getIntent());
         // Mantém a tela ligada durante o jogo e ativa aceleração gráfica por hardware
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
@@ -101,7 +116,7 @@ public class MainActivity extends BridgeActivity {
                 cookieManager.setAcceptCookie(true);
                 cookieManager.setAcceptThirdPartyCookies(webView, true);
 
-                // Ponte nativa JavaScript -> Android para disparar o seletor nativo de contas
+                // Ponte nativa JavaScript -> Android: login (navegador ou seletor nativo)
                 webView.addJavascriptInterface(new Object() {
                     @android.webkit.JavascriptInterface
                     public void startGoogleSignIn() {
@@ -111,6 +126,35 @@ public class MainActivity extends BridgeActivity {
                                 startActivityForResult(signInIntent, RC_SIGN_IN);
                             });
                         });
+                    }
+
+                    // Nome do pacote: o site precisa dele para devolver o login
+                    // ao app certo (o de teste tem outro pacote).
+                    @android.webkit.JavascriptInterface
+                    public String pacote() {
+                        return getPackageName();
+                    }
+
+                    // Abre a pagina de login no navegador. So endereco web: nada
+                    // de intent://, file:// ou outro app por aqui.
+                    @android.webkit.JavascriptInterface
+                    public boolean abrirNavegador(String url) {
+                        if (url == null) return false;
+                        Uri u = Uri.parse(url);
+                        boolean web = "https".equals(u.getScheme()) ||
+                                ("http".equals(u.getScheme()) && "localhost".equals(u.getHost()));
+                        if (!web) return false;
+                        runOnUiThread(() -> abrirNoNavegador(u));
+                        return true;
+                    }
+
+                    // Token que voltou do navegador (JSON {token, estado}) ou "".
+                    // Entrega uma vez so.
+                    @android.webkit.JavascriptInterface
+                    public String loginPendente() {
+                        String s = loginPendente;
+                        loginPendente = null;
+                        return s == null ? "" : s;
                     }
                 }, "AndroidNativeGoogleAuth");
             }
@@ -158,6 +202,60 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         }
+    }
+
+    // Prefere o Chrome: e nele que o login do Google e a volta para o app foram
+    // testados. Sem Chrome, vai o navegador padrao do aparelho.
+    private void abrirNoNavegador(Uri u) {
+        Intent i = new Intent(Intent.ACTION_VIEW, u);
+        i.addCategory(Intent.CATEGORY_BROWSABLE);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            Intent chrome = new Intent(i);
+            chrome.setPackage("com.android.chrome");
+            startActivity(chrome);
+        } catch (ActivityNotFoundException semChrome) {
+            try {
+                startActivity(i);
+            } catch (ActivityNotFoundException semNavegador) {
+                avisarJs("if(window.cfLoginSemNavegador) window.cfLoginSemNavegador();");
+            }
+        }
+    }
+
+    // Volta do navegador com o app ja aberto (launchMode singleTask).
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (guardarLoginDoNavegador(intent)) {
+            avisarJs("if(window.cfLoginDoNavegador) window.cfLoginDoNavegador();");
+        }
+    }
+
+    private boolean guardarLoginDoNavegador(Intent intent) {
+        if (intent == null) return false;
+        Uri u = intent.getData();
+        if (u == null || !"cfvarzea".equals(u.getScheme()) || !"login".equals(u.getHost())) return false;
+        String token = u.getQueryParameter("token");
+        String estado = u.getQueryParameter("estado");
+        if (token == null || token.isEmpty() || estado == null || estado.isEmpty()) return false;
+        try {
+            JSONObject o = new JSONObject();
+            o.put("token", token);
+            o.put("estado", estado);
+            loginPendente = o.toString();
+        } catch (Exception e) {
+            return false;
+        }
+        intent.setData(null);   // uma recriacao da tela nao entrega de novo
+        return true;
+    }
+
+    private void avisarJs(String js) {
+        try {
+            WebView webView = getBridge().getWebView();
+            if (webView != null) webView.post(() -> webView.evaluateJavascript(js, null));
+        } catch (Exception ignored) {}
     }
 
     private String escapeJs(String str) {

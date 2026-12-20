@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Entrar no app — CREATIVE FOOTBALL</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23fff' stroke='%23111' stroke-width='6'/><path d='M50 30 69 44 62 66H38L31 44z' fill='%23111'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<!--
+  Login do app Android pelo navegador.
+
+  O app abre esta página no Chrome com ?estado=<aleatório>&pacote=<app>. Aqui o
+  login do Google funciona sempre (dentro do app, o seletor nativo exige o SHA-1
+  da assinatura cadastrado no Firebase, e a janela do Google é bloqueada na
+  WebView). Com a conta escolhida, a página devolve o token do Google ao app por
+  intent://login?token=...&estado=...#Intent;scheme=cfvarzea;package=<app>;end
+  — só o app daquele pacote recebe, e ele confere o "estado" que ele mesmo gerou.
+  O token do Google vale ~1 h e o app troca ele por uma sessão do Firebase na
+  hora. O navegador não fica logado no jogo: a sessão daqui é encerrada.
+-->
+<style>
+html,body{margin:0;height:100%}
+body{
+  min-height:100%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 38%, #0f2550 0%, #070f24 55%, #02040b 100%);
+  color:#eefaff;font-family:'Chakra Petch',system-ui,sans-serif;text-align:center;
+  padding:24px;box-sizing:border-box;-webkit-tap-highlight-color:transparent;
+}
+.caixa{width:min(420px,100%);display:flex;flex-direction:column;align-items:center;gap:18px}
+.hex{--R:34px;position:relative;width:calc(var(--R) * 1.7320508);height:calc(var(--R) * 2)}
+.hex i{position:absolute;left:50%;top:50%;width:var(--R);height:3px;margin:-1.5px 0 0 calc(var(--R) / -2);
+  transform:rotate(var(--t)) translateY(calc(var(--R) * -0.8660254))}
+.hex i u{position:absolute;inset:0;background:#7ff6ff;border-radius:2px;
+  box-shadow:0 0 8px rgba(0,229,255,.9),0 0 18px rgba(0,229,255,.45)}
+.hex b{position:absolute;inset:16%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:linear-gradient(150deg,#00e5ff 0%,#1a6bff 48%,#ff2d95 100%)}
+.hex b::after{content:"";position:absolute;inset:26%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#050b1c}
+.marca{font-size:24px;font-weight:700;letter-spacing:.14em;margin-right:-.14em;text-shadow:0 0 16px rgba(0,229,255,.45)}
+.sub{font-size:12px;font-weight:600;letter-spacing:.5em;margin:-10px -.5em 0 0;color:#ff4fae}
+.msg{font-size:15px;line-height:1.5;color:rgba(214,240,255,.9);min-height:46px}
+.msg small{display:block;margin-top:6px;font-size:12px;color:rgba(170,215,255,.6)}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  padding:15px 18px;border-radius:12px;border:0;cursor:pointer;text-decoration:none;
+  font:700 15px/1 'Chakra Petch',system-ui,sans-serif;letter-spacing:.08em;
+}
+.btn svg{width:20px;height:20px;flex:none}
+.google{background:#fff;color:#1f1f1f}
+.voltar{background:linear-gradient(135deg,#00e5ff,#1a6bff);color:#04101f}
+.btn[hidden]{display:none}
+.btn:active{transform:scale(.98)}
+</style>
+</head>
+<body>
+<div class="caixa">
+  <div class="hex" aria-hidden="true">
+    <i style="--t:30deg"><u></u></i><i style="--t:90deg"><u></u></i><i style="--t:150deg"><u></u></i>
+    <i style="--t:210deg"><u></u></i><i style="--t:270deg"><u></u></i><i style="--t:330deg"><u></u></i><b></b>
+  </div>
+  <div class="marca">CREATIVE FOOTBALL</div>
+  <div class="sub">2077</div>
+  <div class="msg" id="msg">Carregando…</div>
+  <button class="btn google" id="entrar" type="button" hidden>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.2 5.3-4.7 6.9l7.6 5.9c4.4-4.1 6.8-10.1 6.8-17.3z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.8 2.3-8.3 2.3-6.3 0-11.7-3.7-13.6-9.1l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+    ENTRAR COM O GOOGLE
+  </button>
+  <a class="btn voltar" id="voltar" hidden>VOLTAR PARA O JOGO</a>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+import { getAuth, signInWithPopup, signOut, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+
+// Mesmo projeto do jogo (index.html). Configuração pública do Firebase.
+const firebaseConfig = {
+  apiKey: "AIzaSyAKo89YJTv7zh_GkedkdpippdaAJEGXTII",
+  authDomain: "creative-footbal.firebaseapp.com",
+  projectId: "creative-footbal",
+  storageBucket: "creative-footbal.firebasestorage.app",
+  messagingSenderId: "104415793129",
+  appId: "1:104415793129:web:0efa9f6f6f294de8bd8578"
+};
+
+const msg = document.getElementById("msg");
+const entrar = document.getElementById("entrar");
+const voltar = document.getElementById("voltar");
+const dizer = (html) => { msg.innerHTML = html; };
+
+const q = new URLSearchParams(location.search);
+const estado = q.get("estado") || "";
+const pacote = q.get("pacote") || "";
+// Só devolve para os apps do jogo, e só com um "estado" do tamanho que o app gera.
+const pedidoOk = /^[a-f0-9]{32}$/.test(estado) && /^com\.creativefootball\.varzea(\.teste)?$/.test(pacote);
+
+if (!pedidoOk) {
+  dizer("Esta página é aberta pelo app do jogo.<small>No app, toque em ENTRAR COM O GOOGLE.</small>");
+} else {
+  const auth = getAuth(initializeApp(firebaseConfig));
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  dizer("Escolha a sua conta Google para jogar no app.");
+  entrar.hidden = false;
+
+  entrar.addEventListener("click", async () => {
+    entrar.disabled = true;
+    dizer("Abrindo o Google…");
+    try {
+      const r = await signInWithPopup(auth, provider);
+      const cred = GoogleAuthProvider.credentialFromResult(r);
+      const token = cred && cred.idToken;
+      if (!token) throw new Error("O Google não devolveu a credencial desta conta.");
+      // O navegador não precisa ficar logado: quem usa a conta é o app.
+      signOut(auth).catch(() => {});
+      const volta = "intent://login?token=" + encodeURIComponent(token) + "&estado=" + estado +
+                    "#Intent;scheme=cfvarzea;package=" + pacote + ";end";
+      voltar.href = volta;
+      voltar.hidden = false;
+      entrar.hidden = true;
+      dizer("Pronto, " + escapar((r.user && r.user.displayName) || "jogador") + "!<small>Voltando para o jogo…</small>");
+      // Alguns navegadores só abrem o app com um toque: o botão fica na tela.
+      setTimeout(() => { location.href = volta; }, 250);
+      setTimeout(() => dizer("Toque em VOLTAR PARA O JOGO."), 2500);
+    } catch (e) {
+      entrar.disabled = false;
+      const c = e && e.code;
+      if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") {
+        dizer("Login cancelado.<small>Toque no botão para escolher a conta.</small>");
+      } else if (c === "auth/popup-blocked") {
+        dizer("O navegador bloqueou a janela do Google.<small>Toque no botão de novo.</small>");
+      } else {
+        dizer("Não deu para entrar.<small>" + escapar((e && (e.code || e.message)) || "") + "</small>");
+      }
+    }
+  });
+}
+
+function escapar(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+</script>
+</body>
+</html>

@@ -726,18 +726,21 @@ html.cfMovel #crosshairWrap.semMira{visibility:hidden}
 html.cfMovel #systemModal .keybindGrid + div{border-top:none !important;margin-top:0 !important;padding-top:0 !important}
 /* PEDIR BOLA desce para o lugar do PIQUE: a grade fica em escada, sem buraco */
 html.cfMovel .btnCall{grid-row:2;height:56px}
-/* Com a bola, o botão vermelho vira o lugar óbvio para começar o arraste */
+/* Com a bola, o botão vermelho é o chute: segurar enche a barra de força.
+   O anel em volta "carrega" para lembrar que é para segurar, não tocar. */
 .btnActionMain.gesto{
-  background:radial-gradient(circle at 50% 30%,rgba(255,90,110,0.55),rgba(150,15,35,0.85));
-  border:2px dashed rgba(255,220,225,0.85);
+  background:radial-gradient(circle at 50% 30%,rgba(255,90,110,0.6),rgba(150,15,35,0.9));
+  border:2px solid rgba(255,220,225,0.9);
 }
-.btnActionMain.gesto .kLabel{font-size:12px;line-height:1.05;text-align:center;white-space:pre-line;margin-top:14px}
+.btnActionMain.gesto .kLabel{font-size:15px;line-height:1.05;text-align:center;white-space:pre-line;margin-top:4px}
+.btnActionMain.gesto .kLabel::after{content:"SEGURE E SOLTE";display:block;font-size:8.5px;letter-spacing:1px;opacity:.85;margin-top:4px}
 .btnActionMain.gesto::before{
-  content:"";position:absolute;top:9px;left:50%;width:14px;height:14px;margin-left:-7px;
-  border-left:3px solid #fff;border-top:3px solid #fff;transform:rotate(45deg);
-  animation:gestoSobe 1.1s ease-in-out infinite;
+  content:"";position:absolute;inset:6px;border-radius:50%;border:3px solid transparent;
+  border-top-color:rgba(255,255,255,0.9);border-right-color:rgba(255,255,255,0.45);
+  animation:gestoGira 1.4s linear infinite;pointer-events:none;
 }
-@keyframes gestoSobe{0%,100%{transform:translateY(4px) rotate(45deg);opacity:.55}50%{transform:translateY(-3px) rotate(45deg);opacity:1}}
+.btnActionMain.gesto.activeKey::before{animation-duration:.5s;border-top-color:#ffd23f;border-right-color:#ff3b4e}
+@keyframes gestoGira{to{transform:rotate(360deg)}}
 /* Anel do analógico: azul no pique, vermelho cansado (anda até recuperar).
    No celular ele também desliza de volta ao canto depois de flutuar. */
 #joy{transition:border-color .15s,box-shadow .15s}
@@ -747,11 +750,25 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
 #joy.pique #knob{background:radial-gradient(circle at 35% 35%,rgba(120,250,255,0.6),rgba(0,140,255,0.3));border-color:#00f0ff}
 #joy.cansado{border-color:rgba(239,68,68,0.85);box-shadow:0 8px 30px rgba(0,0,0,0.6),0 0 18px rgba(239,68,68,0.45)}
 #joy.cansado #knob{border-color:rgba(255,110,110,0.95)}
-/* Seta do arraste: da origem do dedo até onde ele está, na cor da força */
+/* Chute segurado (celular): seta do jogador até o alvo, na cor da força, e a
+   barra de força ao lado dele (ver gestoQuadro) */
 #gestoChute{position:fixed;inset:0;pointer-events:none;z-index:9;display:none}
 #gestoChute.on{display:block}
-#gestoOrigem{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;
+#gestoChute.fraco #gestoSeta,#gestoChute.fraco #gestoForca,#gestoChute.fraco #gestoOrigem{visibility:hidden}
+#gestoOrigem{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
   border:2px solid rgba(255,255,255,0.85);box-shadow:0 0 12px rgba(255,255,255,0.45)}
+#gestoForca{position:absolute;width:16px;height:var(--alt,120px);margin:calc(var(--alt,120px) / -2) 0 0 -8px;
+  border-radius:9px;background:rgba(6,10,20,0.72);border:2px solid rgba(255,255,255,0.85);
+  box-shadow:0 0 0 2px rgba(0,0,0,0.35),0 4px 14px rgba(0,0,0,0.6);overflow:visible}
+#gestoForcaEnche{position:absolute;left:2px;right:2px;bottom:2px;height:0;max-height:calc(100% - 4px);border-radius:6px;
+  background:linear-gradient(0deg,#7dffb2,var(--cor,#ffd23f));box-shadow:0 0 12px var(--cor,#ffd23f)}
+#gestoForca i{position:absolute;left:-4px;right:-4px;height:2px;background:rgba(255,255,255,0.55)}
+#gestoForca .marcaMeio{bottom:22%}
+#gestoForca .marcaAlto{bottom:50%}
+#gestoForca b{position:absolute;left:50%;top:-17px;transform:translateX(-50%);font:900 9px 'Outfit',sans-serif;
+  letter-spacing:1px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,0.95);white-space:nowrap}
+#gestoForca b.baixo{top:auto;bottom:-16px}
+#gestoChute.cheia #gestoForca{border-color:#ff3b4e;box-shadow:0 0 0 2px rgba(0,0,0,0.35),0 0 16px rgba(255,59,78,0.8)}
 #gestoSeta{position:absolute;height:8px;margin-top:-4px;transform-origin:0 50%;border-radius:4px;
   background:linear-gradient(90deg,rgba(255,255,255,0.08),var(--cor,#00f0b8));box-shadow:0 0 14px var(--cor,#00f0b8)}
 #gestoSeta::after{content:"";position:absolute;right:-12px;top:50%;margin-top:-10px;
@@ -759,6 +776,46 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
 #gestoRotulo{position:absolute;font:900 13px 'Outfit',sans-serif;letter-spacing:1.4px;color:#fff;
   text-shadow:0 2px 6px rgba(0,0,0,0.95);white-space:nowrap;transform:translate(-50%,-170%)}
 #gestoChute.fraco #gestoRotulo{opacity:.6}
+/* Cruzamento (celular): seta tracejada dos pés até o ponto onde a bola chega na
+   altura da cabeça, com o anel no ponto (ver cruzQuadro) */
+#cruzGesto{position:fixed;inset:0;pointer-events:none;z-index:9;display:none}
+#cruzGesto.on{display:block}
+/* Goleiro no celular: com a bola vindo, as duas metades do meio da tela viram
+   botões de mergulho. Ficam fora do analógico e da grade de botões, e só
+   existem enquanto a bola vem (o resto do tempo o dedo arrasta a câmera). */
+#gkDefesa{position:absolute;left:19%;right:19%;top:15%;bottom:24%;z-index:4;display:none;
+  grid-template-columns:1fr 1fr;gap:14px;pointer-events:none}
+#gkDefesa.on{display:grid}
+.gkLado{display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:auto;touch-action:none;
+  -webkit-user-select:none;user-select:none;border-radius:24px;
+  border:2px dashed rgba(0,240,184,0.32);background:rgba(0,240,184,0.05);
+  color:rgba(255,255,255,0.6);font-family:'Teko',sans-serif;font-size:24px;letter-spacing:2px;
+  transition:background .12s,border-color .12s,color .12s}
+.gkSeta{font-size:30px;line-height:1}
+.gkLado.certo{background:rgba(0,240,184,0.2);border:2px solid #00f0b8;color:#fff;
+  box-shadow:inset 0 0 30px rgba(0,240,184,0.25);animation:gkPulsa .45s ease-in-out infinite alternate}
+.gkLado.tocado{background:rgba(255,215,0,0.28);border-color:#ffd700;color:#fff;animation:none}
+@keyframes gkPulsa{to{background:rgba(0,240,184,0.32)}}
+#cruzSeta{position:absolute;height:7px;margin-top:-3.5px;transform-origin:0 50%;border-radius:4px;
+  background:repeating-linear-gradient(90deg,#00e5ff 0 14px,rgba(0,229,255,0.22) 14px 22px);
+  box-shadow:0 0 12px rgba(0,229,255,0.75)}
+#cruzSeta::after{content:"";position:absolute;right:-12px;top:50%;margin-top:-10px;
+  border:10px solid transparent;border-left:13px solid #00e5ff;border-right:0}
+#cruzAlvo{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
+  border:3px solid #00e5ff;box-shadow:0 0 14px rgba(0,229,255,0.85),inset 0 0 10px rgba(0,229,255,0.45);
+  animation:cruzPulsa .8s ease-in-out infinite}
+@keyframes cruzPulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+#cruzRotulo{position:absolute;font:900 13px 'Outfit',sans-serif;letter-spacing:1.4px;color:#00e5ff;
+  text-shadow:0 2px 6px rgba(0,0,0,0.95);white-space:nowrap;transform:translate(-50%,-190%)}
+/* Bola pelo alto chegando: o botão de pulo vira CABECEIO e pulsa */
+#skillBtn.cabeceio{background:linear-gradient(135deg,rgba(0,200,255,0.95),rgba(0,105,185,0.98)) !important;
+  border-color:#9ff4ff !important;box-shadow:0 0 0 3px rgba(0,229,255,0.35),0 0 22px rgba(0,229,255,0.75) !important;
+  animation:cabPulsa .55s ease-in-out infinite}
+@keyframes cabPulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+/* Com a bola no celular: lembra que arrastar o passe para cima cruza */
+.btnPassTackle.cruzavel::after{content:"▲ CRUZA";position:absolute;top:-15px;left:50%;transform:translateX(-50%);
+  font:900 9px 'Outfit',sans-serif;letter-spacing:1px;color:#00e5ff;text-shadow:0 1px 4px rgba(0,0,0,0.95);
+  white-space:nowrap;pointer-events:none}
 
 
 
@@ -1384,6 +1441,46 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
 }
 #mpStatus.error{color:#ff8080;background:rgba(255,68,85,0.08);border-color:rgba(255,68,85,0.25)}
 #mpStatus.matched{color:#ffd700;background:rgba(255,215,0,0.1);border-color:rgba(255,215,0,0.3)}
+/* O mesmo lobby serve ao online e ao MESMO WI-FI: cada parte diz de qual é */
+#multiplayerLobby.modoWifi .soOnline{display:none!important}
+#multiplayerLobby:not(.modoWifi) .soWifi{display:none!important}
+/* Abas ONLINE | MESMO WI-FI no topo do lobby. A aba acesa sai da classe do
+   lobby, não de estado em JS: as duas nunca discordam. */
+.mpAbas{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:2px 0 12px;
+  border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)}
+.mpAba{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  padding:8px 6px;border:0;border-radius:10px;cursor:pointer;background:transparent;
+  color:rgba(255,255,255,0.6);font-family:'Outfit',sans-serif;font-weight:900;font-size:13px;letter-spacing:1px}
+.mpAba small{font-size:8.5px;letter-spacing:1px;font-weight:800;opacity:.75}
+.mpAba:hover{color:#fff;background:rgba(255,255,255,0.06)}
+#multiplayerLobby:not(.modoWifi) .mpAba[data-aba="online"],
+#multiplayerLobby.modoWifi .mpAba[data-aba="wifi"]{
+  color:#041a14;background:linear-gradient(135deg,#00f0b8,#00b386);box-shadow:0 4px 14px rgba(0,240,180,0.25)}
+@media (max-height:520px){
+  .mpAba{padding:6px 6px;font-size:12px}
+  .mpAbas{margin-bottom:8px}
+}
+.mpWifiAcoes{display:flex;flex-direction:column;gap:10px}
+.mpWifiOu{font-size:10px;font-weight:900;letter-spacing:2.5px;color:rgba(255,255,255,0.45);text-align:center}
+.mpWifiEntrar{display:flex;gap:10px}
+.mpWifiCodigo{flex:1;text-align:center;font-size:22px;letter-spacing:8px;padding:10px 12px}
+.mpWifiEntrar .mpBtn{flex:0 0 auto;min-width:120px}
+.mpWifiSala{display:none;text-align:center;padding:14px;border-radius:16px;
+  background:rgba(0,240,184,0.06);border:1px solid rgba(0,240,184,0.22)}
+#mpWifi.hospedando .mpWifiAcoes,#mpWifi.convidado .mpWifiAcoes{display:none}
+#mpWifi.hospedando .mpWifiSala,#mpWifi.convidado .mpWifiSala{display:block}
+#mpWifi.convidado #mpBtnWifiComecar{display:none}
+.mpWifiRotulo{font-size:10px;font-weight:900;letter-spacing:2.5px;color:rgba(255,255,255,0.55)}
+.mpWifiNumero{font-family:'Teko',sans-serif;font-size:64px;line-height:1;letter-spacing:12px;color:#00f0b8;
+  margin:4px 0 6px;text-shadow:0 0 18px rgba(0,240,184,0.35)}
+.mpWifiNumero.espera{color:rgba(255,255,255,0.35);text-shadow:none}
+.mpWifiQuem{font-size:12px;font-weight:700;color:rgba(255,255,255,0.7);margin-bottom:12px;line-height:1.5}
+#mpBtnWifiComecar:disabled{opacity:.45;cursor:default}
+/* Celular deitado: a tela tem ~384 px de altura, o código não pode ocupar metade */
+@media (max-height:520px){
+  .mpWifiNumero{font-size:46px;letter-spacing:9px}
+  .mpWifiSala{padding:10px}
+}
 /* Escolha de posição no lobby principal: fica logo acima de PARTIDA RÁPIDA
    porque é uma decisão que se toma ANTES de entrar em campo. */
 .lobbyRolePick{
@@ -2095,7 +2192,7 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
 .lobbyMenuItem.supportItem{border-color:rgba(0,240,184,0.3)}
 .lobbyMenuItem.supportItem .itemBadge{background:rgba(0,240,184,0.16);color:#8ef0c8;border-color:rgba(0,240,184,0.4)}
 
-/* ═══════════ APOIE O JOGO — LIVEPIX ═══════════ */
+/* ═══════════ APOIE O JOGO — PIX ═══════════ */
 #donateModal{
   position:fixed;inset:0;z-index:61;
   background:linear-gradient(180deg,rgba(10,6,16,0.93),rgba(6,4,10,0.97));
@@ -2127,30 +2224,35 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
   border-radius:18px;padding:12px}
 .donateLabel{font-size:10px;font-weight:900;letter-spacing:2px;color:rgba(255,255,255,0.5);
   text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:7px}
-.donateLive{width:7px;height:7px;border-radius:50%;background:#ff3b3b;flex:none;
-  box-shadow:0 0 0 0 rgba(255,59,59,0.7);animation:donatePulse 1.8s infinite}
-@keyframes donatePulse{
-  70%{box-shadow:0 0 0 7px rgba(255,59,59,0)}
-  100%{box-shadow:0 0 0 0 rgba(255,59,59,0)}
-}
-/* A meta do LivePix é feita para overlay de OBS: texto branco sobre fundo
-   transparente. Por isso ela fica direto no escuro do card — numa placa clara
-   o texto sumiria. */
-.donateGoalBox iframe{width:100%;border:0;display:block;background:transparent}
 .donateGrid{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:stretch;margin-top:12px}
-/* O QR é SVG gerado aqui dentro: aparece na hora, sem depender de widget de
-   terceiro carregar. Fundo branco porque leitor de QR precisa de contraste. */
+/* O QR é o BR Code estático da chave (sem valor: quem doa escolhe), gerado como
+   SVG e embutido aqui: aparece na hora, sem serviço de terceiro. Fundo branco
+   porque leitor de QR precisa de contraste. */
 .donateQrPlate{background:#fff;border-radius:12px;padding:8px;width:150px}
 .donateQrSvg{width:100%;height:auto;display:block}
-.donateSide{display:flex;flex-direction:column;justify-content:center;gap:10px}
+.donateSide{display:flex;flex-direction:column;justify-content:center;gap:9px}
+.donateSide .donateLabel{margin-bottom:0;justify-content:center}
 .donateSide .gateBtn{width:100%;box-sizing:border-box}
+.donateChave{font-family:'Teko',sans-serif;font-size:30px;line-height:1;letter-spacing:2px;
+  text-align:center;color:#fff;user-select:all;-webkit-user-select:all}
 .donateHandle{display:block;text-align:center;font-size:12px;font-weight:800;
   letter-spacing:.5px;color:rgba(255,255,255,0.55)}
 .donateHandle b{color:#8ef0c8}
+.donateObrigado{margin-top:12px;text-align:center;font-size:12px;font-weight:800;
+  letter-spacing:.5px;color:rgba(255,255,255,0.45)}
 @media (max-width:560px){
   .donateGrid{grid-template-columns:1fr;justify-items:center}
   .donateCard{padding:20px 16px}
   .donateSide{width:100%}
+}
+/* Celular deitado (~384 px de altura): QR e chave lado a lado, texto curto */
+@media (max-height:520px){
+  .donateCard{padding:16px 18px}
+  .donateIntro{font-size:12px;line-height:1.45;margin-bottom:6px}
+  .donateTag{margin-bottom:8px}
+  .donateGrid{grid-template-columns:auto 1fr;margin-top:6px}
+  .donateQrPlate{width:128px;padding:6px}
+  .donateObrigado{display:none}
 }
 
 /* ═══════════ RODA CIRCULAR MINIMALISTA DE COMEMORAÇÕES (NO CANTO DA TELA) ═══════════
@@ -3361,10 +3463,11 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
         <span class="itemBadge" id="copaBadge">36 CLUBES</span>
       </button>
 
+      <!-- Online e Mesmo Wi-Fi são abas do mesmo lobby: um botão só aqui -->
       <button class="lobbyMenuItem primaryHighlight" id="btnPlayRanked">
         <span class="itemIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.5 3.7 5.7 3.7 9S14.4 18.5 12 21c-2.4-2.5-3.7-5.7-3.7-9S9.6 5.5 12 3z"/></svg></span>
         <span class="itemText">MULTIPLAYER ONLINE</span>
-        <span class="itemBadge" id="mpOnlineBadge">CRIAR / ENTRAR</span>
+        <span class="itemBadge" id="mpOnlineBadge">ONLINE • MESMO WI-FI</span>
       </button>
 
       <button class="lobbyMenuItem" id="btnPlayTraining">
@@ -3595,10 +3698,15 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
 <div id="multiplayerLobby">
   <div class="mpCard">
     <div class="mpHeader">
-      <h2>MULTIPLAYER ONLINE</h2>
+      <h2 id="mpTitulo">MULTIPLAYER</h2>
       <button class="mpBtnBack" id="mpBtnClose">✕</button>
     </div>
-    <div class="mpTag">SERVIDOR AUTORITATIVO • 30 TICKS/S</div>
+    <div class="mpAbas" role="tablist">
+      <button class="mpAba" data-aba="online" type="button" role="tab">ONLINE<small>CONTA GOOGLE</small></button>
+      <button class="mpAba" data-aba="wifi" type="button" role="tab">MESMO WI-FI<small>SEM LOGIN</small></button>
+    </div>
+    <div class="mpTag soOnline">SERVIDOR AUTORITATIVO • 30 TICKS/S</div>
+    <div class="mpTag soWifi">A PARTIDA RODA NO CELULAR DE QUEM CRIA • SEM LAG</div>
 
     <div class="mpField">
       <label>SEU NOME</label>
@@ -3629,9 +3737,10 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
         </button>
       </div>
       <div class="mpRoleHint" id="mpRoleHint">
-        Na linha você joga como sempre. No gol, <b>PULO</b> mergulha (com o direcional
-        escolhe o lado, sem direcional sobe reto), <b>DESARME</b> encaixa a bola,
-        <b>CARRINHO</b> soca pra longe, e com ela nas mãos <b>CHUTE</b> dá o tiro de meta
+        Na linha você joga como sempre. No gol você <b>se posiciona sozinho</b>: com a bola
+        vindo, <b>toque no lado dela</b> na tela (ou <b>MERGULHO</b>) e ele se joga.
+        Bola fraca ele encaixa sozinho; segurar <b>ENCAIXAR</b> segura até as fortes,
+        <b>SOCO</b> tira pra longe, e com ela nas mãos <b>CHUTE</b> dá o tiro de meta
         e <b>PASSE</b> arremessa.
       </div>
     </div>
@@ -3639,7 +3748,7 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
     <!-- Endereço do servidor configurado automaticamente via config.js -->
     <input type="hidden" id="mpServer" value="">
 
-    <div class="mpField">
+    <div class="mpField soOnline">
       <label>Voz do time</label>
       <button class="mpBtn mpBtnMic" id="mpBtnMic">LIBERAR MICROFONE</button>
       <div class="mpMicHint" id="mpMicHint">
@@ -3657,21 +3766,46 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
       <button class="mpModeBtn" data-mpmode="4v4">4v4<small>TIME</small></button>
     </div>
 
-    <div class="mpBtnRow">
+    <div class="mpBtnRow soOnline">
       <button class="mpBtn mpBtnCreate" id="mpBtnCreate">CRIAR SALA</button>
       <button class="mpBtn mpBtnJoin" id="mpBtnRefresh">ATUALIZAR SALAS</button>
     </div>
 
-    <div class="mpSectionTitle">SALAS PÚBLICAS ABERTAS</div>
-    <div class="mpRooms" id="mpRooms">
+    <div class="mpSectionTitle soOnline">SALAS PÚBLICAS ABERTAS</div>
+    <div class="mpRooms soOnline" id="mpRooms">
       <div class="mpEmpty">Ainda não há salas abertas. Crie uma ou aguarde.</div>
+    </div>
+
+    <!-- Mesmo Wi-Fi: um aparelho cria e roda a partida; os outros entram pelo código -->
+    <div class="soWifi" id="mpWifi">
+      <div class="mpWifiAcoes" id="mpWifiAcoes">
+        <button class="mpBtn mpBtnCreate" id="mpBtnWifiCriar">CRIAR SALA NESTE APARELHO</button>
+        <div class="mpWifiOu">OU ENTRE NA DO AMIGO</div>
+        <div class="mpWifiEntrar">
+          <input class="mpInput mpWifiCodigo" id="mpWifiCodigo" inputmode="numeric" pattern="[0-9]*"
+                 maxlength="4" autocomplete="off" placeholder="CÓDIGO">
+          <button class="mpBtn mpBtnJoin" id="mpBtnWifiEntrar">ENTRAR</button>
+        </div>
+      </div>
+      <div class="mpWifiSala" id="mpWifiSala">
+        <div class="mpWifiRotulo" id="mpWifiRotulo">CÓDIGO DA SALA</div>
+        <div class="mpWifiNumero" id="mpWifiNumero">····</div>
+        <div class="mpWifiQuem" id="mpWifiQuem"></div>
+        <div class="mpBtnRow">
+          <button class="mpBtn mpBtnCreate" id="mpBtnWifiComecar">COMEÇAR AGORA</button>
+          <button class="mpBtn mpBtnBack" id="mpBtnWifiSair">FECHAR SALA</button>
+        </div>
+      </div>
     </div>
 
     <div id="mpStatus">Conectando ao servidor...</div>
 
     <div class="mpFooter">
-      <span style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.5">
+      <span class="soOnline" style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.5">
         Vagas que sobrarem são preenchidas por bots.<br>A partida começa quando a sala enche (ou em 12s).
+      </span>
+      <span class="soWifi" style="font-size:11px;color:rgba(255,255,255,0.45);line-height:1.5">
+        Todos no mesmo Wi-Fi. Vagas que sobrarem viram bots.<br>Quem cria a sala precisa ficar com o jogo aberto.
       </span>
       <button class="mpBtnBack" id="mpBtnVoltar">VOLTAR</button>
     </div>
@@ -3974,7 +4108,15 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
   </div>
 
   <!-- Celular: seta do chute de gesto (da origem do dedo até onde ele está) -->
-  <div id="gestoChute"><div id="gestoOrigem"></div><div id="gestoSeta"></div><div id="gestoRotulo"></div></div>
+  <div id="gestoChute"><div id="gestoOrigem"></div><div id="gestoSeta"></div><div id="gestoRotulo"></div>
+    <div id="gestoForca"><div id="gestoForcaEnche"></div><i class="marcaAlto"></i><i class="marcaMeio"></i><b>ALTO</b><b class="baixo">RASTEIRO</b></div></div>
+  <!-- Celular: seta do cruzamento (passe segurado e arrastado para cima) -->
+  <div id="cruzGesto"><div id="cruzSeta"></div><div id="cruzAlvo"></div><div id="cruzRotulo">CRUZAMENTO</div></div>
+  <!-- Celular, no gol: bola vindo, toque no lado dela para mergulhar -->
+  <div id="gkDefesa">
+    <div class="gkLado" data-lado="-1"><span class="gkSeta">◀</span><span class="gkTxt">DEFENDER</span></div>
+    <div class="gkLado" data-lado="1"><span class="gkTxt">DEFENDER</span><span class="gkSeta">▶</span></div>
+  </div>
 
   <button id="voiceBtn" type="button" title="Mutar / desmutar o microfone">
     <span class="voiceBtnIcon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></span>
@@ -4201,14 +4343,14 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
   </div>
 </div>
 
-<!-- ═══════════ APOIE O JOGO (LIVEPIX) ═══════════ -->
+<!-- ═══════════ APOIE O JOGO (PIX) ═══════════ -->
 <div id="donateModal">
   <div class="donateCard">
     <div class="donateHeader">
       <h2>APOIAR O JOGO</h2>
       <button class="mpBtnBack" id="donateClose">✕</button>
     </div>
-    <div class="donateTag">LIVEPIX • PIX NA HORA</div>
+    <div class="donateTag">PIX • QUALQUER VALOR</div>
 
     <div class="donateIntro">
       O CREATIVE FOOTBALL é feito de forma independente e roda em servidor pago.
@@ -4216,26 +4358,20 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
       <b>abrir a beta</b> para todo mundo.
     </div>
 
-    <div class="donateBox donateGoalBox">
-      <div class="donateLabel"><span class="donateLive"></span>META DE ARRECADAÇÃO • AO VIVO</div>
-      <iframe id="donateGoal" data-src="https://widget.livepix.gg/embed/caf82fda-5849-4ce8-bef3-3b536f29f55a"
-              height="150" title="Meta de doações do LivePix" loading="lazy" scrolling="no"></iframe>
-    </div>
-
     <div class="donateGrid">
       <div class="donateBox">
         <div class="donateLabel">APONTE A CÂMERA</div>
-        <div class="donateQrPlate"><svg class="donateQrSvg" viewBox="0 0 37 37" role="img" aria-label="QR Code para doar em livepix.gg/sofia1227bb" shape-rendering="crispEdges"><rect width="37" height="37" fill="#ffffff"/><path transform="translate(4 4)" fill="#0a0a0a" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM13 1h1v1h-1zM16 1h1v1h-1zM17 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM19 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM13 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM19 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM12 10h1v1h-1zM13 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM1 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM28 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM10 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM20 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM1 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM22 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM24 14h1v1h-1zM26 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM2 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM11 15h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM27 15h1v1h-1zM0 16h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM1 17h1v1h-1zM3 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM26 18h1v1h-1zM2 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM17 19h1v1h-1zM19 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM26 19h1v1h-1zM1 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM27 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM10 27h1v1h-1zM11 27h1v1h-1zM13 27h1v1h-1zM14 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM13 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM27 28h1v1h-1z"/></svg></div>
+        <div class="donateQrPlate"><svg class="donateQrSvg" viewBox="0 0 45 45" role="img" aria-label="QR Code Pix para apoiar o jogo" shape-rendering="crispEdges"><rect width="45" height="45" fill="#ffffff"/><path transform="translate(4 4)" fill="#0a0a0a" d="M0 0h7v1h-7zM8 0h4v1h-4zM15 0h1v1h-1zM17 0h4v1h-4zM22 0h1v1h-1zM24 0h2v1h-2zM30 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h5v1h-5zM17 1h1v1h-1zM20 1h1v1h-1zM24 1h1v1h-1zM26 1h1v1h-1zM28 1h1v1h-1zM30 1h1v1h-1zM36 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM16 2h2v1h-2zM19 2h1v1h-1zM25 2h3v1h-3zM30 2h1v1h-1zM32 2h3v1h-3zM36 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM9 3h1v1h-1zM11 3h2v1h-2zM14 3h1v1h-1zM17 3h1v1h-1zM20 3h5v1h-5zM26 3h2v1h-2zM30 3h1v1h-1zM32 3h3v1h-3zM36 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM13 4h7v1h-7zM23 4h2v1h-2zM27 4h1v1h-1zM30 4h1v1h-1zM32 4h3v1h-3zM36 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM11 5h2v1h-2zM14 5h1v1h-1zM19 5h2v1h-2zM25 5h2v1h-2zM30 5h1v1h-1zM36 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM30 6h7v1h-7zM9 7h1v1h-1zM11 7h5v1h-5zM17 7h1v1h-1zM20 7h1v1h-1zM22 7h1v1h-1zM24 7h2v1h-2zM27 7h1v1h-1zM0 8h1v1h-1zM3 8h6v1h-6zM11 8h2v1h-2zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h3v1h-3zM26 8h2v1h-2zM29 8h1v1h-1zM32 8h1v1h-1zM34 8h3v1h-3zM0 9h1v1h-1zM3 9h3v1h-3zM10 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM20 9h1v1h-1zM25 9h2v1h-2zM28 9h5v1h-5zM4 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM15 10h4v1h-4zM21 10h1v1h-1zM24 10h4v1h-4zM29 10h5v1h-5zM35 10h2v1h-2zM0 11h6v1h-6zM10 11h3v1h-3zM14 11h1v1h-1zM16 11h3v1h-3zM26 11h3v1h-3zM32 11h3v1h-3zM0 12h2v1h-2zM6 12h2v1h-2zM9 12h2v1h-2zM12 12h1v1h-1zM15 12h3v1h-3zM19 12h3v1h-3zM24 12h4v1h-4zM29 12h1v1h-1zM32 12h1v1h-1zM35 12h2v1h-2zM0 13h1v1h-1zM4 13h2v1h-2zM8 13h3v1h-3zM20 13h1v1h-1zM22 13h1v1h-1zM24 13h1v1h-1zM27 13h7v1h-7zM0 14h1v1h-1zM4 14h3v1h-3zM8 14h1v1h-1zM13 14h4v1h-4zM18 14h3v1h-3zM22 14h2v1h-2zM26 14h2v1h-2zM29 14h1v1h-1zM32 14h1v1h-1zM34 14h1v1h-1zM36 14h1v1h-1zM0 15h1v1h-1zM2 15h3v1h-3zM7 15h5v1h-5zM13 15h1v1h-1zM17 15h3v1h-3zM21 15h1v1h-1zM24 15h1v1h-1zM26 15h1v1h-1zM28 15h3v1h-3zM34 15h1v1h-1zM36 15h1v1h-1zM0 16h4v1h-4zM6 16h1v1h-1zM9 16h1v1h-1zM11 16h5v1h-5zM23 16h2v1h-2zM26 16h4v1h-4zM33 16h1v1h-1zM35 16h1v1h-1zM3 17h2v1h-2zM10 17h1v1h-1zM14 17h1v1h-1zM17 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM28 17h3v1h-3zM33 17h4v1h-4zM2 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM16 18h4v1h-4zM21 18h2v1h-2zM25 18h2v1h-2zM28 18h5v1h-5zM34 18h3v1h-3zM0 19h1v1h-1zM2 19h1v1h-1zM7 19h10v1h-10zM18 19h4v1h-4zM23 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM29 19h4v1h-4zM36 19h1v1h-1zM0 20h3v1h-3zM4 20h3v1h-3zM8 20h1v1h-1zM13 20h2v1h-2zM16 20h1v1h-1zM18 20h2v1h-2zM21 20h4v1h-4zM26 20h2v1h-2zM29 20h2v1h-2zM33 20h2v1h-2zM36 20h1v1h-1zM1 21h5v1h-5zM9 21h3v1h-3zM13 21h1v1h-1zM15 21h4v1h-4zM22 21h1v1h-1zM24 21h1v1h-1zM27 21h3v1h-3zM33 21h2v1h-2zM36 21h1v1h-1zM1 22h4v1h-4zM6 22h3v1h-3zM12 22h2v1h-2zM15 22h4v1h-4zM20 22h2v1h-2zM26 22h1v1h-1zM28 22h3v1h-3zM32 22h1v1h-1zM34 22h2v1h-2zM0 23h1v1h-1zM2 23h1v1h-1zM8 23h1v1h-1zM10 23h4v1h-4zM18 23h4v1h-4zM23 23h2v1h-2zM27 23h2v1h-2zM30 23h1v1h-1zM35 23h1v1h-1zM0 24h2v1h-2zM4 24h3v1h-3zM8 24h1v1h-1zM10 24h2v1h-2zM13 24h3v1h-3zM17 24h2v1h-2zM21 24h1v1h-1zM23 24h1v1h-1zM25 24h2v1h-2zM28 24h1v1h-1zM31 24h1v1h-1zM34 24h1v1h-1zM36 24h1v1h-1zM0 25h3v1h-3zM4 25h2v1h-2zM10 25h1v1h-1zM12 25h3v1h-3zM18 25h3v1h-3zM24 25h3v1h-3zM28 25h1v1h-1zM30 25h2v1h-2zM36 25h1v1h-1zM0 26h8v1h-8zM9 26h1v1h-1zM11 26h2v1h-2zM14 26h2v1h-2zM18 26h2v1h-2zM21 26h1v1h-1zM23 26h1v1h-1zM27 26h1v1h-1zM30 26h3v1h-3zM0 27h1v1h-1zM3 27h3v1h-3zM10 27h1v1h-1zM12 27h2v1h-2zM16 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM22 27h1v1h-1zM24 27h2v1h-2zM28 27h2v1h-2zM31 27h1v1h-1zM33 27h3v1h-3zM0 28h1v1h-1zM2 28h2v1h-2zM6 28h1v1h-1zM11 28h7v1h-7zM19 28h1v1h-1zM21 28h1v1h-1zM24 28h1v1h-1zM26 28h8v1h-8zM35 28h2v1h-2zM8 29h2v1h-2zM13 29h1v1h-1zM15 29h1v1h-1zM17 29h2v1h-2zM23 29h1v1h-1zM25 29h1v1h-1zM27 29h2v1h-2zM32 29h5v1h-5zM0 30h7v1h-7zM8 30h1v1h-1zM10 30h2v1h-2zM13 30h7v1h-7zM22 30h1v1h-1zM25 30h2v1h-2zM28 30h1v1h-1zM30 30h1v1h-1zM32 30h2v1h-2zM35 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM8 31h3v1h-3zM12 31h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM20 31h1v1h-1zM23 31h2v1h-2zM26 31h3v1h-3zM32 31h1v1h-1zM36 31h1v1h-1zM0 32h1v1h-1zM2 32h3v1h-3zM6 32h1v1h-1zM8 32h2v1h-2zM13 32h2v1h-2zM16 32h1v1h-1zM18 32h1v1h-1zM20 32h1v1h-1zM22 32h13v1h-13zM0 33h1v1h-1zM2 33h3v1h-3zM6 33h1v1h-1zM8 33h1v1h-1zM11 33h1v1h-1zM13 33h1v1h-1zM18 33h3v1h-3zM22 33h1v1h-1zM26 33h2v1h-2zM30 33h1v1h-1zM33 33h2v1h-2zM36 33h1v1h-1zM0 34h1v1h-1zM2 34h3v1h-3zM6 34h1v1h-1zM9 34h1v1h-1zM11 34h1v1h-1zM14 34h1v1h-1zM18 34h2v1h-2zM21 34h1v1h-1zM24 34h5v1h-5zM32 34h2v1h-2zM35 34h2v1h-2zM0 35h1v1h-1zM6 35h1v1h-1zM11 35h2v1h-2zM15 35h1v1h-1zM17 35h3v1h-3zM23 35h1v1h-1zM26 35h2v1h-2zM31 35h4v1h-4zM36 35h1v1h-1zM0 36h7v1h-7zM8 36h1v1h-1zM11 36h1v1h-1zM13 36h2v1h-2zM16 36h2v1h-2zM20 36h1v1h-1zM24 36h2v1h-2zM28 36h3v1h-3zM32 36h2v1h-2zM35 36h2v1h-2z"/></svg></div>
       </div>
       <div class="donateBox donateSide">
-        <a class="gateBtn gateBtnPix" id="donateOpenPage"
-           href="https://livepix.gg/sofia1227bb" target="_blank" rel="noopener noreferrer">
-          ABRIR PÁGINA DE DOAÇÃO
-        </a>
-        <span class="donateHandle">livepix.gg/<b>sofia1227bb</b></span>
-        <span class="donateHandle" style="opacity:.75">Pix na hora, qualquer valor.<br>Obrigado por segurar o jogo!</span>
+        <div class="donateLabel">CHAVE PIX • CELULAR</div>
+        <div class="donateChave">73991422872</div>
+        <button class="gateBtn gateBtnPix" id="donateCopiaCola" type="button">COPIAR PIX COPIA E COLA</button>
+        <button class="gateBtn gateBtnGhost" id="donateCopiarChave" type="button">COPIAR SÓ A CHAVE</button>
+        <span class="donateHandle" id="donateAviso">No celular: copie, abra o app do banco<br>e escolha <b>Pix copia e cola</b>.</span>
       </div>
     </div>
+    <div class="donateObrigado">Obrigado por segurar o jogo!</div>
   </div>
 </div>
 
@@ -4364,10 +4500,19 @@ btnAuth.addEventListener("click", () => {
 });
 
 function googleLogin() {
-  // No app Android (Capacitor) a MainActivity expõe esta ponte: abre o seletor
-  // nativo de contas do aparelho. No navegador ela não existe e o fluxo é o
+  // No app Android (Capacitor) a MainActivity expõe esta ponte. O app novo faz
+  // o login no navegador (ver loginPeloNavegador); o app antigo só tem o
+  // seletor nativo de contas. No navegador a ponte não existe e o fluxo é o
   // popup de sempre.
-  if (window.AndroidNativeGoogleAuth && typeof window.AndroidNativeGoogleAuth.startGoogleSignIn === "function") {
+  const ponte = window.AndroidNativeGoogleAuth;
+  if (ponte && typeof ponte.abrirNavegador === "function" && typeof ponte.pacote === "function") {
+    try {
+      if (loginPeloNavegador(ponte)) return;
+    } catch (err) {
+      console.warn("Falha ao abrir o login no navegador:", err);
+    }
+  }
+  if (ponte && typeof ponte.startGoogleSignIn === "function") {
     try {
       window.AndroidNativeGoogleAuth.startGoogleSignIn();
       return;
@@ -4391,6 +4536,73 @@ function googleLogin() {
   });
 }
 window.googleLogin = googleLogin;
+
+/* ═══════════ LOGIN DO APP PELO NAVEGADOR ═══════════
+   Dentro do app o Google não deixa entrar: o seletor nativo exige o SHA-1 da
+   assinatura do APK cadastrado no Firebase (sem ele, erro 10 em todo
+   aparelho) e a janela do Google é bloqueada na WebView. Então o app abre
+   login-app.html no Chrome, onde o login funciona sempre, e a página devolve o
+   token do Google para o app (cfvarzea://login). Aqui ele vira uma sessão do
+   Firebase, igual à do site.
+
+   O "estado" é um número aleatório guardado antes de abrir o navegador: só
+   vale a volta que traz o mesmo número, então ninguém consegue empurrar uma
+   conta alheia para dentro do app. O app de teste carrega o jogo do PC
+   (http://localhost:5173) e usa a página de lá; o app de verdade, a do site. */
+const LOGIN_APP_SITE = "https://futebol-varzea-teste.vercel.app/login-app";
+
+function loginPeloNavegador(ponte) {
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  const estado = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  try { localStorage.setItem("cf_login_estado", estado + "|" + Date.now()); } catch (e) { return false; }
+  const local = location.protocol === "http:" && location.hostname === "localhost" && !!location.port;
+  const base = local ? location.origin + "/login-app.html" : LOGIN_APP_SITE;
+  if (ponte.abrirNavegador(base + "?estado=" + estado + "&pacote=" + encodeURIComponent(ponte.pacote())) === false) return false;
+  // Fica na tela enquanto o jogador está no navegador; some sozinho quando o
+  // login volta (runAfterLogin), e o que ele tinha clicado segue dali.
+  showGate({
+    icon: "globo",
+    title: "ENTRANDO PELO NAVEGADOR",
+    html: "O login do Google abriu no navegador. Escolha a sua conta lá e você volta para o jogo já conectado.",
+    buttons: [
+      { label: GOOGLE_G + "<span>ABRIR DE NOVO</span>", cls: "gateBtnGoogle", onClick: googleLogin },
+      { label: "FECHAR", cls: "gateBtnGhost", onClick: () => {} }
+    ]
+  });
+  return true;
+}
+
+// A MainActivity chama isto quando o navegador devolve o login; e o próprio
+// jogo chama na abertura, para o caso de o Android ter fechado o app enquanto o
+// navegador estava na frente (o token espera na ponte até alguém pedir).
+window.cfLoginDoNavegador = async function () {
+  const ponte = window.AndroidNativeGoogleAuth;
+  if (!ponte || typeof ponte.loginPendente !== "function") return;
+  let dados = null;
+  try { const s = ponte.loginPendente(); dados = s ? JSON.parse(s) : null; } catch (e) { dados = null; }
+  if (!dados || !dados.token) return;
+  let esperado = "", quando = 0;
+  try {
+    [esperado, quando] = (localStorage.getItem("cf_login_estado") || "").split("|");
+    localStorage.removeItem("cf_login_estado");
+  } catch (e) {}
+  if (!esperado || dados.estado !== esperado || Date.now() - Number(quando) > 30 * 60 * 1000) {
+    console.warn("[Login] a volta do navegador não bate com o pedido deste aparelho");
+    mostrarFalhaLoginNativo("O login voltou de um pedido que este aparelho não fez, ou demorou demais. Tente de novo.");
+    return;
+  }
+  try {
+    await signInWithCredential(fbAuth, GoogleAuthProvider.credential(dados.token));
+  } catch (e) {
+    console.error("[Login] signInWithCredential falhou:", e);
+    mostrarFalhaLoginNativo(e && e.message ? e.message : "Falha ao validar a conta no Firebase.");
+  }
+};
+window.cfLoginSemNavegador = function () {
+  mostrarFalhaLoginNativo("Nenhum navegador encontrado no aparelho para abrir o login do Google.");
+};
+setTimeout(() => { window.cfLoginDoNavegador(); }, 0);
 
 /* Retorno do seletor nativo (só o app Android chama isto).
    A conta só vale se o Google Play Services devolveu um ID TOKEN de verdade:
@@ -4605,9 +4817,11 @@ function requireLogin(what, after){
     title: "MULTIPLAYER ONLINE",
     html: "O online esta em <b>beta fechada</b>. Entre com o Google para jogar — " +
           "seu <b>perfil, cartas e gols</b> tambem ficam salvos na nuvem.<br><br>" +
-          "<span style=\"opacity:.7;font-size:12px\">Partida rapida, treino e vestiario nao precisam de conta.</span>",
+          "<span style=\"opacity:.7;font-size:12px\">Com os amigos no <b>mesmo Wi-Fi</b> da para jogar sem conta. " +
+          "Partida rapida, treino e vestiario tambem nao precisam.</span>",
     buttons: [
       { label: GOOGLE_G + "<span>ENTRAR COM O GOOGLE</span>", cls: "gateBtnGoogle", onClick: googleLogin },
+      { label: "MESMO WI-FI (SEM LOGIN)", cls: "gateBtnPix", onClick: () => { gatePendingAction = null; abrirLobbyWifi(); } },
       { label: "AGORA NAO", cls: "gateBtnGhost", onClick: () => { gatePendingAction = null; } }
     ]
   });
@@ -4649,25 +4863,56 @@ function updateLobbyAccessUI(){
     const b = document.getElementById(id);
     if(b) b.classList.toggle("locked", !logged);
   }
-  const mp = document.getElementById("btnPlayRanked");
+  // O multiplayer não fica trancado sem conta: a aba MESMO WI-FI joga sem login.
   const badge = document.getElementById("mpOnlineBadge");
-  if(!mp || !badge) return;
-  mp.classList.toggle("locked", !logged);
-  badge.textContent = !logged ? "ENTRE COM O GOOGLE" : "CRIAR / ENTRAR";
+  if(!badge) return;
+  badge.textContent = !logged ? "WI-FI SEM LOGIN • ONLINE" : "ONLINE • MESMO WI-FI";
 }
 
-/* ─────────────── APOIE O JOGO (LIVEPIX) ─────────────── */
+/* ─────────────── APOIE O JOGO (PIX) ─────────────── */
+// BR Code estático da chave (celular +55 73 99142-2872), sem valor: quem doa
+// escolhe quanto. É o mesmo conteúdo do QR do painel; o CRC16 do fim (6304…)
+// fecha a conta — mudou a chave, gere o QR e este texto de novo juntos.
+const PIX_CHAVE = "73991422872";
+const PIX_COPIA_E_COLA = "00020126360014br.gov.bcb.pix0114+55739914228725204000053039865802BR5917CREATIVE FOOTBALL6006BRASIL62070503***6304BDB2";
 
 function openDonateModal(){
   const m = document.getElementById("donateModal");
   if(!m) return;
-  // Os widgets só carregam quando alguém abre o painel: quem só quer jogar não
-  // paga o custo de rede de dois iframes de terceiro.
-  m.querySelectorAll("iframe[data-src]").forEach(f => {
-    if(!f.getAttribute("src")) f.setAttribute("src", f.dataset.src);
-  });
   m.classList.add("show");
 }
+
+// Copiar no celular: a API de área de transferência exige página segura e às
+// vezes falha dentro do app (WebView); aí vai pelo jeito antigo, um campo
+// escondido selecionado.
+async function copiarTexto(t){
+  try {
+    if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(t); return true; }
+  } catch(e){}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, t.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch(e){ return false; }
+}
+function ligarBotaoCopiar(id, texto, rotuloOk){
+  const b = document.getElementById(id);
+  if(!b) return;
+  const original = b.textContent;
+  b.addEventListener("click", async ()=>{
+    const ok = await copiarTexto(texto);
+    b.textContent = ok ? rotuloOk : "SEGURE A CHAVE PARA COPIAR";
+    clearTimeout(b._volta);
+    b._volta = setTimeout(()=>{ b.textContent = original; }, 1800);
+  });
+}
+ligarBotaoCopiar("donateCopiaCola", PIX_COPIA_E_COLA, "COPIADO! COLE NO APP DO BANCO");
+ligarBotaoCopiar("donateCopiarChave", PIX_CHAVE, "CHAVE COPIADA!");
 
 function closeDonateModal(){
   const m = document.getElementById("donateModal");
@@ -5354,6 +5599,11 @@ const RENDER_DIRETO = (() => {
 /* Piso de resolução do 3D no celular, em pixels por pixel CSS. Abaixo de 1 a
    imagem é esticada na tela e borra; antes de chegar nele o jogo corta efeitos. */
 const GFX_PISO_PR = 1.0;
+/* Mapa de sombra do sol. No desenho direto (celular) ele sai: a passada extra
+   custava ~5 ms por quadro no Redmi (Mali-G57) só para sombrear bola, traves e
+   postes, e cada material da cena ainda amostrava o mapa com PCF. No lugar,
+   o visual põe sombras de contato sob atletas e bola (criarSombrasContato). */
+function sombraMapaLigada(){ return GFX.shadow > 0 && !RENDER_DIRETO; }
 // Trailer de abertura (montado lá embaixo, perto do arranque). Fica aqui em cima
 // porque o laço de quadro consulta INTRO.ativa no modo "menu".
 const INTRO = { planejada: false, ativa: false, quadro: null, iniciar: null, encerrar: null, aoTerminar: (fn) => fn() };
@@ -5379,7 +5629,7 @@ let PR_BASE = Math.min(devicePixelRatio || 1, GFX.maxPR);
 let gfxScale = 1;
 renderer.setPixelRatio(PR_BASE);
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = GFX.shadow > 0;
+renderer.shadowMap.enabled = sombraMapaLigada();
 renderer.shadowMap.type = GFX.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
@@ -5402,9 +5652,57 @@ function gfxAplicarEscala(s, livre){
   const novo = clamp(s, livre ? 0.3 : gfxEscalaMin(), 1);
   if(Math.abs(novo - gfxScale) < 0.02) return;
   gfxScale = novo;
+  if(LOBBY_NITIDO.ativo) return;            // vale de novo quando a partida começar
   renderer.setPixelRatio(PR_BASE * gfxScale);
   renderer.setSize(innerWidth, innerHeight);
   if(VIS.api) VIS.api.redimensionar();     // o pós-processamento segue a mesma resolução
+}
+/* ── LOBBY NÍTIDO (celular) ───────────────────────────────────────────────
+   Na partida a GPU de um celular intermediário só fecha 60 quadros com ~1 pixel
+   por pixel CSS (Redmi Note 14S: 853×384 esticados numa tela de 2400×1080), e
+   é no lobby e no vestiário que o rosto do atleta aparece grande. Ali nada
+   corre: o 3D desenha a 30 quadros e usa a folga em resolução, até
+   LOBBY_NITIDO.teto px por pixel CSS. Um governador próprio desce (ou sobe)
+   0,125 por vez para segurar os 30. A escala da partida fica guardada e volta
+   intacta quando a bola rola. */
+const LOBBY_NITIDO = { ativo: false, pr: 1.75, teto: 2.0, piso: 1.0, soma: 0, n: 0, ultimoAjuste: 0, teste: null, inutilAte: 0 };
+function lobbyNitidoQuer(){
+  return EH_CELULAR && (gameMode === "menu" || gameMode === "customizer");
+}
+function lobbyNitidoAplicarPR(){
+  const pr = LOBBY_NITIDO.ativo ? Math.min(devicePixelRatio || 1, LOBBY_NITIDO.pr) : PR_BASE * gfxScale;
+  if(Math.abs(renderer.getPixelRatio() - pr) < 0.01) return;
+  renderer.setPixelRatio(pr);
+  renderer.setSize(innerWidth, innerHeight);
+  if(VIS.api) VIS.api.redimensionar();
+}
+function lobbyNitidoAtualizar(now){
+  const quer = lobbyNitidoQuer() && !INTRO.ativa && !gfxTravada && !window.cfSemCadencia;
+  if(quer !== LOBBY_NITIDO.ativo){
+    LOBBY_NITIDO.ativo = quer;
+    LOBBY_NITIDO.soma = 0; LOBBY_NITIDO.n = 0; LOBBY_NITIDO.teste = null; LOBBY_NITIDO.ultimoAjuste = now;
+    fpsHist.soma = 0; fpsHist.n = 0; fpsHist.ultimoAjuste = now;   // o governador da partida recomeça limpo
+    lobbyNitidoAplicarPR();
+  }
+}
+function lobbyNitidoGovernar(now, realDt){
+  const L = LOBBY_NITIDO;
+  if(realDt <= 0 || realDt > 0.5) return;
+  L.soma += realDt; L.n++;
+  if(L.n < 20) return;
+  const fps = L.n / L.soma;
+  L.soma = 0; L.n = 0;
+  if(now - L.ultimoAjuste < 1500) return;
+  if(L.teste){
+    const t = L.teste; L.teste = null;
+    if(fps < 28){ L.pr = t.pr; L.ultimoAjuste = now; L.inutilAte = now + 30000; lobbyNitidoAplicarPR(); return; }
+  }
+  const teto = Math.min(devicePixelRatio || 1, L.teto);
+  if(fps < 27 && L.pr > L.piso){
+    L.pr = Math.max(L.piso, L.pr - 0.125); L.ultimoAjuste = now; lobbyNitidoAplicarPR();
+  } else if(fps >= 29.3 && L.pr < teto - 0.01 && now >= L.inutilAte){
+    L.teste = { pr: L.pr }; L.pr = Math.min(teto, L.pr + 0.125); L.ultimoAjuste = now; lobbyNitidoAplicarPR();
+  }
 }
 // Console e testes de desempenho: cfGfx.travar(0.8) fixa a escala (o
 // governador para de mexer), cfGfx.travar(null) devolve o controle a ele.
@@ -5422,6 +5720,7 @@ window.cfGfx = {
   get escalaMin(){ return gfxEscalaMin(); },
   get direto(){ return RENDER_DIRETO; },
   get governador(){ return { teste: fpsHist.teste, inutilAte: fpsHist.inutilAte, desfeitas: fpsHist.desfeitas }; },
+  get lobby(){ return { ativo: LOBBY_NITIDO.ativo, pr: LOBBY_NITIDO.pr, modo: gameMode, intro: INTRO.ativa, coberto: menuCobrindo }; },
 };
 
 /* ═══════════════ AGRUPADOR DE GEOMETRIA ESTÁTICA (STATIC BATCHING) ═══════════════
@@ -5561,7 +5860,7 @@ scene.add(hemiLight);
 
 const sun = new THREE.DirectionalLight(0xffaa55, 2.6);
 sun.position.set(-40, 58, 32);
-sun.castShadow = GFX.shadow > 0;
+sun.castShadow = sombraMapaLigada();
 sun.shadow.mapSize.set(GFX.shadow || 1024, GFX.shadow || 1024);
 sun.shadow.bias = -0.0005;
 {
@@ -5940,8 +6239,10 @@ function makeSneakerTexture(colorHex="#ff3b4e"){
 function makeBallTexture(){
   const c = document.createElement("canvas"); c.width = 512; c.height = 512;
   const g = c.getContext("2d");
-  g.fillStyle = "#faf5ec"; g.fillRect(0,0,512,512);
-  g.fillStyle = "#1e1822";
+  // bola branca: painéis brancos, pentágonos cinza claro e costura cinza
+  // (mesmo desenho da bola do visual futurista, ver visual/ball.js)
+  g.fillStyle = "#fbfcfd"; g.fillRect(0,0,512,512);
+  g.fillStyle = "#c3c8d0";
   const points = [[70,100],[256,60],[430,110],[140,280],[370,290],[70,440],[256,410],[440,430],[256,256]];
   points.forEach(([x,y])=>{
     g.beginPath();
@@ -5951,7 +6252,7 @@ function makeBallTexture(){
     }
     g.closePath(); g.fill();
   });
-  g.strokeStyle = "#d4af37"; g.lineWidth = 6;
+  g.strokeStyle = "#7d838d"; g.lineWidth = 5;
   points.forEach(([x,y])=>{
     g.beginPath();
     for(let i=0; i<5; i++){
@@ -7546,21 +7847,27 @@ function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
 }
 
 /* ═══════════════ CARRINHO (SLIDE TACKLE) — AJUSTE DE SENSAÇÃO ═══════════════ */
-// Deslize longo: entra de lado, plana no gramado e levanta.
+// Carrinho rápido: entra de lado num tiro, plana pouco e já levanta. Antes
+// (0,85 s + 0,35 s de trava) o jogador ficava 1,2 s fora do lance e o
+// deslize parecia câmera lenta; agora são ~0,75 s do toque até poder agir.
+// Espelhado em server/shared/sim.js (TACKLE) e nas fases de CARRINHO_FASE.
 const TACKLE = {
-  duration:  0.85,  // tempo real (s) da animação completa: entrada + deslize + levantada
-  recover:   0.35,  // trava extra depois de levantar, antes de poder agir de novo
-  speed:     15.5,  // impulso inicial do deslize
-  drag:       3.5,  // atrito do gramado durante o deslize (menor = escorrega mais longe)
-  brake:      3.2,  // multiplicador de atrito na levantada (freia pra ficar de pé)
-  glideEnd:  0.62,  // fração da animação em que o corpo sai do chão
+  duration:  0.62,  // tempo real (s) da animação completa: entrada + deslize + levantada
+  recover:   0.12,  // trava extra depois de levantar, antes de poder agir de novo
+  speed:     17.0,  // impulso inicial do deslize
+  drag:       4.0,  // atrito do gramado durante o deslize (menor = escorrega mais longe)
+  brake:      3.4,  // multiplicador de atrito na levantada (freia pra ficar de pé)
+  glideEnd:  0.55,  // fração da animação em que o corpo sai do chão
   reachBall: 2.05,  // alcance da perna esticada na bola enquanto desliza
   reachFoe:  1.85,  // alcance do corpo no adversário enquanto desliza
-  // Carrinho limpo: quem conduzia leva um susto curto em vez de cair. Não
-  // derruba (derrubar é falta), mas tira o próximo movimento dele — é o que
-  // paga o risco de se jogar no chão pra tirar a bola.
-  reachOwner: 2.40, // alcance do susto em quem conduzia
-  stunOwner:  0.30, // atordoamento (s) de quem perdeu a bola no carrinho limpo
+  // Carrinho limpo na bola: quem conduzia vai ao chão, mas NÃO é falta — a
+  // perna pegou a bola primeiro. É o que paga o risco de se jogar no chão pra
+  // tirar a bola: ele fica fora do lance até levantar.
+  // Alcance do tombo em quem conduzia. A perna pega a bola a ~2 m e a bola
+  // anda ~0,9 m à frente do pé dele: de frente, ele está a ~2,9 m no contato.
+  reachOwner: 3.00,
+  quedaOwner: 1.00, // tempo real (s) caído de quem perdeu a bola no carrinho limpo
+  stunOwner:  0.30, // goleiro com a bola nas mãos não cai: só um susto curto
   shoveOwner: 3.2   // empurrão no sentido do deslize
 };
 
@@ -9167,13 +9474,17 @@ function dribleCorpo(char, R){
    As pernas saem da IK (alvo do tornozelo no gramado); joelhos e quadril nunca
    passam abaixo do gramado: se passariam, o quadril sobe. Tronco, braços e
    cabeça seguem chaves como as do chute (a primeira é a pose de agora). */
-const CARRINHO_FASE = { desce: 0.13, levanta: 0.50, ergue: 0.80 };
+// Fases do carrinho (fração de TACKLE.duration = 0,62 s): desce em ~0,09 s,
+// desliza até 0,34 s, agacha até 0,51 s e fica de pé no fim. `levanta` segue
+// TACKLE.glideEnd (o atrito forte da levantada começa ali).
+const CARRINHO_FASE = { desce: 0.15, levanta: 0.55, ergue: 0.82 };
 const CARRINHO_TAB = (() => {
   const desce = { tx: -0.30, ty: -0.10, tz: -0.14, bkx: -0.95, bkz: 0.55, bax: 0.75, baz: -0.55, hx: 0.55 };
   const desliza = { tx: -0.26, ty: -0.08, tz: -0.12, bkx: -0.80, bkz: 0.60, bax: 0.70, baz: -0.55, hx: 0.50 };
   const agacha = { tx: 0.42, ty: 0.02, tz: 0, bkx: -0.30, bkz: 0.30, bax: 0.10, baz: -0.30, hx: 0.08 };
   const pe = { tx: 0.08, ty: 0, tz: 0, bkx: 0.0, bkz: 0.18, bax: 0.0, baz: -0.18, hx: 0.02 };
-  return [[0.13, desce], [0.50, desliza], [0.80, agacha], [1, pe]].map(([t, o]) => [t, chutePose(o)]);
+  const F = CARRINHO_FASE;
+  return [[F.desce, desce], [F.levanta, desliza], [F.ergue, agacha], [1, pe]].map(([t, o]) => [t, chutePose(o)]);
 })();
 const _carQ = new THREE.Quaternion(), _carQ2 = new THREE.Quaternion(), _carE = new THREE.Euler();
 // Altura (chão do boneco, com a inclinação do root) do joelho da perna i
@@ -9521,7 +9832,9 @@ function animateHumanoid(char, dt, isMoving){
   }
 
   if(char.state === "fall"){
-    const prog = Math.min(1, Math.max(0, 1 - (char.act / 1.25)));
+    // fallDur: duração da queda na escala do relógio deste boneco (o carrinho
+    // na bola e o online dizem quanto é); sem ela, a queda padrão de 1,25.
+    const prog = Math.min(1, Math.max(0, 1 - (char.act / (char.fallDur || 1.25))));
     if(prog < 0.38){
       // Varrida / Tombo no ar
       char.hips.position.y = THREE.MathUtils.damp(char.hips.position.y, 0.38, 16, dt);
@@ -10181,6 +10494,24 @@ function camSeguirMovimento(dt, vx, vz, mirando){
   camYaw = angleLerp(camYaw, alvo, 1 - Math.exp(-k * dt));
 }
 
+// No gol a câmera olha para a bola, não para onde o goleiro anda: o goleiro
+// assistido passa o tempo andando de lado, e seguir o movimento girava a tela
+// para a lateral. A faixa é limitada: o gol fica sempre atrás, o campo na frente.
+const CAM_GOL = { faixa: 0.62, suavidade: 2.4 };
+function camGoleiro(dt, gx, gz, team){
+  if(!EH_TOQUE) return;                                  // no PC quem manda é o mouse
+  if(touchCamId !== null) return;
+  if(nowSec() - camUltimoToqueManual < CAM_SEGUE.esperaAposToque) return;
+  const campo = team === 0 ? Math.PI : 0;
+  const dx = ball.position.x - gx, dz = ball.position.z - gz;
+  let alvo = campo;
+  if(dx * dx + dz * dz > 4){
+    const d = Math.atan2(Math.sin(Math.atan2(dx, dz) - campo), Math.cos(Math.atan2(dx, dz) - campo));
+    alvo = campo + clamp(d, -CAM_GOL.faixa, CAM_GOL.faixa);
+  }
+  camYaw = angleLerp(camYaw, alvo, 1 - Math.exp(-CAM_GOL.suavidade * dt));
+}
+
 function fitCamera(){
   const aspect = innerWidth/innerHeight;
   const fov = clamp(THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(26))/aspect)), 50, 72);
@@ -10234,8 +10565,21 @@ function updatePlayerGoleiro(dt, ix, iy, mag){
     if(player.act <= 0 && player.state !== "throw") player.state = "catch_center";
     dribble(player, dt);
   } else if(emAcao){
-    const lambda = player.state === "punch" ? 8 : 2.2;
-    player.vel.x = THREE.MathUtils.damp(player.vel.x, 0, lambda, dt);
+    // Ima do mergulho (goleiroIma de sim.js): jogou-se para o lado certo, o
+    // voo corrige para onde a bola vai cruzar.
+    let ima = false;
+    const dir = player.mergWorld || 0;
+    if(dir && (player.state === "dive_left" || player.state === "dive_right")){
+      const c = goleiroCruzamento(player.root.position.x, player.root.position.z, player.team,
+                                  ball.position.x, ball.position.z, ballVel.x, ballVel.z);
+      const falta = c ? c.x - player.root.position.x : 0;
+      if(c && Math.sign(falta) === dir && Math.abs(falta) <= GOLEIRO.imaAlcance){
+        player.vel.x = THREE.MathUtils.damp(player.vel.x,
+          clamp(falta / Math.max(c.t, 0.15), -GOLEIRO.imaVel, GOLEIRO.imaVel), 7, dt);
+        ima = true;
+      }
+    }
+    if(!ima) player.vel.x = THREE.MathUtils.damp(player.vel.x, 0, player.state === "punch" ? 8 : 2.2, dt);
     player.vel.z = THREE.MathUtils.damp(player.vel.z, 0, 6, dt);
   } else {
     const sp = (input.sprint || keys[userKeyBindings.sprint]) ? GOLEIRO.velocidade * 1.25 : GOLEIRO.velocidade;
@@ -10247,9 +10591,20 @@ function updatePlayerGoleiro(dt, ix, iy, mag){
       player.yaw = Math.atan2(tA.x, tA.z);
       if(player.act <= 0) player.state = mag > 0.75 ? "sprint" : "run";
     } else {
-      player.vel.x = THREE.MathUtils.damp(player.vel.x, 0, 13, dt);
-      player.vel.z = THREE.MathUtils.damp(player.vel.z, 0, 13, dt);
-      if(player.act <= 0) player.state = "idle";
+      // Goleiro assistido: direcional solto, ele se posiciona sozinho
+      const a = goleiroAlvoLocal(player, gkAlvoTmp);
+      const ddx = a.x - player.root.position.x, ddz = a.z - player.root.position.z;
+      const l = Math.hypot(ddx, ddz);
+      if(l > GOLEIRO_AUTO.folga){
+        const v = Math.min(1, l / GOLEIRO_AUTO.rampa) * GOLEIRO.velocidade;
+        player.vel.x = THREE.MathUtils.damp(player.vel.x, (ddx / l) * v, GOLEIRO_AUTO.suav, dt);
+        player.vel.z = THREE.MathUtils.damp(player.vel.z, (ddz / l) * v, GOLEIRO_AUTO.suav, dt);
+      } else {
+        player.vel.x = THREE.MathUtils.damp(player.vel.x, 0, 13, dt);
+        player.vel.z = THREE.MathUtils.damp(player.vel.z, 0, 13, dt);
+      }
+      player.yaw = side > 0 ? Math.PI : 0;
+      if(player.act <= 0) player.state = Math.hypot(player.vel.x, player.vel.z) > 1.2 ? "run" : "idle";
     }
   }
 
@@ -10265,18 +10620,25 @@ function updatePlayerGoleiro(dt, ix, iy, mag){
   animateHumanoid(player, dt, Math.hypot(player.vel.x, player.vel.z) > 0.5);
 }
 
-// Mergulho: o direcional escolhe o lado; sem direcional, sobe reto.
-function goleiroMergulhar(){
+// Mergulho: o direcional escolhe o lado. Sem direcional, o goleiro assistido
+// se joga para o lado em que a bola vai passar; bola no meio (ou nenhuma
+// vindo), sobe reto. `dirMundo` (-1/+1 em x) vem das zonas de toque do celular.
+function goleiroMergulhar(dirMundo){
   if(player.role !== "keeper" || owner === player) return;
   if(player.cool > 0 || player.root.position.y > 0.08) return;
   if(GK_ACOES.indexOf(player.state) >= 0 && player.act > 0) return;
-  tA.set(0,0,0).addScaledVector(camF, -input.y).addScaledVector(camR, input.x);
-  let lx = tA.x;
-  if(Math.abs(lx) < 0.35){
-    let kx = 0;
-    if(keys[userKeyBindings.left] || keys.arrowleft) kx -= 1;
-    if(keys[userKeyBindings.right] || keys.arrowright) kx += 1;
-    if(kx){ tA.set(0,0,0).addScaledVector(camR, kx); lx = tA.x; }
+  let lx = 0;
+  if(dirMundo){ lx = dirMundo; }
+  else {
+    tA.set(0,0,0).addScaledVector(camF, -input.y).addScaledVector(camR, input.x);
+    lx = tA.x;
+    if(Math.abs(lx) < 0.35){
+      let kx = 0;
+      if(keys[userKeyBindings.left] || keys.arrowleft) kx -= 1;
+      if(keys[userKeyBindings.right] || keys.arrowright) kx += 1;
+      if(kx){ tA.set(0,0,0).addScaledVector(camR, kx); lx = tA.x; }
+    }
+    if(Math.abs(lx) < 0.35){ const G = goleiroCena(); if(G) lx = goleiroLadoDaBola(G); }
   }
   if(Math.abs(lx) > 0.35){
     const dir = Math.sign(lx);
@@ -10421,6 +10783,9 @@ function updatePlayer(dt){
   } else if((player.state === "fall" || player.state === "foul") && player.act > 0){
     player.vel.x = THREE.MathUtils.damp(player.vel.x, 0, 4.0, dt);
     player.vel.z = THREE.MathUtils.damp(player.vel.z, 0, 4.0, dt);
+  } else if(player.state === "header" && player.act > 0 && (player.root.position.y > 0 || player.vel.y > 0)){
+    // Cabeceio: no ar o corpo segue o impulso do pulo, que já aponta para o
+    // encontro com a bola. Com o direcional mandando, o avanço morria na hora.
   } else {
     if(player.state === "tackle" || player.state === "steal" || player.state === "fall" || player.state === "foul") player.state = "idle";
 
@@ -10521,15 +10886,14 @@ const aimWorldPoint = new THREE.Vector3();
    "CELULAR: CHUTE DE GESTO"). Fica aqui em cima porque a mira e o indicador
    no gramado leem este estado a cada quadro. */
 const GESTO = {
-  minPx: 28,          // menos que isto é toque parado, não arraste
-  janelaMs: 90,       // a força é medida no fim do arraste
-  vMin: 0.35, vMax: 2.4,   // px/ms numa tela de 400 px no lado menor
-  ladoCheio: 0.6,     // |lado| do arraste (~37° da vertical) a partir do qual a mira já está na trave
-  giroLivre: 0.6      // rad: quanto o lado do arraste vira o chute longe do gol
+  ladoCheio: 0.6,     // |lado| (neutro) a partir do qual a mira já está na trave
+  giroLivre: 0.6,     // rad: quanto a mira vira o chute longe do gol
+  tempoCheio: 0.95,   // s segurando até a barra de força encher
+  miraFrac: 0.24      // arraste lateral (fração do lado menor da tela) que leva a mira até a trave
 };
 const gesto = {
-  via: null, id: null, x0: 0, y0: 0, t0: 0, pts: [],
-  k: 0, temAlvo: false, alvo: new THREE.Vector3(), tocouDesarme: false
+  via: null, id: null, x0: 0, y0: 0, t0: 0,
+  k: 0, m: 0, mira: 0, temAlvo: false, alvo: new THREE.Vector3(), tocouDesarme: false
 };
 // Single-player: durante o kick() do gesto, a mira é a do dedo, não a da câmera
 let alvoChuteGesto = null;
@@ -10572,9 +10936,13 @@ function getAimWorldPoint(){
 }
 
 function updateAimIndicators(playerPos, isOwner, isCharging, charge, dt=0.016, team=0){
-  // Celular: a mira é o arraste do dedo. Durante o gesto o alvo no gol segue o
-  // dedo e cresce com a força; parado com a bola, mostra o arraste "neutro"
-  // (reto pra cima = meio do gol) em vez da mira da câmera, que ali não manda.
+  // Celular: segurando o botão de chute, a barra de força sobe e o alvo no gol
+  // segue a mira do dedo (ver gestoQuadro); parado com a bola, mostra a mira
+  // "neutra" (meio do gol) em vez da mira da câmera, que ali não manda.
+  if(gesto.id !== null) gestoQuadro(playerPos);
+  // Cruzamento (dedo no botão de passe) e bola pelo alto chegando
+  if(cruzG.id !== null) cruzQuadro(playerPos);
+  cabeceioQuadro();
   let aimGesto = null;
   if(gesto.temAlvo){
     aimGesto = gesto.alvo; isOwner = true; isCharging = true;
@@ -10671,9 +11039,38 @@ const GOLEIRO = {
   durMerg:    0.78, durSalto: 0.62, durSoco: 0.40, recupMerg: 0.30,
   areaX:      9.5,  areaZ: 8.0,     velocidade: 8.6,
   janelaEncaixe: 0.45, encaixeVelMax: 30.0,
+  encaixeAuto: 19.0, encaixeAutoAlt: 1.90,   // bola mansa e baixa: encaixa sozinho
+  imaAlcance: 7.0, imaVel: 12.0,             // ima do mergulho para o lado certo
   socoForca:  17.0, socoAlcance: 2.60,
   reposMao:   19.0, reposPe: 27.0
 };
+// Goleiro assistido (GOLEIRO_AUTO e goleiroAlvo() de sim.js): com o direcional
+// solto, ele vai sozinho para onde o goleiro da máquina iria.
+const GOLEIRO_AUTO = { folga: 0.18, rampa: 1.50, suav: 10 };
+const gkAlvoTmp = { x: 0, z: 0 };
+function goleiroAlvoLocal(c, out){
+  const side = c.team === 0 ? 1 : -1;
+  const line = side * (HH - 1.8);
+  const dz = Math.abs(ball.position.z - side * HH);
+  const advance = clamp(1 - dz / 28, 0, 1) * 2.8;
+  let aimX = ball.position.x;
+  if(ballVel.z * side > 2){
+    const tHit = Math.abs((line - ball.position.z) / ballVel.z);
+    aimX = ball.position.x + ballVel.x * clamp(tHit, 0, 1.2);
+  }
+  out.x = clamp(aimX * 0.92, -GHW + 0.8, GHW - 0.8);
+  out.z = line - side * advance;
+  return out;
+}
+// Onde a bola vai cruzar o plano do goleiro, se vier para o gol dele (null se
+// não vem). Serve ao ima do mergulho e ao lado aceso das zonas de defesa.
+function goleiroCruzamento(gx, gz, team, bx, bz, bvx, bvz){
+  const side = team === 0 ? 1 : -1;
+  if(bvz * side <= 2) return null;
+  const t = (gz - bz) / bvz;
+  if(t <= 0 || t > 1.4) return null;
+  return { x: bx + bvx * t, t };
+}
 const GK_ACOES = ["dive_left", "dive_right", "dive_high", "punch", "throw", "catch_center"];
 
 // Papel escolhido para a PARTIDA RÁPIDA. O truque é a troca de papéis: quando
@@ -10812,6 +11209,69 @@ const RECUO_TOQUE = 0.30;
 // Pedido de bola. Vale por pouco tempo de propósito: é um pedido para AGORA,
 // não uma preferência permanente.
 const CALL = { dur: 1.5, bonus: 1.4, raio: 34 };
+
+/* ═══════════════ CRUZAMENTO & CABECEIO ═══════════════ */
+// Espelhado em server/shared/sim.js (e no bloco <mp-pred>, MP_FIS).
+//
+// O cruzamento é um passe pelo alto resolvido para a bola CHEGAR no ponto
+// mirado na altura da cabeça, já descendo: quem está lá só precisa pular.
+//
+// O cabeceio olha para a FRENTE: ao apertar o pulo, vê quando e onde a bola vai
+// passar mais perto do corpo nos próximos 0,55 s; se ela passa na altura da
+// cabeça e ao alcance, o pulo já sai com a altura e o avanço que põem a cabeça
+// lá, naquele instante. Antes só valia a bola que JÁ estava a 2,6 m — um
+// cruzamento a 17 m/s atravessa isso em 0,15 s, e ninguém acertava o tempo.
+const CRUZA = { altura: 2.0, tBase: 0.62, tPorM: 0.028, tMin: 0.85, tMax: 1.45, alcance: 4.2, distMin: 6, distMax: 42 };
+const CABECEIO = { janela: 0.55, alcance: 2.3, bolaMin: 1.0, bolaMax: 3.6, impulso: 7.5, vyMin: 5.5, vyMax: 10.5,
+                   velBase: 15, velPorM: 0.25, velMax: 21, vyLim: 6 };
+
+function tempoCruzamento(d){ return clamp(CRUZA.tBase + d * CRUZA.tPorM, CRUZA.tMin, CRUZA.tMax); }
+// Saída de um cruzamento de `d` metros com a bola em y0. O passo aqui é de um
+// quadro a 60 Hz: a bola integrada em passos cai g·dt/2 por segundo a mais que
+// a parábola exata.
+function vooCruzamento(d, y0){
+  const t = tempoCruzamento(d);
+  const sp = (d * AR_LAMBDA) / (1 - Math.exp(-AR_LAMBDA * t));
+  const vy = (CRUZA.altura - y0) / t + 0.5 * 18 * (t + 1 / 60);
+  return { sp, vy, t };
+}
+
+// Onde e quando a bola (pos, vel) passa mais perto de (px, pz) dentro da janela.
+const encontroTmp = { t: 0, x: 0, y: 0, z: 0, d: 0 };
+function encontroBola(px, pz, pos, vel, out = encontroTmp){
+  const rx = pos.x - px, rz = pos.z - pz;
+  const v2 = vel.x * vel.x + vel.z * vel.z;
+  const t = clamp(v2 > 1 ? -(rx * vel.x + rz * vel.z) / v2 : 0, 0, CABECEIO.janela);
+  out.t = t;
+  out.x = pos.x + vel.x * t;
+  out.z = pos.z + vel.z * t;
+  out.y = pos.y + vel.y * t - 9 * t * t;
+  out.d = Math.hypot(out.x - px, out.z - pz);
+  return out;
+}
+function cabeceioPossivel(m){
+  return m.y >= CABECEIO.bolaMin && m.y <= CABECEIO.bolaMax && m.d <= CABECEIO.alcance;
+}
+
+// Ponto em que uma bola pelo alto vai chegar na altura da cabeça (2 m) descendo,
+// e em quanto tempo. É o que acende o anel no gramado e decide se o botão de
+// pulo vira CABECEIO. Só para bola alta de verdade (ápice acima de 2,6 m).
+function chegadaPeloAlto(pos, vel, out){
+  if(pos.y < 0.5 && vel.y <= 0) return null;
+  const pico = pos.y + Math.max(0, vel.y) * Math.max(0, vel.y) / 36;
+  if(pico < 2.6) return null;
+  // y(t) = y + vy t - 9 t² = 2  →  raiz de descida
+  const a = 9, bq = -vel.y, cq = 2 - pos.y;
+  const disc = bq * bq - 4 * a * cq;
+  if(disc < 0) return null;
+  const t = (-bq + Math.sqrt(disc)) / (2 * a);
+  if(!(t > 0) || t > 2.5) return null;
+  const k = (1 - Math.exp(-AR_LAMBDA * t)) / AR_LAMBDA;   // arrasto do ar
+  out.t = t;
+  out.x = pos.x + vel.x * k;
+  out.z = pos.z + vel.z * k;
+  return out;
+}
 
 function pediuPasse(c){
   return c && (c.callT || 0) > 0 && c.state !== "fall" && c.state !== "foul" && !(c.stunned > 0);
@@ -11089,7 +11549,7 @@ function resolveTackleContact(){
   player.tackleResolved = true;
   facing(tA);
 
-  // Quem estava conduzindo quando a perna chegou: é ele que leva o susto.
+  // Quem estava conduzindo quando a perna chegou: é ele que vai ao chão.
   const donoAntes = owner;
 
   // Pegou a bola antes (ou junto) do adversário = desarme limpo
@@ -11100,21 +11560,34 @@ function resolveTackleContact(){
     ballVel.copy(tA).multiplyScalar(8.5);
     ballVel.y = 0.8;
     shake = 0.22;
-    flash("CARRINHO NA BOLA!", "#00ffcc", "DESARME PERFEITO — NA BOLA!");
     addSuperShotEnergy(35, "Carrinho no Lance");
 
-    // Bola tirada limpa de quem conduzia: atordoa por instantes em vez de
-    // derrubar. Como findOwner() ignora quem está atordoado, ele não recupera a
-    // bola no mesmo quadro — é essa janela que faz o carrinho valer a pena.
+    // Bola tirada limpa de quem conduzia: ele vai ao chão, sem falta (o
+    // carrinho foi na bola). findOwner() ignora quem está caído, então ele não
+    // recupera a bola enquanto levanta — é essa janela que faz o carrinho
+    // valer a pena. O goleiro com a bola nas mãos não cai: só leva o susto.
+    let derrubou = false;
     if(donoAntes && donoAntes !== player && donoAntes.team !== player.team &&
        donoAntes.state !== "fall" && donoAntes.state !== "foul" &&
        !(donoAntes.stunned > 0) &&
        flat(player.root.position, donoAntes.root.position) < TACKLE.reachOwner){
-      donoAntes.stunned = TACKLE.stunOwner;
-      donoAntes.state = "idle"; donoAntes.act = 0;
       donoAntes.vel.x += tA.x * TACKLE.shoveOwner;
       donoAntes.vel.z += tA.z * TACKLE.shoveOwner;
+      if(donoAntes.role === "keeper"){
+        donoAntes.stunned = TACKLE.stunOwner;
+        donoAntes.state = "idle"; donoAntes.act = 0;
+      } else {
+        // Bots drenam `act` e `cool` 2x por frame (moveChar + animateHumanoid)
+        // e `stunned` 1x; fallDur põe a animação de queda nessa mesma escala.
+        donoAntes.state = "fall";
+        donoAntes.act = donoAntes.fallDur = TACKLE.quedaOwner * 2;
+        donoAntes.cool = (TACKLE.quedaOwner + TACKLE.recover) * 2;
+        donoAntes.stunned = TACKLE.quedaOwner;
+        donoAntes.vel.y = 1.6;
+        derrubou = true;
+      }
     }
+    flash("CARRINHO NA BOLA!", "#00ffcc", derrubou ? "FOI NA BOLA — ELE CAIU, SEM FALTA!" : "DESARME PERFEITO — NA BOLA!");
   } else if(hitFoe){
     // ════════════ CARRINHO FALTOSO (ATINGIU O JOGADOR SEM TOCAR NA BOLA PRIMEIRO) ════════════
     sfx.playWhistle(true);
@@ -11334,50 +11807,233 @@ function jump(){
 }
 
 /* ═══════════════ CABECEIO (HEADER) ═══════════════ */
+// Ver o bloco CRUZAMENTO & CABECEIO: o pulo enxerga 0,55 s à frente e sai com
+// a altura e o avanço que põem a cabeça no encontro com a bola.
 function doHeader(){
-  if(player.root.position.y > 0.08 || player.act > 0) return;
-  facing(tA);
-  // Quanto mais alta a bola, mais impulso o jogador dá para alcançá-la
-  const ballHeightBoost = clamp((ball.position.y - 0.9) * 0.85, 0, 1.0);
-  player.state = "header";
-  player.headerDuration = 0.62;
-  player.act = player.headerDuration;
-  player.cool = 0.35;
-  player.vel.y = 7.6 + ballHeightBoost * 2.4;
-  player.vel.x += tA.x * 2.4;
-  player.vel.z += tA.z * 2.4;
-  player.headerContactDone = false;
+  if(player.root.position.y > 0.08 || player.act > 0) return false;
+  const m = encontroBola(player.root.position.x, player.root.position.z, ball.position, ballVel);
+  if(!cabeceioPossivel(m)) return false;
+  iniciarCabeceioChar(player, m);
+  return true;
 }
 
-// Botão de pulo contextual: vira cabeceio automaticamente se a bola estiver no ar e por perto
+// iniciarCabeceio() de sim.js, para qualquer boneco do jogo local
+function iniciarCabeceioChar(c, m){
+  const p = c.root.position;
+  const t = Math.max(m.t, 0.12);
+  const subir = Math.max(0.15, m.y - 1.60);
+  c.vel.y = clamp((subir + 11.5 * t * t) / t, CABECEIO.vyMin, CABECEIO.vyMax);
+  const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz);
+  if(d > 0.05){
+    const v = Math.min(CABECEIO.impulso, d / t);
+    c.vel.x = dx / d * v; c.vel.z = dz / d * v;
+  } else {
+    c.vel.x *= 0.3; c.vel.z *= 0.3;
+  }
+  const fx = ball.position.x - p.x, fz = ball.position.z - p.z;
+  if(fx * fx + fz * fz > 0.01) c.yaw = Math.atan2(fx, fz);
+  c.state = "header";
+  // O jogador gasta `act` duas vezes por quadro (updatePlayer e
+  // animateHumanoid): com 0,62 a cabeçada dele durava 0,31 s e acabava antes
+  // de a bola chegar num encontro previsto para 0,5 s.
+  // (`cool` drena uma vez só, em animateHumanoid.)
+  const dreno = c === player ? 2 : 1;
+  c.headerDuration = 0.62 * dreno;
+  c.act = 0.62 * dreno;
+  c.cool = 0.35;
+  c.headerContactDone = false;
+}
+
+// Botão de pulo contextual: vira cabeceio se a bola vem pelo alto ao alcance
 function jumpOrHeader(){
   if(player.root.position.y > 0.08 || player.act > 0) return;
-  const dBall = flat(player.root.position, ball.position);
-  if(ball.position.y > 1.15 && ball.position.y < 3.4 && dBall < 2.6){
-    doHeader();
-  } else {
-    jump();
-  }
+  if(!doHeader()) jump();
 }
 
-// Executa o impacto físico da cabeçada — mira no mesmo ponto do crosshair, como um chute de cabeça
-function performHeaderContact(){
-  player.headerContactDone = true;
-  const target = getAimWorldPoint();
-  tA.set(target.x - ball.position.x, 0, target.z - ball.position.z);
-  if(tA.lengthSq() < 0.1){ facing(tA); } else { tA.normalize(); }
-
-  const horizDist = Math.hypot(target.x - ball.position.x, target.z - ball.position.z);
-  const horizSpeed = 14 + 10 * clamp(horizDist / 30, 0, 1);
-  ballVel.copy(tA).multiplyScalar(horizSpeed);
-
-  const targetHeight = clamp(target.y, 0.3, CFG.GOAL_H);
-  ballVel.y = clamp((targetHeight - ball.position.y) * 1.0 + 1.6, -3.5, 4.8);
+// Impacto da cabeçada (headerContact() de sim.js): a bola PASSA na altura
+// mirada no ponto mirado, como no chute. A conta antiga só somava uma
+// constante à diferença de altura e a cabeçada de 10 m caía antes do gol ou
+// ia por cima, sem meio-termo.
+function cabecadaContato(c, alvo){
+  c.headerContactDone = true;
+  tA.set(alvo.x - ball.position.x, 0, alvo.z - ball.position.z);
+  let l = tA.length();
+  if(l < 0.1){ tA.set(Math.sin(c.yaw), 0, Math.cos(c.yaw)); l = 1; } else tA.multiplyScalar(1 / l);
+  const sp = Math.min(CABECEIO.velMax, CABECEIO.velBase + l * CABECEIO.velPorM);
+  const t = tempoDeVoo(l + CHUTE.folgaGol, sp);
+  const alvoY = clamp(alvo.y, 0.3, CHUTE.tetoMira);
+  ballVel.copy(tA).multiplyScalar(sp);
+  ballVel.y = clamp((alvoY - ball.position.y) / t + 0.5 * 18 * t, -CABECEIO.vyLim, CABECEIO.vyLim);
   ballSpin.set(0, 0, 0);
-
   owner = null;
-  shake = 0.16;
+  lastToucher = c;
+  shake = Math.max(shake, c === player ? 0.16 : 0.08);
   sfx.playHeader();
+}
+
+function performHeaderContact(){
+  // No PC vale a mira (crosshair); no celular, o canto que o goleiro não alcança.
+  const alvo = EH_CELULAR
+    ? alvoCabecadaCelular(player.root.position.x, player.root.position.z, -1,
+                          gkFoe && gkFoe.role === "keeper" ? gkFoe.root.position.x : null,
+                          ballVel.x, dirMovMundo.x)
+    : getAimWorldPoint();
+  cabecadaContato(player, alvo);
+}
+
+// Para onde vai a cabeçada sem mira na mão (celular e bots): perto do gol
+// adversário, o canto longe do goleiro e para baixo; perto do próprio gol,
+// para longe e para o lado (afastar); no meio, para a frente. O direcional
+// empurrado para um lado escolhe o canto.
+const alvoCabecadaV = new THREE.Vector3();
+function alvoCabecadaCelular(px, pz, atk, goleiroX, bolaVx, dirX){
+  const gz = atk * HH;
+  if(Math.abs(pz - gz) < 24){
+    let lado = goleiroX !== null && Math.abs(goleiroX) > 0.3 ? -Math.sign(goleiroX) : (bolaVx > 0 ? -1 : 1);
+    if(Math.abs(dirX || 0) > 0.45) lado = Math.sign(dirX);
+    alvoCabecadaV.set(lado * (GHW - 1.5), 0.8, gz);
+  } else if(Math.abs(pz + gz) < 20){
+    alvoCabecadaV.set((px >= 0 ? 1 : -1) * (HW - 4), 3, pz + atk * 18);
+  } else {
+    alvoCabecadaV.set(px * 0.5, 1.5, pz + atk * 14);
+  }
+  return alvoCabecadaV;
+}
+
+function mpGoleiroAdversarioX(){
+  for(const c of mp.chars.values()) if(c.team !== mp.team && c.role === "keeper") return c.root.position.x;
+  return null;
+}
+
+/* ── Cruzamento no jogo local ── */
+
+// Bola pelo alto até o ponto (tx, tz), chegando na altura da cabeça (doCross()
+// de sim.js). Quem estiver mais perto do ponto, do time de quem cruzou, é
+// chamado: se for bot, corre para lá e cabeceia (botBolaAlta).
+function lancarCruzamento(c, tx, tz){
+  tA.set(clamp(tx, -HW + 1, HW - 1) - ball.position.x, 0, clamp(tz, -HH + 1, HH - 1) - ball.position.z);
+  let d = tA.length();
+  if(d < 0.1) tA.set(Math.sin(c.yaw), 0, Math.cos(c.yaw)); else tA.multiplyScalar(1 / d);
+  d = clamp(d, CRUZA.distMin, CRUZA.distMax);
+  ball.position.y = Math.max(ball.position.y, 0.30);
+  const v = vooCruzamento(d, ball.position.y);
+  ballVel.copy(tA).multiplyScalar(v.sp);
+  ballVel.y = v.vy;
+  ballSpin.set(0, 0, 0);
+  c.yaw = Math.atan2(tA.x, tA.z);
+  c.state = "pass"; c.act = 0.30; c.cool = 0.25; c.noBall = RECUO_TOQUE;
+  if(c !== player) c.kick = 1.0;
+  owner = null; lastToucher = c;
+  sfx.playKick(0.8);
+  const px = ball.position.x + tA.x * d, pz = ball.position.z + tA.z * d;
+  let rec = null, melhor = 10;
+  for(const m of chars){
+    if(m.team !== c.team || m === c || m.role === "keeper") continue;
+    const dm = Math.hypot(m.root.position.x - px, m.root.position.z - pz);
+    if(dm < melhor){ melhor = dm; rec = m; }
+  }
+  if(rec && !iaEhHumano(rec)){
+    rec.cruzAlvo = rec.cruzAlvo || { x: 0, z: 0 };
+    rec.cruzAlvo.x = px; rec.cruzAlvo.z = pz;
+    rec.cruzT = v.t + 0.5;
+    rec.callT = 0;
+  }
+  return v;
+}
+
+// Cruzamento do jogador (celular: arrastar para cima no botão de passe)
+function cruzar(tx, tz){
+  if(!running) return false;
+  if(flat(player.root.position, ball.position) > CRUZA.alcance || ball.position.y > 2.8) return false;
+  if(owner && owner !== player) return false;
+  lancarCruzamento(player, tx, tz);
+  shake = 0.08;
+  addSuperShotEnergy(15, "Cruzamento");
+  if(passTackleBtn) passTackleBtn.classList.add("activeKey");
+  return true;
+}
+
+// Companheiro na área para receber o cruzamento: no corredor do gol, entre
+// 3,5 m e 16 m da linha, o mais livre de marcação (companheiroNaArea de sim.js).
+function companheiroNaAreaLocal(c, atk){
+  const gz = atk * HH;
+  let melhor = null, melhorLivre = 1.2;
+  for(const m of chars){
+    if(m.team !== c.team || m === c || m.role === "keeper") continue;
+    if(m.state === "fall" || m.state === "foul" || m.stunned > 0) continue;
+    const dg = Math.abs(m.root.position.z - gz);
+    if(Math.abs(m.root.position.x) > GHW + 1.5 || dg < 3.5 || dg > 16) continue;
+    const livre = nearestOpponentDist(m);
+    if(livre > melhorLivre){ melhorLivre = livre; melhor = m; }
+  }
+  return melhor;
+}
+
+// Bot com a bola aberto na linha de fundo cruza no ponto onde o companheiro vai
+// estar. Para o humano, quase no pé (ele não adivinha); o bot corre para lá.
+function botCruzar(c, m){
+  const atk = c.team === 0 ? -1 : 1, gz = atk * HH;
+  const t = tempoCruzamento(flat(ball.position, m.root.position));
+  const lead = iaEhHumano(m) ? 0.2 : 0.5;
+  const tx = clamp(m.root.position.x + m.vel.x * t * lead, -HW + 1.5, HW - 1.5);
+  let tz = m.root.position.z + m.vel.z * t * lead;
+  if(Math.abs(tz - gz) < 3.5) tz = gz - atk * 3.5;   // nunca no colo do goleiro
+  lancarCruzamento(c, tx, clamp(tz, -HH + 1.5, HH - 1.5));
+}
+
+// Bots e a bola pelo alto. Quem foi chamado no cruzamento corre para o ponto e
+// cabeceia; os outros cabeceiam a bola que passa colada neles (o time que
+// defende, nem sempre). Devolve true quando cuidou do bot neste quadro.
+function botBolaAlta(c, dt){
+  if(c.cruzT > 0){
+    c.cruzT -= dt;
+    if(c.cruzT <= 0 || owner){ c.cruzT = 0; }
+  }
+  const pos = c.root.position;
+  if(!(c.state === "header" && c.act > 0) && !owner && c.role !== "keeper" &&
+     pos.y <= 0.08 && c.act <= 0 && ball.position.y > 0.9){
+    const m = encontroBola(pos.x, pos.z, ball.position, ballVel);
+    const chamado = c.cruzT > 0;
+    const defende = lastToucher && lastToucher.team !== c.team;
+    const taxa = defende ? 1.2 + 1.5 * iaNivel(c) : 3;
+    const quer = chamado ? m.d <= CABECEIO.alcance : (m.d < 1.6 && m.t > 0.08 && Math.random() < dt * taxa);
+    if(quer && cabeceioPossivel(m)){
+      const atk = c.team === 0 ? -1 : 1;
+      let gx = null;
+      for(const g of goleirosEmCampo()) if(g.team !== c.team) gx = g.root.position.x;
+      const a = alvoCabecadaCelular(pos.x, pos.z, atk, gx, ballVel.x, 0);
+      c.cabAlvo = c.cabAlvo || new THREE.Vector3();
+      c.cabAlvo.set(a.x + (Math.random() - 0.5) * 2, a.y + Math.random() * 1.0, a.z);
+      iniciarCabeceioChar(c, m);
+      c.cruzT = 0;
+    }
+  }
+  if(c.state === "header" && c.act > 0){
+    // No ar o corpo segue o impulso; no chão (fim da cabeçada) só desacelera
+    c.vel.y -= 22 * dt;
+    if(pos.y <= 0 && c.vel.y <= 0){
+      c.vel.x = THREE.MathUtils.damp(c.vel.x, 0, 8, dt);
+      c.vel.z = THREE.MathUtils.damp(c.vel.z, 0, 8, dt);
+    }
+    pos.addScaledVector(c.vel, dt);
+    pos.x = clamp(pos.x, -HW + 0.8, HW - 0.8);
+    pos.z = clamp(pos.z, -HH + 0.8, HH - 0.8);
+    if(pos.y <= 0){ pos.y = 0; c.vel.y = 0; }
+    if(!c.headerContactDone && c.cabAlvo){
+      const headY = pos.y + 1.60;
+      if(flat(pos, ball.position) < 1.10 && ball.position.y > 0.6 && Math.abs(ball.position.y - headY) < 0.9){
+        cabecadaContato(c, c.cabAlvo);
+      }
+    }
+    animateHumanoid(c, dt, false);
+    return true;
+  }
+  if(c.cruzT > 0 && c.cruzAlvo){
+    tC.set(c.cruzAlvo.x, 0, c.cruzAlvo.z);
+    moveChar(c, tC, 10.6, dt);
+    return true;
+  }
+  return false;
 }
 
 /* ═══════════════ SISTEMA DE ESTAMINA / FÔLEGO DOS JOGADORES ═══════════════ */
@@ -12376,10 +13032,12 @@ function keeperSweptSave(){
     // Defendeu: posiciona a bola no ponto exato do contato
     ball.position.set(xAt, Math.max(yAt, 0.28), plane);
     const speed = ballVel.length();
-    // O goleiro bot decide pela dificuldade da bola. Você decide com o botão de
-    // encaixar: segurou na hora do contato e a bola não veio absurda, encaixou.
+    // O goleiro bot decide pela dificuldade da bola. Você encaixa sozinho a
+    // bola mansa e baixa; a forte só segura com o botão de encaixar apertado na
+    // hora do contato (e se ela não vier absurda).
     const espalma = (gk === player)
-      ? !((gk.encaixando > 0) && speed < GOLEIRO.encaixeVelMax)
+      ? !(((gk.encaixando > 0) && speed < GOLEIRO.encaixeVelMax) ||
+          (speed < GOLEIRO.encaixeAuto && yAt <= GOLEIRO.encaixeAutoAlt))
       : (speed >= 20 || yAt > 1.5);
     if(espalma){
       // ESPALMA PRA LADO, BOLA VOLTA PRO CAMPO
@@ -13061,6 +13719,11 @@ function iaComBola(c, dt, dif, atk, K){
     const primeira = c.iaPrimeira; c.iaPrimeira = false;
     c.iaT = primeira ? 0.45 + Math.random() * 0.3 - 0.15 * dif : 0.36 - 0.16 * dif;
     const goalDist = Math.abs(pos.z - gz);
+    // Aberto na linha de fundo com alguém na área: cruza
+    if(goalDist < 12 && Math.abs(pos.x) > GHW - 1){
+      const alvo = companheiroNaAreaLocal(c, atk);
+      if(alvo && (pediuPasse(alvo) || Math.random() < 0.5 + 0.3 * dif)){ botCruzar(c, alvo); return; }
+    }
     const chute = iaAvaliarChute(c, atk, dif, goalDist, marc.d);
     if(chute){ iaArmar(c, { chute }, dif); return; }
     const passe = iaMelhorPasse(c, atk, dif);
@@ -13265,6 +13928,9 @@ function updateField(c, dt, isChaser){
   // continuaria roubando a bola no mesmo quadro em que levou o carrinho.
   if(c.stunned > 0){ moveChar(c, c.root.position, 0, dt); return; }
 
+  // Bola pelo alto: correr para o ponto do cruzamento, cabecear
+  if(botBolaAlta(c, dt)) return;
+
   // Copa 2077: bots da competição jogam com a IA nova (iaCopaCampo).
   const nivelIA = iaNivel(c);
   if(nivelIA > 0){ iaCopaCampo(c, dt, nivelIA); return; }
@@ -13291,8 +13957,14 @@ function updateField(c, dt, isChaser){
       return;
     }
 
+    // 1b. Aberto na linha de fundo com alguém na área: cruza (quem pediu a bola
+    //     recebe na hora). Dali o ângulo é fechado, então o chute fica raro.
+    const naArea = !inDribble && c.kick <= 0 && goalDist < 12 && Math.abs(c.root.position.x) > GHW - 1
+      ? companheiroNaAreaLocal(c, atk) : null;
+    if(naArea && (pediuPasse(naArea) || Math.random() < dt * 2.5)){ botCruzar(c, naArea); return; }
+
     // 2. Em posição de finalizar: chuta com mira decente (erra mais de longe)
-    if(!inDribble && c.kick <= 0 && goalDist < 21 && Math.random() < dt*3.0){
+    if(!inDribble && c.kick <= 0 && goalDist < 21 && Math.random() < dt * (naArea ? 0.6 : 3.0)){
       const spread = 1.2 + (goalDist/21) * 4.5;
       const aim = clamp(
         (Math.random()-0.5)*CFG.GOAL_W*0.62 + (Math.random()-0.5)*spread,
@@ -13552,7 +14224,8 @@ function updateCamera(dt){
   // Câmera acompanhando o analógico (celular). Fica antes de tudo para o
   // quadro já ser montado com o ângulo novo.
   if(!celebration && !setPiece){
-    camSeguirMovimento(dt, player.vel.x, player.vel.z, !!input.charging);
+    if(player.role === "keeper") camGoleiro(dt, player.root.position.x, player.root.position.z, player.team);
+    else camSeguirMovimento(dt, player.vel.x, player.vel.z, !!input.charging);
   }
 
   // Suavização do zoom da câmera com scroll
@@ -13713,10 +14386,10 @@ function ciclarPresetGrafico(){
 
   PR_BASE = Math.min(devicePixelRatio || 1, GFX.maxPR);
   gfxScale = 1;
-  renderer.setPixelRatio(PR_BASE);
+  renderer.setPixelRatio(LOBBY_NITIDO.ativo ? Math.min(devicePixelRatio || 1, LOBBY_NITIDO.pr) : PR_BASE);
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = GFX.shadow > 0;
-  sun.castShadow = GFX.shadow > 0;
+  renderer.shadowMap.enabled = sombraMapaLigada();
+  sun.castShadow = sombraMapaLigada();
   if(VIS.api){ VIS.api.qualidade(GFX_NOME); VIS.api.redimensionar(); }
   ajustarElencoAoPreset();
   fpsHist.soma = 0; fpsHist.n = 0; fpsHist.ultimoAjuste = 0;
@@ -14701,6 +15374,7 @@ function startMatchMode(opts = {}){
       last = performance.now();
       startMouseControl();
       if(copaJogo) copaAvisoInicio();
+      else if(player.role === "keeper") avisarGoleiro();
     }
   );
 }
@@ -14813,6 +15487,8 @@ function returnToMainMenu(){
   running = false;
   shake = 0;
   stopMouseControl();
+  anelCab.visible = false;   // anel de chegada da bola alta não fica no lobby
+  cruzFechar();
   sfx.setBgmMode("chill");
   $("#trainingHud").style.display = "none";
   $("#customizerModal").style.display = "none";
@@ -16023,6 +16699,7 @@ if(EH_CELULAR){
 
 function loop(now){
   requestAnimationFrame(loop);
+  lobbyNitidoAtualizar(now);
   if(EH_CELULAR && !window.cfSemCadencia){   // cfSemCadencia: só para medir desempenho
     const cru = now - rafAnterior;
     rafAnterior = now;
@@ -16034,7 +16711,9 @@ function loop(now){
       ultimoQuadroCoberto = now;
     } else {
       const hz = refreshDaTela();
-      const passo = hz >= 100 ? Math.round(hz / 60) : 1;
+      // Lobby nítido: 30 quadros (a folga vira resolução). Partida: 60.
+      const alvoHz = LOBBY_NITIDO.ativo ? 30 : 60;
+      const passo = hz >= alvoHz * 1.6 ? Math.round(hz / alvoHz) : 1;
       if(passo > 1){
         const L = 1000 * passo / hz;                   // 16,7ms a 120Hz
         if(now < quadroProximo - L * 0.25) return;     // ainda no mesmo "slot"
@@ -16045,6 +16724,9 @@ function loop(now){
   const realDt = (now - last) / 1000;
   try {
     atualizarQuadro(now);
+    // Zonas de defesa do goleiro no celular: fora da partida também, para
+    // sumirem quando ela acaba no meio de um chute.
+    gkDefesaQuadro();
   } catch(e){
     if(!erroDeQuadroAvisado){
       erroDeQuadroAvisado = true;
@@ -16059,7 +16741,8 @@ function loop(now){
     catch(e){ if(!erroDoElencoAvisado){ erroDoElencoAvisado = true; console.error("[elenco] erro na sincronização:", e); } }
   }
   renderizarCena();
-  governadorDeQuadro(now, realDt);
+  if(LOBBY_NITIDO.ativo){ if(!menuCobrindo) lobbyNitidoGovernar(now, realDt); }
+  else governadorDeQuadro(now, realDt);
   if(hudDebugAtivo) atualizarHudDebug();
 }
 
@@ -16109,7 +16792,11 @@ function atualizarQuadro(now){
     const px = isNarrow ? (aspect < 1.05 ? 0.35 : 0.85) : 1.45;
     const cx = isNarrow ? (aspect < 1.05 ? -0.15 : 0.15) : 0.38;
     const lx = isNarrow ? (aspect < 1.05 ? 0.35 : 0.70) : 0.88;
-    const cz = 3.8;
+    // Tela baixa (celular deitado, ~384px de altura): a cabeça do atleta ficava
+    // atrás da barra do topo do lobby e o rosto não aparecia. Câmera um pouco
+    // mais atrás e mirando mais alto: o corpo desce e o rosto fica à vista.
+    const telaBaixa = innerHeight < 520;
+    const cz = telaBaixa ? 4.2 : 3.8;
 
     // Exibição cinematográfica estável do personagem 3D no Lobby
     player.root.position.set(px, 0, 0);
@@ -16132,8 +16819,8 @@ function atualizarQuadro(now){
     gkOwn.root.position.set(-90, -30, 0);
     gkFoe.root.position.set(0, -30, -HH);
 
-    camera.position.set(cx, 1.36, cz);
-    camera.lookAt(lx, 1.22, 0);
+    camera.position.set(cx, telaBaixa ? 1.30 : 1.36, cz);
+    camera.lookAt(lx, telaBaixa ? 1.32 : 1.22, 0);
     // O trailer assume a câmera; com o elenco, também os atletas (e aí o
     // lobby não anima o seu por cima das jogadas dele).
     const dirige = INTRO.ativa && INTRO.quadro ? INTRO.quadro(now, dt) : false;
@@ -16675,7 +17362,7 @@ window.addEventListener("touchstart", e=>{
 
   for(let i=0; i<e.changedTouches.length; i++){
     const t = e.changedTouches[i];
-    if(t.clientX > innerWidth * 0.4 && !t.target.closest("#joy") && !t.target.closest("#btnGrid") && !t.target.closest("#voiceBtn") && !t.target.closest("#start") && !t.target.closest("#customizerModal") && !t.target.closest("#trainingHud") && !t.target.closest("#systemModal")){
+    if(t.clientX > innerWidth * 0.4 && !t.target.closest("#joy") && !t.target.closest("#btnGrid") && !t.target.closest("#voiceBtn") && !t.target.closest("#start") && !t.target.closest("#customizerModal") && !t.target.closest("#trainingHud") && !t.target.closest("#systemModal") && !t.target.closest("#gkDefesa")){
       // O campo é só câmera, com ou sem a bola: o arraste do chute começa no
       // botão vermelho (CELULAR: CHUTE DE GESTO), nunca solto pela tela.
       touchCamId = t.identifier;
@@ -16815,20 +17502,31 @@ function hudPosseFirme(cru){
 
 // `comBola` chega preenchido pelo multiplayer, onde a posse é do servidor e não
 // do objeto `player` local (que fica estacionado fora de campo na partida online).
+let lastCabUI = false;
+let cabeceioPronto = false;   // escrito por cabeceioQuadro a cada quadro
 function updateMobileControlsUI(comBola){
   const hasBall = hudPosseFirme(comBola !== undefined ? comBola : (owner === player));
   // No gol os mesmos botões significam outra coisa. Trocar só o rótulo (e não o
   // botão) mantém o dedo no lugar de sempre.
   const noGol = (gameMode === "multiplayer") ? souGoleiro() : (player && player.role === "keeper");
-  if(hasBall !== lastHasBallUI || noGol !== lastGkUI){
+  // Bola pelo alto chegando ao alcance: o botão de pulo vira CABECEIO (ver
+  // cabeceioQuadro). Mudou? Refaz os rótulos todos e sobrescreve o do pulo.
+  const cab = !hasBall && !noGol && cabeceioPronto;
+  const mudouCab = cab !== lastCabUI;
+  if(mudouCab){
+    lastCabUI = cab;
+    if(skillBtn) skillBtn.classList.toggle("cabeceio", cab);
+  }
+  if(hasBall !== lastHasBallUI || noGol !== lastGkUI || mudouCab){
     lastHasBallUI = hasBall;
     lastGkUI = noGol;
-    // Celular com a bola no pé: o botão vermelho é onde o arraste do chute começa
+    // Celular com a bola no pé: o botão vermelho é o chute segurado (mira + força)
     const gestoNoBotao = EH_CELULAR && hasBall && !noGol;
     if(mainBtn) mainBtn.classList.toggle("gesto", gestoNoBotao);
+    if(passTackleBtn) passTackleBtn.classList.toggle("cruzavel", gestoNoBotao);
     if(EH_CELULAR && crosshairWrap) crosshairWrap.classList.toggle("semMira", !noGol);
     if(gestoNoBotao){
-      if(mainLbl) mainLbl.textContent = "ARRASTE\nE CHUTA";
+      if(mainLbl) mainLbl.textContent = "CHUTE";
     }
     if(noGol){
       if(mainBtn) mainBtn.classList.toggle("defenseMode", !hasBall);
@@ -16867,7 +17565,7 @@ function updateMobileControlsUI(comBola){
       if(passTackleBdg) passTackleBdg.textContent = "Q";
 
       if(skillBtn) skillBtn.classList.add("defenseMode");
-      if(skillLbl) skillLbl.textContent = gameMode === "multiplayer" ? "PULO"
+      if(skillLbl) skillLbl.textContent = cab ? "CABECEIO" : gameMode === "multiplayer" ? "PULO"
         : (player.vel.lengthSq() > 0.6 ? "PULO" : "COMEMORAR");
       if(skillBdg) skillBdg.textContent = "V / C";
     }
@@ -17020,7 +17718,7 @@ if(passTackleBtn){
         else { mpMarcarToque("tackle"); passTackleBtn.classList.add("activeKey"); }
         return;
       }
-      if(mpComBola() || bolaSoltaPerto(3.5)){ startPassCharge(); }
+      if(mpComBola() || bolaSoltaPerto(3.5)){ startPassCharge(); passeComecarGesto(e); }
       else { mpMarcarToque("tackle"); passTackleBtn.classList.add("activeKey"); }
       return;
     }
@@ -17031,16 +17729,28 @@ if(passTackleBtn){
     }
     if(owner === player || bolaSoltaPerto(3.5)){
       startPassCharge();
+      passeComecarGesto(e);
     } else {
       doTackle();
       passTackleBtn.classList.add("activeKey");
     }
   });
-  passTackleBtn.addEventListener("pointerup", ()=>{
+  // Celular: segurar o passe e arrastar para cima vira cruzamento (cruzQuadro)
+  function passeComecarGesto(e){
+    if(!EH_CELULAR) return;
+    cruzIniciar(e.pointerId, e.clientX, e.clientY);
+    try { passTackleBtn.setPointerCapture(e.pointerId); } catch(_){}
+  }
+  passTackleBtn.addEventListener("pointermove", (e)=>{
+    if(cruzG.id === e.pointerId) cruzMover(e.clientX, e.clientY);
+  });
+  passTackleBtn.addEventListener("pointerup", (e)=>{
+    if(cruzG.id === e.pointerId && cruzSoltar(e.clientX, e.clientY)) return;
     if(input.passCharging){ releasePassCharge(); }
     else { passTackleBtn.classList.remove("activeKey"); }
   });
-  passTackleBtn.addEventListener("pointercancel", ()=>{
+  passTackleBtn.addEventListener("pointercancel", (e)=>{
+    if(cruzG.id === e.pointerId) cruzFechar();
     input.passCharging = false; input.passCharge = 0;
     if(pw) pw.style.display = "none";
     passTackleBtn.classList.remove("activeKey");
@@ -17054,9 +17764,15 @@ if(skillBtn){
     if(!running) return;
     skillBtn.classList.add("activeKey");
     if(gameMode === "multiplayer" && souGoleiro()){
-      mpMarcarToque("jump");     // no gol o botão de habilidade é o mergulho
+      // No gol o botão de habilidade é o mergulho. Sem direcional, o goleiro
+      // assistido escolhe o lado em que a bola vai passar.
+      const semDirecao = Math.hypot(mpInputState.dx, mpInputState.dz) < 0.35;
+      const G = semDirecao ? goleiroCena() : null;
+      mpMergulhar(G ? goleiroLadoDaBola(G) : 0);
       return;
     }
+    // Bola pelo alto vindo: cabeceia agora, ou guarda o pulo para a hora certa
+    if(pularOuCabecear()) return;
     if(gameMode === "multiplayer"){
       // Sem isto o drible NÃO EXISTIA no celular durante a partida online:
       // mpInputState.dribble só era alimentado pelo teclado, e este botão
@@ -17071,7 +17787,7 @@ if(skillBtn){
     const dToBall = flat(player.root.position, ball.position);
     const ballAirborneNearby = ball.position.y > 1.15 && ball.position.y < 3.4 && dToBall < 2.6;
     if(ballAirborneNearby){
-      doHeader();
+      if(!doHeader()) jump();
     } else if(owner === player || bolaSoltaPerto(3.0)){
       if(!registerDribblePress()){ doDribble(); }
     } else {
@@ -17142,22 +17858,33 @@ if(sprintBtn){
   });
 }
 
-/* ═══════════ CELULAR: CHUTE DE GESTO ═══════════
-   No celular não existe botão de chutar. Com a bola, o arraste do dedo diz
-   tudo de uma vez:
-     · a DIREÇÃO do arraste é o canto: pra cima = alto, pra baixo = rasteiro,
-       e o lado do arraste é o lado do gol (cima-esquerda = ângulo esquerdo,
-       baixo-esquerda = rasteiro no canto esquerdo);
-     · a VELOCIDADE é a força: arraste calmo sai colocado, o peteleco rápido
-       sai bomba.
-   Começa SÓ no botão vermelho, que com a bola vira a área do gesto (a área de
-   toque dele vai um pouco além do desenho, até o canto da tela). Dali o dedo
-   pode correr a tela inteira. O resto da tela continua sendo câmera: um
-   arraste solto pelo campo chutava sem querer quando o jogador só queria
-   olhar em volta. O estado (GESTO, gesto) mora perto de getAimWorldPoint. */
-const gestoEls = { raiz: $("#gestoChute"), origem: $("#gestoOrigem"), seta: $("#gestoSeta"), rotulo: $("#gestoRotulo") };
+/* ═══════════ CELULAR: CHUTE COM MIRA E BARRA DE FORÇA ═══════════
+   Com a bola, SEGURAR o botão de chute:
+     · aparece uma seta saindo do jogador (o meio da tela) até onde o chute
+       vai, e o alvo no gol mostra o canto exato. Arrastar o dedo para os
+       lados (sem soltar) vira a mira de uma trave à outra;
+     · ao lado do jogador uma barra de força sobe enquanto o dedo segura
+       (cheia em GESTO.tempoCheio). Soltar com ela baixa = chute rasteiro e
+       mais fraco; no meio = meia altura, colocado; lá em cima = bomba alta,
+       no ângulo.
+   (Antes era o arraste: a direção do dedo dava o canto e a velocidade dava a
+   força — difícil de acertar de propósito.)
+   Começa SÓ no botão de chute; o resto da tela continua sendo câmera. O
+   estado (GESTO, gesto) mora perto de getAimWorldPoint, porque a mira no
+   gramado e o alvo no gol leem ele a cada quadro. */
+const gestoEls = { raiz: $("#gestoChute"), origem: $("#gestoOrigem"), seta: $("#gestoSeta"), rotulo: $("#gestoRotulo"),
+                   barra: $("#gestoForca"), enche: $("#gestoForcaEnche") };
 // k (0..1) a partir do qual o chute é bomba: o mesmo corte de força do kick()
 const GESTO_K_BOMBA = (CHUTE.corte - 0.3) / 0.7;
+// Altura mirada pela barra: rasteiro até ~20%, sobe suave até perto do
+// travessão com ela cheia (o kick() resolve a balística para passar ali).
+function gestoAlturaDaForca(m){
+  const s = clamp((m - 0.2) / 0.75, 0, 1);
+  return 0.3 + (CHUTE.tetoMira - 0.3 - 0.25) * s * s * (3 - 2 * s);
+}
+function gestoRotuloDaForca(m){
+  return m < 0.22 ? "RASTEIRO" : m < GESTO_K_BOMBA ? "COLOCADO" : m < 0.85 ? "BOMBA" : "BOMBA NO ÂNGULO";
+}
 
 function gestoNoGol(){
   return gameMode === "multiplayer" ? souGoleiro() : !!(player && player.role === "keeper");
@@ -17200,92 +17927,155 @@ function gestoCalcularAlvo(ux, uy, out){
   return out;
 }
 
-// Força 0..1 pela velocidade do dedo no fim do arraste (escala da tela à parte)
-function gestoForca(agora){
-  const pts = gesto.pts, fim = pts[pts.length - 1];
-  let ini = pts[0];
-  for(let i = pts.length - 2; i >= 0; i--){ ini = pts[i]; if(fim.t - ini.t >= GESTO.janelaMs) break; }
-  let dt = fim.t - ini.t, d = Math.hypot(fim.x - ini.x, fim.y - ini.y);
-  if(dt < 24){   // poucos eventos de toque: mede o arraste inteiro
-    dt = Math.max(16, fim.t - gesto.t0);
-    d = Math.hypot(fim.x - gesto.x0, fim.y - gesto.y0);
+// Mira de uma trave à outra (mira -1..1, direita da tela = +) e força m 0..1
+function gestoAlvoMira(mira, m, out){
+  const online = gameMode === "multiplayer";
+  const px = online ? mp.localX : player.root.position.x;
+  const pz = online ? mp.localZ : player.root.position.z;
+  const golZ = online ? (mp.team === 0 ? -HH : HH) : -HH;
+  const gx = -px, gz = golZ - pz, gl = Math.hypot(gx, gz) || 1;
+  const y = gestoAlturaDaForca(m);
+  if((camF.x * gx + camF.z * gz) / gl > 0.35 && gl < 42){
+    // De frente pro gol: quem fica à direita na tela é a trave do lado de
+    // camR — sinal de camR.x, de qualquer ângulo.
+    const lado = clamp(mira, -1, 1) * (camR.x >= 0 ? 1 : -1);
+    out.set(lado * (GHW - 0.6), y, golZ);
+  } else {
+    // Longe ou de costas pro gol: chute na direção da câmera, virado pela mira
+    const ang = Math.atan2(camF.x, camF.z) - mira * GESTO.giroLivre;
+    out.set(px + Math.sin(ang) * 24, Math.min(y, 3.0), pz + Math.cos(ang) * 24);
   }
-  let v = d / dt / Math.max(0.6, Math.min(innerWidth, innerHeight) / 400);
-  // Dedo parado antes de soltar: a velocidade já caiu, o chute sai mais fraco
-  const parado = agora - fim.t;
-  if(parado > 50) v *= clamp(1 - (parado - 50) / 150, 0, 1);
-  return clamp((v - GESTO.vMin) / (GESTO.vMax - GESTO.vMin), 0, 1);
+  return out;
+}
+
+function gestoForcaAgora(agora){
+  return clamp((agora - gesto.t0) / (GESTO.tempoCheio * 1000), 0, 1);
 }
 
 function gestoIniciar(id, x, y){
-  const t = performance.now();
   gesto.via = "ponteiro"; gesto.id = id;
-  gesto.x0 = x; gesto.y0 = y; gesto.t0 = t;
-  gesto.pts.length = 0; gesto.pts.push({ x, y, t });
-  gesto.k = 0; gesto.temAlvo = false;
+  gesto.x0 = x; gesto.y0 = y; gesto.t0 = performance.now();
+  gesto.k = 0; gesto.m = 0; gesto.mira = 0; gesto.temAlvo = false;
   if(gestoEls.raiz){
-    gestoEls.origem.style.left = x + "px"; gestoEls.origem.style.top = y + "px";
-    gestoEls.seta.style.left = x + "px"; gestoEls.seta.style.top = y + "px";
-    gestoEls.seta.style.width = "0px"; gestoEls.rotulo.textContent = "";
+    gestoEls.rotulo.textContent = "";
+    if(gestoEls.enche) gestoEls.enche.style.height = "0%";
     gestoEls.raiz.classList.add("fraco", "on");
   }
 }
 
+// O dedo segue segurando: o arraste para os lados vira a mira
 function gestoMover(x, y){
-  const t = performance.now(), pts = gesto.pts;
-  pts.push({ x, y, t });
-  // Só o fim do arraste interessa para a força
-  while(pts.length > 3 && t - pts[1].t > GESTO.janelaMs * 2) pts.shift();
-  const dx = x - gesto.x0, dy = y - gesto.y0, L = Math.hypot(dx, dy);
-  if(L < GESTO.minPx){
-    gesto.temAlvo = false;
-    if(gestoEls.raiz){ gestoEls.raiz.classList.add("fraco"); gestoEls.seta.style.width = "0px"; gestoEls.rotulo.textContent = ""; }
-    return;
-  }
-  gesto.k = gestoForca(t);
-  gestoCalcularAlvo(dx / L, -dy / L, gesto.alvo);
+  const passo = Math.max(60, Math.min(innerWidth, innerHeight) * GESTO.miraFrac);
+  gesto.mira = clamp((x - gesto.x0) / passo, -1, 1);
+}
+
+// A cada quadro com o dedo no botão: barra, alvo, seta e barra na tela
+const _gestoV = new THREE.Vector3(), _gestoV2 = new THREE.Vector3();
+function gestoQuadro(playerPos){
+  if(gesto.id === null) return;
+  const m = gestoForcaAgora(performance.now());
+  gesto.m = m; gesto.k = m;
+  gestoAlvoMira(gesto.mira, m, gesto.alvo);
   gesto.temAlvo = true;
-  if(gestoEls.raiz){
-    const bomba = gesto.k >= GESTO_K_BOMBA;
-    const cor = bomba ? "#ff3b4e" : "#00ffcc";
-    const s = gestoEls.seta.style;
-    s.width = Math.max(0, L - 12) + "px";
-    s.height = (6 + gesto.k * 6).toFixed(1) + "px";
-    s.marginTop = -(3 + gesto.k * 3).toFixed(1) + "px";
-    s.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
-    s.setProperty("--cor", cor);
-    gestoEls.rotulo.style.left = x + "px"; gestoEls.rotulo.style.top = y + "px";
-    gestoEls.rotulo.textContent = bomba ? "BOMBA" : "COLOCADO";
-    gestoEls.rotulo.style.color = cor;
-    gestoEls.raiz.classList.remove("fraco");
-    gestoEls.raiz.classList.add("on");
+  const R = gestoEls.raiz;
+  if(!R) return;
+  // A seta sai dos pés e vai até o alvo (o anel no canto do gol): aponta
+  // exatamente para onde a bola vai, cruzando o meio da tela.
+  _gestoV.set(playerPos.x, 0.05, playerPos.z).project(camera);
+  const sx = (_gestoV.x * 0.5 + 0.5) * innerWidth, sy = (-_gestoV.y * 0.5 + 0.5) * innerHeight;
+  const escala = Math.min(innerWidth, innerHeight) / 400;
+  _gestoV2.copy(gesto.alvo).project(camera);
+  let dx = (_gestoV2.x * 0.5 + 0.5) * innerWidth - sx, dy = (-_gestoV2.y * 0.5 + 0.5) * innerHeight - sy;
+  let alcance = Math.hypot(dx, dy) - 16 * escala;
+  if(_gestoV2.z > 1 || alcance < 30 * escala){
+    // alvo atrás da câmera (ou colado no jogador): rumo pelo chão, tamanho fixo
+    _gestoV2.set(gesto.alvo.x - playerPos.x, 0, gesto.alvo.z - playerPos.z);
+    if(_gestoV2.lengthSq() < 1e-4) _gestoV2.set(0, 0, -1);
+    _gestoV2.normalize().multiplyScalar(4).add(playerPos);
+    _gestoV2.y = 0.05;
+    _gestoV2.project(camera);
+    dx = (_gestoV2.x * 0.5 + 0.5) * innerWidth - sx; dy = (-_gestoV2.y * 0.5 + 0.5) * innerHeight - sy;
+    if(_gestoV2.z > 1){ dx = -dx; dy = -dy; }
+    alcance = 150 * escala;
   }
+  const ang = Math.atan2(dy, dx);
+  const L = clamp(alcance, 40 * escala, innerHeight * 0.62);
+  const bomba = m >= GESTO_K_BOMBA;
+  const cor = m < 0.22 ? "#7dffb2" : bomba ? "#ff3b4e" : "#ffd23f";
+  gestoEls.origem.style.left = sx + "px"; gestoEls.origem.style.top = sy + "px";
+  const s = gestoEls.seta.style;
+  s.left = sx + "px"; s.top = sy + "px";
+  s.width = L.toFixed(0) + "px";
+  s.height = (7 + m * 5).toFixed(1) + "px";
+  s.marginTop = -(3.5 + m * 2.5).toFixed(1) + "px";
+  s.transform = `rotate(${ang}rad)`;
+  s.setProperty("--cor", cor);
+  // rótulo em cima da ponta da seta (o CSS sobe ele acima do ponto)
+  gestoEls.rotulo.style.left = (sx + Math.cos(ang) * (L + 6)) + "px";
+  gestoEls.rotulo.style.top = (sy + Math.sin(ang) * (L + 6)) + "px";
+  gestoEls.rotulo.textContent = gestoRotuloDaForca(m);
+  gestoEls.rotulo.style.color = cor;
+  // barra de força ao lado do jogador (do lado oposto ao da seta, para não cobrir)
+  if(gestoEls.barra){
+    const lado = Math.cos(ang) > 0.25 ? -1 : 1;
+    // sy é o pé: o meio da barra fica na altura do tronco
+    const bx = clamp(sx + lado * 44 * escala, 16, innerWidth - 16), by = clamp(sy - 66 * escala, 70 * escala, innerHeight - 70 * escala);
+    const b = gestoEls.barra.style;
+    b.left = bx + "px"; b.top = by + "px";
+    b.setProperty("--alt", (120 * escala).toFixed(0) + "px");
+    gestoEls.enche.style.height = (m * 100).toFixed(1) + "%";
+    gestoEls.enche.style.setProperty("--cor", cor);
+  }
+  R.classList.remove("fraco");
+  R.classList.toggle("cheia", m >= 1);
 }
 
 function gestoFechar(){
   gesto.via = null; gesto.id = null; gesto.temAlvo = false; gesto.tocouDesarme = false;
-  if(gestoEls.raiz) gestoEls.raiz.classList.remove("on");
+  if(gestoEls.raiz) gestoEls.raiz.classList.remove("on", "cheia");
 }
 
-// Soltou o dedo: decide se foi chute, e dispara
+// Soltou o dedo: chuta com a força da barra e a mira do arraste
 function gestoSoltar(x, y){
   if(gesto.id === null) return;
-  const t = performance.now(), ult = gesto.pts[gesto.pts.length - 1];
-  if(x !== ult.x || y !== ult.y) gesto.pts.push({ x, y, t });
-  const dx = x - gesto.x0, dy = y - gesto.y0, L = Math.hypot(dx, dy);
-  const k = gestoForca(t);
+  if(x !== undefined) gestoMover(x, y);
+  const m = gestoForcaAgora(performance.now());
+  const mira = gesto.mira;
   const desarme = gesto.tocouDesarme;
   gestoFechar();
   if(!running || gestoNoGol()) return;
-  if(L < GESTO.minPx){
-    // Toque parado no botão sem a bola no pé: era o desarme de sempre
+  if(!(gestoComBola() || gestoBolaPerto())){
+    // A bola que vinha solta foi de outro: o toque vira o desarme de sempre
     if(desarme){
       if(gameMode === "multiplayer") mpMarcarToque("steal"); else doSteal();
     }
     return;
   }
-  gestoCalcularAlvo(dx / L, -dy / L, gesto.alvo);
-  gestoDisparar(0.3 + 0.7 * k, gesto.alvo);
+  gestoAlvoMira(mira, m, gesto.alvo);
+  const p = 0.3 + 0.7 * m;
+  if(m < 0.22) gestoEncurtarRasteiro(p, gesto.alvo);
+  gestoDisparar(p, gesto.alvo);
+}
+
+// Rasteiro de longe. O kick() resolve a parábola para a bola passar na altura
+// mirada NO alvo; com o gol a 30 m isso vira um arco de 3 m — e a bola não
+// pode simplesmente rolar até lá, porque o gramado tira ~9% da velocidade por
+// quadro (é o que deixa a condução firme). Então o rasteiro mira um ponto no
+// mesmo rumo, perto o bastante para o pico ficar ~0,4 m acima do pé: a bola
+// vai baixa, toca o chão ali e segue quicando. Perto do gol nada muda.
+const _gestoRumo = new THREE.Vector3();
+function gestoEncurtarRasteiro(p, alvo){
+  const bomba = p >= CHUTE.corte;
+  const v = bomba ? CHUTE.bombaBase + CHUTE.bombaCarga * p : CHUTE.tecBase + CHUTE.tecCarga * p;
+  // pico acima da saída com g = 18: 2,25·t², t = D/v  ->  D = v·sqrt(pico/2,25)
+  const dMax = v * Math.sqrt(0.4 / 2.25);
+  const online = gameMode === "multiplayer";
+  const bx = online ? mp.localX : ball.position.x, bz = online ? mp.localZ : ball.position.z;
+  _gestoRumo.set(alvo.x - bx, 0, alvo.z - bz);
+  const d = _gestoRumo.length();
+  if(d <= dMax || d < 1e-3) return;
+  _gestoRumo.multiplyScalar(dMax / d);
+  alvo.set(bx + _gestoRumo.x, 0.3, bz + _gestoRumo.z);
 }
 
 function gestoDisparar(p, alvo){
@@ -17299,6 +18089,365 @@ function gestoDisparar(p, alvo){
   alvoChuteGesto = alvo;
   try { kick(p, "shot", 0); }
   finally { alvoChuteGesto = null; }
+}
+
+/* ═══════════ CELULAR: CRUZAMENTO NO BOTÃO DE PASSE + CABECEIO ═══════════ */
+// Tocar e soltar o PASSE = passe de sempre. Segurar e arrastar o dedo PARA
+// CIMA vira cruzamento: a seta sai dos pés e aponta o companheiro na direção do
+// arraste (puxar para um lado troca de companheiro); soltar cruza no ponto onde
+// ele vai estar, chegando na altura da cabeça. Voltar o dedo para perto do
+// botão desiste, e o soltar volta a ser passe. Sem companheiro naquela
+// direção, o cruzamento vai para o ponto do gramado apontado (mais longe
+// quanto maior o arraste).
+//
+// Do outro lado: bola pelo alto chegando, um anel no gramado marca onde ela vai
+// passar na altura da cabeça e o botão de pulo vira CABECEIO. Apertar cedo
+// demais não desperdiça: o pulo fica guardado e sai na hora certa.
+const CRUZ_G = {
+  subir: 0.10,     // arraste para cima (fração do lado menor da tela) que liga o cruzamento
+  descer: 0.05,    // ...e abaixo disto desliga
+  lead: 0.4,       // fração do deslocamento do companheiro durante o voo que se antecipa
+  ganho: 2.6       // sem companheiro: o ponto mirado fica a 2,6x o arraste, na tela
+};
+const cruzG = { id: null, x0: 0, y0: 0, dx: 0, dy: 0, ativo: false, temAlvo: false,
+                alvo: new THREE.Vector3(), comMate: false };
+const cruzEls = { raiz: $("#cruzGesto"), seta: $("#cruzSeta"), alvo: $("#cruzAlvo"), rotulo: $("#cruzRotulo") };
+
+function cruzIniciar(id, x, y){
+  cruzG.id = id; cruzG.x0 = x; cruzG.y0 = y; cruzG.dx = 0; cruzG.dy = 0;
+  cruzG.ativo = false; cruzG.temAlvo = false;
+}
+function cruzMover(x, y){
+  if(cruzG.id === null) return;
+  const md = Math.min(innerWidth, innerHeight);
+  cruzG.dx = x - cruzG.x0; cruzG.dy = cruzG.y0 - y;
+  if(!cruzG.ativo){
+    if(cruzG.dy > CRUZ_G.subir * md && cruzG.dy > Math.abs(cruzG.dx) * 0.4) cruzG.ativo = true;
+  } else if(cruzG.dy < CRUZ_G.descer * md){
+    cruzG.ativo = false;
+  }
+}
+function cruzFechar(){
+  cruzG.id = null; cruzG.ativo = false; cruzG.temAlvo = false;
+  if(cruzEls.raiz) cruzEls.raiz.classList.remove("on");
+}
+
+// Ponto do gramado sob um ponto da tela (null acima do horizonte)
+const _czRaio = new THREE.Vector3();
+function telaNoChao(px, py, out){
+  _czRaio.set(px / innerWidth * 2 - 1, -(py / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position);
+  if(_czRaio.y > -1e-4) return null;
+  return out.copy(camera.position).addScaledVector(_czRaio, -camera.position.y / _czRaio.y);
+}
+
+// A cada quadro com o dedo no botão: escolhe o alvo e desenha seta e anel
+const _cz = new THREE.Vector3(), _cz2 = new THREE.Vector3(), _cz3 = new THREE.Vector3();
+function cruzQuadro(playerPos){
+  if(cruzG.id === null) return;
+  const R = cruzEls.raiz;
+  if(!R) return;
+  if(!cruzG.ativo){
+    R.classList.remove("on"); cruzG.temAlvo = false;
+    if(pw && (gameMode === "multiplayer" ? mpInputState.pass : input.passCharging)) pw.style.display = "block";
+    return;
+  }
+  if(pw) pw.style.display = "none";    // a barra é do passe; aqui quem manda é a seta
+  const online = gameMode === "multiplayer";
+  const atk = online ? (mp.team === 0 ? -1 : 1) : -1;
+  _cz.set(playerPos.x, 0.05, playerPos.z).project(camera);
+  const sx = (_cz.x * 0.5 + 0.5) * innerWidth, sy = (-_cz.y * 0.5 + 0.5) * innerHeight;
+  const ang0 = Math.atan2(-cruzG.dy, cruzG.dx);
+
+  // Direção do arraste no gramado: para cima = para onde a câmera olha, para o
+  // lado = o lado da tela. É no mundo, e não na tela, porque na linha de fundo
+  // a câmera olha para a lateral e quem está na área fica FORA da tela.
+  const wx = camR.x * cruzG.dx + camF.x * cruzG.dy, wz = camR.z * cruzG.dx + camF.z * cruzG.dy;
+  const wl = Math.hypot(wx, wz) || 1;
+  const angW = Math.atan2(wx / wl, wz / wl);
+
+  // Companheiro mais alinhado com o arraste. Qualquer um vale: é cruzamento
+  // PARA o amigo; o arraste só escolhe qual.
+  let mP = null, mV = null, melhorA = 1e9;
+  const olhar = (p, v) => {
+    const mx = p.x - playerPos.x, mz = p.z - playerPos.z;
+    if(mx * mx + mz * mz < 9) return;            // colado: isso é passe, não cruzamento
+    const a = Math.abs(Math.atan2(Math.sin(Math.atan2(mx, mz) - angW), Math.cos(Math.atan2(mx, mz) - angW)));
+    if(a < melhorA){ melhorA = a; mP = p; mV = v; }
+  };
+  if(online){
+    for(const c of mp.chars.values()){
+      if(c.isMe || c.team !== mp.team || c.role === "keeper") continue;
+      olhar(c.root.position, c.vel);
+    }
+  } else {
+    for(const c of chars){
+      if(c === player || c.team !== player.team || c.role === "keeper") continue;
+      if(c.state === "fall" || c.state === "foul") continue;
+      olhar(c.root.position, c.vel);
+    }
+  }
+
+  const A = cruzG.alvo;
+  if(mP){
+    const t = tempoCruzamento(Math.hypot(mP.x - playerPos.x, mP.z - playerPos.z));
+    A.set(mP.x + (mV ? mV.x : 0) * t * CRUZ_G.lead, 0, mP.z + (mV ? mV.z : 0) * t * CRUZ_G.lead);
+    cruzG.comMate = true;
+  } else {
+    // Ninguém à vista (1x1 online): o ponto do gramado para onde o dedo aponta,
+    // ampliado — o arraste vira um ponteiro a partir dos pés do jogador.
+    let dist = 34;
+    if(telaNoChao(sx + cruzG.dx * CRUZ_G.ganho, sy - cruzG.dy * CRUZ_G.ganho, _cz3)){
+      _cz3.sub(playerPos); _cz3.y = 0;
+      dist = _cz3.length();
+    } else {
+      // acima do horizonte: o mais longe, no rumo do arraste
+      if(telaNoChao(sx + Math.cos(ang0) * 60, sy + Math.sin(ang0) * 60, _cz3)) _cz3.sub(playerPos);
+      else _cz3.set(0, 0, atk);
+      _cz3.y = 0;
+    }
+    if(_cz3.lengthSq() < 1e-4) _cz3.set(0, 0, atk);
+    _cz3.normalize();
+    dist = clamp(dist, CRUZA.distMin, 34);
+    A.set(playerPos.x + _cz3.x * dist, 0, playerPos.z + _cz3.z * dist);
+    cruzG.comMate = false;
+  }
+  A.x = clamp(A.x, -HW + 1.5, HW - 1.5);
+  A.z = clamp(A.z, -HH + 1.5, HH - 1.5);
+  cruzG.temAlvo = true;
+
+  // Seta dos pés até o ponto de chegada, anel no ponto. Ponto fora da tela
+  // (ou atrás da câmera): a seta aponta para ele e para na borda, com o anel
+  // na ponta.
+  const escala = Math.min(innerWidth, innerHeight) / 400;
+  _cz2.set(A.x, 0.05, A.z).project(camera);
+  let tx = (_cz2.x * 0.5 + 0.5) * innerWidth, ty = (-_cz2.y * 0.5 + 0.5) * innerHeight;
+  if(_cz2.z > 1){
+    _cz2.set(A.x - playerPos.x, 0, A.z - playerPos.z).normalize().multiplyScalar(3).add(playerPos);
+    _cz2.y = 0.05;
+    _cz2.project(camera);
+    let ux = (_cz2.x * 0.5 + 0.5) * innerWidth - sx, uy = (-_cz2.y * 0.5 + 0.5) * innerHeight - sy;
+    if(_cz2.z > 1){ ux = -ux; uy = -uy; }
+    const ul = Math.hypot(ux, uy) || 1;
+    tx = sx + ux / ul * 2000; ty = sy + uy / ul * 2000;
+  }
+  const dx = tx - sx, dy = ty - sy;
+  const ang = Math.atan2(dy, dx);
+  // Até a borda da tela (com folga para o anel e o rótulo)
+  const mg = 40 * escala;
+  const lim = Math.min(
+    Math.cos(ang) > 1e-3 ? (innerWidth - mg - sx) / Math.cos(ang) : Math.cos(ang) < -1e-3 ? (mg - sx) / Math.cos(ang) : 1e9,
+    Math.sin(ang) > 1e-3 ? (innerHeight - mg - sy) / Math.sin(ang) : Math.sin(ang) < -1e-3 ? (mg + 30 * escala - sy) / Math.sin(ang) : 1e9);
+  const Ltot = Math.max(40 * escala, Math.min(Math.hypot(dx, dy), lim));
+  tx = sx + Math.cos(ang) * Ltot; ty = sy + Math.sin(ang) * Ltot;
+  const L = Math.max(24 * escala, Ltot - 20 * escala);
+  const s = cruzEls.seta.style;
+  s.left = sx + "px"; s.top = sy + "px";
+  s.width = L.toFixed(0) + "px";
+  s.transform = `rotate(${ang}rad)`;
+  cruzEls.alvo.style.left = tx + "px"; cruzEls.alvo.style.top = ty + "px";
+  const perto = Math.abs(A.z - atk * HH) < 24;
+  const txt = perto ? "CRUZAMENTO" : "LANÇAMENTO";
+  R.classList.add("on");
+  if(cruzEls.rotulo.textContent !== txt || !cruzEls.meio){
+    cruzEls.rotulo.textContent = txt;
+    cruzEls.meio = cruzEls.rotulo.offsetWidth / 2;   // mede só quando o texto muda
+  }
+  // Rótulo centrado no anel, mas sem sair da tela
+  const rx = Math.min(innerWidth - cruzEls.meio - 8, Math.max(cruzEls.meio + 8, tx));
+  cruzEls.rotulo.style.left = rx + "px"; cruzEls.rotulo.style.top = ty + "px";
+}
+
+// Soltou o dedo. Devolve true se cruzou (aí o passe segurado não sai).
+function cruzSoltar(x, y){
+  if(cruzG.id === null) return false;
+  if(x !== undefined) cruzMover(x, y);
+  const ok = cruzG.ativo && cruzG.temAlvo;
+  const ax = cruzG.alvo.x, az = cruzG.alvo.z;
+  cruzFechar();
+  if(!ok) return false;
+  if(gameMode === "multiplayer"){
+    if(!mpCruzar(ax, az)) return false;     // servidor antigo: segue como passe comum
+  } else if(!cruzar(ax, az)){
+    passeCancelarCarga();
+    return true;                            // longe da bola: não sai nada (nem passe)
+  }
+  passeCancelarCarga();
+  return true;
+}
+
+function passeCancelarCarga(){
+  input.passCharging = false; input.passCharge = 0;
+  if(pw) pw.style.display = "none";
+  const powerEl = $("#power"); if(powerEl) powerEl.style.height = "0";
+  if(passTackleBtn) passTackleBtn.classList.remove("activeKey");
+}
+
+/* ── Cabeceio: anel no gramado, botão CABECEIO e pulo guardado ── */
+const anelCab = new THREE.Mesh(
+  new THREE.RingGeometry(0.62, 0.86, 40),
+  new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })
+);
+anelCab.rotation.x = -Math.PI / 2;
+anelCab.visible = false;
+anelCab.renderOrder = 3;
+scene.add(anelCab);
+const cabG = { pendenteAte: 0 };
+const chegadaTmp = { t: 0, x: 0, z: 0 };
+const _cabPos = { x: 0, y: 0, z: 0 }, _cabVel = { x: 0, y: 0, z: 0 };
+
+// Bola e boneco como este cliente os vê agora (local ou online)
+function cabeceioCena(){
+  if(gameMode === "multiplayer"){
+    if(!mp.ready) return null;
+    const P = mp.P, b = P.b;
+    _cabPos.x = b.x; _cabPos.y = b.y; _cabPos.z = b.z;
+    _cabVel.x = b.vx; _cabVel.y = b.vy; _cabVel.z = b.vz;
+    return { px: P.x, pz: P.z, noChao: P.y <= 0.08 && P.act <= 0, dono: !!mp.ownerId || P.posse };
+  }
+  _cabPos.x = ball.position.x; _cabPos.y = ball.position.y; _cabPos.z = ball.position.z;
+  _cabVel.x = ballVel.x; _cabVel.y = ballVel.y; _cabVel.z = ballVel.z;
+  const p = player.root.position;
+  return { px: p.x, pz: p.z, noChao: p.y <= 0.08 && player.act <= 0, dono: !!owner };
+}
+
+function cabeceioAgora(){
+  if(gameMode === "multiplayer"){
+    mpMarcarToque("jump");
+  } else {
+    doHeader();
+  }
+}
+
+// Botão de pulo/habilidade: cabeceia se a bola vem pelo alto ao alcance; se
+// ela ainda está longe mas vem para cá, guarda o pulo. Devolve true se cuidou.
+function pularOuCabecear(){
+  if(gestoNoGol()) return false;
+  const S = cabeceioCena();
+  if(!S || S.dono || !S.noChao) return false;
+  const m = encontroBola(S.px, S.pz, _cabPos, _cabVel);
+  if(cabeceioPossivel(m)){ cabeceioAgora(); cabG.pendenteAte = 0; return true; }
+  const ch = chegadaPeloAlto(_cabPos, _cabVel, chegadaTmp);
+  if(ch && Math.hypot(ch.x - S.px, ch.z - S.pz) < 4.5){
+    cabG.pendenteAte = performance.now() + Math.min(1800, (ch.t + 0.35) * 1000);
+    return true;
+  }
+  return false;
+}
+
+function cabeceioQuadro(){
+  let mostra = false;
+  cabeceioPronto = false;
+  const S = running && !gestoNoGol() ? cabeceioCena() : null;
+  if(S && !S.dono){
+    const ch = chegadaPeloAlto(_cabPos, _cabVel, chegadaTmp);
+    const dCh = ch ? Math.hypot(ch.x - S.px, ch.z - S.pz) : 1e9;
+    if(ch && dCh < 12){
+      mostra = true;
+      anelCab.position.set(ch.x, 0.05, ch.z);
+      const k = clamp(ch.t / 1.2, 0, 1);
+      anelCab.scale.setScalar(0.75 + k * 0.9);           // fecha conforme a bola chega
+      anelCab.material.opacity = 0.35 + (1 - k) * 0.55;
+    }
+    if(S.noChao){
+      const m = encontroBola(S.px, S.pz, _cabPos, _cabVel);
+      const agora = cabeceioPossivel(m);
+      cabeceioPronto = agora || dCh < 4.5;
+      // Pulo guardado: sai quando a cabeça já alcança a bola, sem pular cedo
+      if(cabG.pendenteAte && performance.now() < cabG.pendenteAte && agora && m.t <= 0.42){
+        cabG.pendenteAte = 0;
+        cabeceioAgora();
+      }
+    }
+  }
+  if(!S || S.dono || (cabG.pendenteAte && performance.now() >= cabG.pendenteAte)) cabG.pendenteAte = 0;
+  anelCab.visible = mostra;
+}
+
+/* ═══════════ GOLEIRO NO CELULAR: TOQUE NO LADO DA BOLA PARA DEFENDER ═══════════
+   Bola vindo para o gol: as duas metades do meio da tela viram botões de
+   mergulho (#gkDefesa) e a metade do lado em que ela vai passar acende. Um
+   toque e o goleiro se joga; o ima do mergulho (goleiroIma em sim.js) acerta o
+   voo. O botão MERGULHO sem direcional faz a mesma escolha sozinho. */
+const gkDefesaEl = document.getElementById("gkDefesa");
+const gkLados = gkDefesaEl ? Array.from(gkDefesaEl.querySelectorAll(".gkLado")) : [];
+let gkDefesaOn = false, gkLadoAceso = 0;
+const gkCena = { x: 0, z: 0, team: 0, bx: 0, bz: 0, bvx: 0, bvz: 0, solta: false, livre: false };
+
+// O goleiro que este aparelho controla: posição, bola e se pode se jogar agora
+function goleiroCena(){
+  const G = gkCena;
+  if(gameMode === "multiplayer"){
+    if(!mp.ready || !souGoleiro()) return null;
+    const P = mp.P, b = P.b;
+    G.x = P.x; G.z = P.z; G.team = mp.team;
+    G.bx = b.x; G.bz = b.z; G.bvx = b.vx; G.bvz = b.vz;
+    G.solta = !mp.ownerId && !P.posse;
+    G.livre = P.cool <= 0 && P.y <= 0.08 && !mpPredGoleiroOcupado(P);
+    return G;
+  }
+  if(!player || player.role !== "keeper") return null;
+  const p = player.root.position;
+  G.x = p.x; G.z = p.z; G.team = player.team;
+  G.bx = ball.position.x; G.bz = ball.position.z; G.bvx = ballVel.x; G.bvz = ballVel.z;
+  G.solta = !owner;
+  G.livre = player.cool <= 0 && p.y <= 0.08 && !(acaoDeGoleiro(player.state) && player.act > 0);
+  return G;
+}
+
+// Lado do MUNDO (-1/+1 em x) em que a bola vai cruzar o goleiro; 0 = no meio
+// (ou não vem para o gol)
+function goleiroLadoDaBola(G){
+  const c = goleiroCruzamento(G.x, G.z, G.team, G.bx, G.bz, G.bvx, G.bvz);
+  if(!c) return 0;
+  const falta = c.x - G.x;
+  return Math.abs(falta) < 0.9 ? 0 : Math.sign(falta);
+}
+// Lado da tela (-1 esquerda, +1 direita) <-> x do mundo: a direita da tela é camR
+const telaMundo = (s) => s * (camR.x >= 0 ? 1 : -1);
+
+// Começo de partida no gol: diz onde você está e como defender
+function avisarGoleiro(){
+  flash("VOCÊ ESTÁ NO GOL", "#00f0b8",
+        EH_CELULAR ? "ELE SE POSICIONA SOZINHO • BOLA VINDO: TOQUE NO LADO DELA"
+                   : "ELE SE POSICIONA SOZINHO • PULO + LADO MERGULHA, R ENCAIXA");
+}
+
+function goleiroMergulharNoLado(dirMundo){
+  if(gameMode === "multiplayer") mpMergulhar(dirMundo);
+  else goleiroMergulhar(dirMundo);
+}
+
+function gkDefesaQuadro(){
+  if(!gkDefesaEl) return;
+  let on = false, aceso = 0;
+  if(EH_CELULAR && running && !bulletTimeState.active){
+    const G = goleiroCena();
+    if(G && G.solta && G.livre){
+      const c = goleiroCruzamento(G.x, G.z, G.team, G.bx, G.bz, G.bvx, G.bvz);
+      if(c && Math.hypot(G.bvx, G.bvz) > 7 && Math.abs(c.x) < GHW + 2.5){
+        on = true;
+        aceso = telaMundo(goleiroLadoDaBola(G));   // o mesmo sinal serve de volta
+      }
+    }
+  }
+  if(on !== gkDefesaOn){
+    gkDefesaOn = on;
+    gkDefesaEl.classList.toggle("on", on);
+    if(!on) for(const el of gkLados) el.classList.remove("tocado");
+  }
+  if(aceso !== gkLadoAceso){
+    gkLadoAceso = aceso;
+    for(const el of gkLados) el.classList.toggle("certo", +el.dataset.lado === aceso);
+  }
+}
+for(const el of gkLados){
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    sfx.init();
+    if(!running) return;
+    el.classList.add("tocado");
+    goleiroMergulharNoLado(telaMundo(+el.dataset.lado));
+  });
 }
 
 /* ═══════════ ATALHOS DE TECLADO COMPLETOS PARA PC & PROTEÇÃO ANTI-FECHAMENTO ═══════════ */
@@ -17424,7 +18573,7 @@ addEventListener("keydown", e=>{
   if(k === userKeyBindings.steal){ doSteal(); if(mainBtn) mainBtn.classList.add("activeKey"); }
   if(k === userKeyBindings.tackle){ doTackle(); if(passTackleBtn) passTackleBtn.classList.add("activeKey"); }
   if(k === userKeyBindings.dribble){ if(!registerDribblePress()){ doDribble(); } if(skillBtn) skillBtn.classList.add("activeKey"); }
-  if(k === userKeyBindings.jump){ jumpOrHeader(); if(skillBtn) skillBtn.classList.add("activeKey"); }
+  if(k === userKeyBindings.jump){ if(!pularOuCabecear()) jumpOrHeader(); if(skillBtn) skillBtn.classList.add("activeKey"); }
   if(k === userKeyBindings.dance){ toggleCelebration(); if(skillBtn) skillBtn.classList.add("activeKey"); }
   if(k === userKeyBindings.sprint){ input.sprint = true; if(sprintBtn) sprintBtn.classList.add("activeKey"); }
   if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k) && (player.state.startsWith("dance") || player.state === "dance")){
@@ -17467,8 +18616,16 @@ if(btnCancelMatchSetup) btnCancelMatchSetup.addEventListener("click", closeMatch
 const btnConfirmStart = $("#btnConfirmStartMatch");
 if(btnConfirmStart) btnConfirmStart.addEventListener("click", () => {
   closeMatchSetupModal();
+  mpSairAoJogarLocal();
   startMatchMode();
 });
+
+// Depois do apito final do online (ou do Wi-Fi) a sala continua ligada para a
+// revanche. Se o jogador escolhe outro modo no menu, ela não pode puxá-lo de
+// volta no meio da partida local.
+function mpSairAoJogarLocal(){
+  if((mp.ws || mpWifi) && !mp.running) mpLeave();
+}
 
 const btnPlayRanked = $("#btnPlayRanked");
 if(btnPlayRanked) btnPlayRanked.addEventListener("click", openMultiplayerLobby);
@@ -17476,6 +18633,7 @@ if(btnPlayRanked) btnPlayRanked.addEventListener("click", openMultiplayerLobby);
 const btnPlayTraining = $("#btnPlayTraining");
 if(btnPlayTraining) btnPlayTraining.addEventListener("click", ()=>{
   if(!requireLogin("treinar", startTrainingMode)) return;
+  mpSairAoJogarLocal();
   startTrainingMode();
 });
 
@@ -17760,19 +18918,25 @@ const MP_ST = {
   DIVE_HIGH: 22, PUNCH: 23, THROW: 24
 };
 // Mesma ordem de BOTOES em server/shared/protocol.js (bits da máscara do "m").
-const MP_PRED_BOTOES = ["shoot", "pass", "steal", "tackle", "dribble", "jump", "dance", "callPass", "kick"];
+const MP_PRED_BOTOES = ["shoot", "pass", "steal", "tackle", "dribble", "jump", "dance", "callPass", "kick", "cruza"];
 const MP_FIS = {
   HW: 46 / 2, HH: 76 / 2, GHW: 16 / 2, BALL_R: 0.28, CEIL: 14, GOAL_H: 4.0,
   KICK: { rate: 1.2, safe: 1.15, max: 1.6, overLoft: 1.9, overPower: 0.28 },
-  TACKLE: { duration: 0.85, recover: 0.35, speed: 15.5, drag: 3.5, brake: 3.2, glideEnd: 0.62,
+  TACKLE: { duration: 0.62, recover: 0.12, speed: 17.0, drag: 4.0, brake: 3.4, glideEnd: 0.55,
             reachBall: 2.05, reachFoe: 1.85 },
   CHAPEU: { altura: 3.60, avanco: 2.60, subida: 7.20, raioFoe: 3.60, ballMax: 2.60, ballPe: 1.20, ballFrente: 0.15 },
   CHUTE: { corte: 0.65, bombaBase: 27.0, bombaCarga: 23.0, tecBase: 21.0, tecCarga: 12.0,
            curvaTec: 30.0, curvaBomba: 12.0, aberturaMax: 0.52, alturaMin: 0.35, folgaGol: 0.90, tetoMira: 3.40 },
   PASSE: { base: 10.0, porM: 0.60, min: 13.0, max: 34.0, carga: 7.0, fracVoo: 0.75, loftMin: 1.1, loftMax: 8.0 },
+  CRUZA: { altura: 2.0, tBase: 0.62, tPorM: 0.028, tMin: 0.85, tMax: 1.45, alcance: 4.2, distMin: 6, distMax: 42 },
+  CABECEIO: { janela: 0.55, alcance: 2.3, bolaMin: 1.0, bolaMax: 3.6, impulso: 7.5, vyMin: 5.5, vyMax: 10.5,
+              velBase: 15, velPorM: 0.25, velMax: 21, vyLim: 6 },
   GOLEIRO: { impMerg: 9.60, impMergY: 4.60, impSalto: 7.40, durMerg: 0.78, durSalto: 0.62, recupMerg: 0.30,
              janelaEncaixe: 0.45, socoForca: 17.0, socoAlcance: 2.60, durSoco: 0.40,
-             areaX: 9.5, areaZ: 8.0, velocidade: 8.6, reposMao: 19.0, reposPe: 27.0 },
+             areaX: 9.5, areaZ: 8.0, velocidade: 8.6, reposMao: 19.0, reposPe: 27.0,
+             imaAlcance: 7.0, imaVel: 12.0 },
+  // GOLEIRO_AUTO de sim.js (goleiro assistido)
+  GOLEIRO_AUTO: { folga: 0.18, rampa: 1.50, suav: 10 },
   RECUO_TOQUE: Math.round(0.30 * 30),
   COMBO_TICKS: 0.22 * 30,
   AR_LAMBDA: -Math.log(0.996) * 60,
@@ -18154,21 +19318,76 @@ function mpPredDriblar(P, ctx){
   mpPredArrancada(P, MP_FIS.DRIBLES[slot]);
 }
 
+// encontroBola() e cabeceioPossivel() de sim.js.
+const mpPredEncontro = { t: 0, x: 0, y: 0, z: 0, d: 0 };
+function mpPredEncontroBola(px, pz, b){
+  const C = MP_FIS.CABECEIO, m = mpPredEncontro;
+  const rx = b.x - px, rz = b.z - pz;
+  const v2 = b.vx * b.vx + b.vz * b.vz;
+  const t = mpPClamp(v2 > 1 ? -(rx * b.vx + rz * b.vz) / v2 : 0, 0, C.janela);
+  m.t = t;
+  m.x = b.x + b.vx * t;
+  m.z = b.z + b.vz * t;
+  m.y = b.y + b.vy * t - 9 * t * t;
+  m.d = Math.hypot(m.x - px, m.z - pz);
+  return m;
+}
+function mpPredCabeceioPossivel(m){
+  const C = MP_FIS.CABECEIO;
+  return m.y >= C.bolaMin && m.y <= C.bolaMax && m.d <= C.alcance;
+}
+
+// doJumpOrHeader() e iniciarCabeceio() de sim.js.
 function mpPredPular(P){
   if(P.y > 0.08 || P.act > 0) return;
-  const b = P.b;
-  const d = mpPDist(P.x, P.z, b.x, b.z);
-  if(b.y > 1.15 && b.y < 3.4 && d < 2.6){
+  const b = P.b, C = MP_FIS.CABECEIO;
+  const m = mpPredEncontroBola(P.x, P.z, b);
+  if(mpPredCabeceioPossivel(m)){
+    const t = Math.max(m.t, 0.12);
+    const subir = Math.max(0.15, m.y - 1.60);
+    P.vy = mpPClamp((subir + 11.5 * t * t) / t, C.vyMin, C.vyMax);
+    const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz);
+    if(d > 0.05){
+      const v = Math.min(C.impulso, d / t);
+      P.vx = (dx / d) * v; P.vz = (dz / d) * v;
+    } else {
+      P.vx *= 0.3; P.vz *= 0.3;
+    }
+    const fx = b.x - P.x, fz = b.z - P.z;
+    if(fx * fx + fz * fz > 0.01) P.yaw = Math.atan2(fx, fz);
     P.state = MP_ST.HEADER; P.act = 0.62; P.cool = 0.35;
-    P.vy = 7.6 + mpPClamp((b.y - 0.9) * 0.85, 0, 1) * 2.4;
-    const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
-    P.vx += fx * 2.4; P.vz += fz * 2.4;
     P.headerDone = false;
     mpPredAcao(P, "cabeceio");
   } else {
     P.state = MP_ST.JUMP; P.act = 0.55; P.vy = 7.8;
     mpPredAcao(P, "pulo");
   }
+}
+
+// doCross() de sim.js (sem a parte de chamar o bot que vai receber).
+function mpPredCruzar(P){
+  const b = P.b, CZ = MP_FIS.CRUZA, F = MP_FIS;
+  if(mpPDist(P.x, P.z, b.x, b.z) > CZ.alcance || b.y > 2.8) return false;
+  const tx = mpPClamp(P.aimx ?? 0, -F.HW + 1, F.HW - 1);
+  const tz = mpPClamp(P.aimz ?? 0, -F.HH + 1, F.HH - 1);
+  let dx = tx - b.x, dz = tz - b.z;
+  let d = Math.hypot(dx, dz);
+  if(d < 0.1){ dx = Math.sin(P.yaw); dz = Math.cos(P.yaw); }
+  else { dx /= d; dz /= d; }
+  d = mpPClamp(d, CZ.distMin, CZ.distMax);
+  b.y = Math.max(b.y, 0.30);
+  const t = mpPClamp(CZ.tBase + d * CZ.tPorM, CZ.tMin, CZ.tMax);
+  const sp = (d * F.AR_LAMBDA) / (1 - Math.exp(-F.AR_LAMBDA * t));
+  b.vx = dx * sp; b.vz = dz * sp;
+  b.vy = (CZ.altura - b.y) / t + 0.5 * 18 * (t + MP_TICK);
+  b.spin = 0;
+  P.yaw = Math.atan2(dx, dz);
+  P.state = MP_ST.PASS; P.act = 0.30; P.cool = 0.25;
+  P.posse = false;
+  P.semBolaAte = P.tick + MP_FIS.RECUO_TOQUE;
+  P.forca = 0.5;
+  mpPredAcao(P, "cruzamento");
+  return true;
 }
 
 // Chute (soltar o botão ou gesto) com o combo drible+chute. Devolve true se
@@ -18194,6 +19413,16 @@ function mpPredLinha(P, inp, ctx, dt){
   const S = MP_ST, K = MP_FIS.KICK, T = MP_FIS.TACKLE;
   const prev = P.prev;
   P.aimx = inp.aimx; P.aimy = inp.aimy; P.aimz = inp.aimz;
+
+  // Caído no chão (carrinho na bola ou falta): nenhum botão vale até levantar.
+  if(P.state === S.FALL && P.act > 0){
+    P.charge = 0; P.passCharge = 0;
+    mpPredGuardarPrev(P, inp);
+    P.vx = mpPDamp(P.vx, 0, 5, dt);
+    P.vz = mpPDamp(P.vz, 0, 5, dt);
+    return;
+  }
+
   const pressed = (k) => inp[k] && !prev[k];
   const released = (k) => !inp[k] && prev[k];
 
@@ -18214,7 +19443,9 @@ function mpPredLinha(P, inp, ctx, dt){
   }
 
   if(inp.pass) P.passCharge = Math.min(1, mpPGrade(P.passCharge + dt * 1.6));
-  if(released("pass")){
+  if(pressed("cruza") && mpPredCruzar(P)){
+    P.passCharge = 0;
+  } else if(released("pass")){
     const p = 0.15 + P.passCharge * 0.85;
     P.passCharge = 0;
     mpPredPassar(P, p, ctx);
@@ -18233,6 +19464,9 @@ function mpPredLinha(P, inp, ctx, dt){
   }
 
   mpPredGuardarPrev(P, inp);
+
+  // Cabeceio: no ar o corpo segue o impulso do pulo (applyInput de sim.js)
+  if(P.state === S.HEADER && P.act > 0 && (P.y > 0 || P.vy > 0)) return;
 
   const inDrib = P.state >= S.DRIBBLE_STEPOVER && P.state <= S.DRIBBLE_CARRETILHA;
   const busy = P.act > 0 && (
@@ -18334,6 +19568,7 @@ function mpPredGoleiro(P, inp, ctx, dt){
     if(pressed("jump")){
       if(Math.abs(inp.dx) > 0.35){
         const dir = Math.sign(inp.dx);
+        P.mergWorld = dir;
         const paraDireitaDele = side > 0 ? -dir : dir;
         P.state = paraDireitaDele > 0 ? S.DIVE_RIGHT : S.DIVE_LEFT;
         P.act = G.durMerg;
@@ -18341,6 +19576,7 @@ function mpPredGoleiro(P, inp, ctx, dt){
         P.vx = dir * G.impMerg;
         P.vy = G.impMergY;
       } else {
+        P.mergWorld = 0;
         P.state = S.DIVE_HIGH;
         P.act = G.durSalto;
         P.cool = G.durSalto + 0.15;
@@ -18370,7 +19606,8 @@ function mpPredGoleiro(P, inp, ctx, dt){
   mpPredGuardarPrev(P, inp);
 
   if(mpPredGoleiroOcupado(P)){
-    P.vx = mpPDamp(P.vx, 0, P.state === S.PUNCH ? 8 : 2.2, dt);
+    const mergulho = P.state === S.DIVE_LEFT || P.state === S.DIVE_RIGHT;
+    if(!(mergulho && ctx.goleiroAuto && mpPredGoleiroIma(P, dt))) P.vx = mpPDamp(P.vx, 0, P.state === S.PUNCH ? 8 : 2.2, dt);
     P.vz = mpPDamp(P.vz, 0, 6, dt);
     return;
   }
@@ -18383,11 +19620,59 @@ function mpPredGoleiro(P, inp, ctx, dt){
     P.vz = mpPDamp(P.vz, nz * sp * m, 16, dt);
     P.yaw = Math.atan2(nx, nz);
     if(P.act <= 0) P.state = inp.sprint ? S.SPRINT : S.RUN;
+  } else if(ctx.goleiroAuto){
+    // Goleiro assistido de sim.js: direcional solto, posiciona sozinho
+    const A = MP_FIS.GOLEIRO_AUTO;
+    const a = mpPredGoleiroAlvo(P);
+    const ddx = a.x - P.x, ddz = a.z - P.z;
+    const l = Math.hypot(ddx, ddz);
+    if(l > A.folga){
+      const v = Math.min(1, l / A.rampa) * G.velocidade;
+      P.vx = mpPDamp(P.vx, (ddx / l) * v, A.suav, dt);
+      P.vz = mpPDamp(P.vz, (ddz / l) * v, A.suav, dt);
+    } else {
+      P.vx = mpPDamp(P.vx, 0, 13, dt);
+      P.vz = mpPDamp(P.vz, 0, 13, dt);
+    }
+    P.yaw = side > 0 ? Math.PI : 0;
+    if(P.act <= 0) P.state = Math.hypot(P.vx, P.vz) > 1.2 ? S.RUN : S.IDLE;
   } else {
     P.vx = mpPDamp(P.vx, 0, 13, dt);
     P.vz = mpPDamp(P.vz, 0, 13, dt);
     if(P.act <= 0) P.state = S.IDLE;
   }
+}
+
+// goleiroAlvo() de sim.js, com a bola deste cliente
+const mpPredAlvoGol = { x: 0, z: 0 };
+function mpPredGoleiroAlvo(P){
+  const F = MP_FIS, b = P.b, out = mpPredAlvoGol;
+  const side = P.team === 0 ? 1 : -1;
+  const line = side * (F.HH - 1.8);
+  const dz = Math.abs(b.z - side * F.HH);
+  const advance = mpPClamp(1 - dz / 28, 0, 1) * 2.8;
+  let aimX = b.x;
+  if(b.vz * side > 2){
+    const tHit = Math.abs((line - b.z) / b.vz);
+    aimX = b.x + b.vx * mpPClamp(tHit, 0, 1.2);
+  }
+  out.x = mpPClamp(aimX * 0.92, -F.GHW + 0.8, F.GHW - 0.8);
+  out.z = line - side * advance;
+  return out;
+}
+
+// goleiroIma() de sim.js
+function mpPredGoleiroIma(P, dt){
+  const G = MP_FIS.GOLEIRO, b = P.b;
+  const side = P.team === 0 ? 1 : -1;
+  const dir = P.mergWorld || 0;
+  if(!dir || b.vz * side <= 2) return false;
+  const t = (P.z - b.z) / b.vz;
+  if(t <= 0 || t > 1.4) return false;
+  const falta = b.x + b.vx * t - P.x;
+  if(Math.sign(falta) !== dir || Math.abs(falta) > G.imaAlcance) return false;
+  P.vx = mpPDamp(P.vx, mpPClamp(falta / Math.max(t, 0.15), -G.imaVel, G.imaVel), 7, dt);
+  return true;
 }
 
 // findOwner() de sim.js, só do ponto de vista deste boneco, e o passo da bola.
@@ -18468,14 +19753,18 @@ function mpPredPasso(P, inp, ctx){
   if(P.state === S.HEADER && !P.headerDone){
     const headY = P.y + 1.60;
     if(mpPDist(P.x, P.z, b.x, b.z) < 1.10 && b.y > 0.6 && Math.abs(b.y - headY) < 0.9){
+      // headerContact() de sim.js
+      const C = MP_FIS.CABECEIO;
       P.headerDone = true;
       let dx = (P.aimx ?? 0) - b.x, dz = (P.aimz ?? 0) - b.z;
       let l = Math.hypot(dx, dz);
       if(l < 0.1){ dx = Math.sin(P.yaw); dz = Math.cos(P.yaw); l = 1; }
       dx /= l; dz /= l;
-      const sp = 14 + 10 * mpPClamp(l / 30, 0, 1);
+      const sp = Math.min(C.velMax, C.velBase + l * C.velPorM);
+      const t = mpPredTempoDeVoo(l + MP_FIS.CHUTE.folgaGol, sp);
+      const alvoY = mpPClamp(P.aimy ?? 1.2, 0.3, MP_FIS.CHUTE.tetoMira);
       b.vx = dx * sp; b.vz = dz * sp;
-      b.vy = mpPClamp(((P.aimy ?? 1.2) - b.y) * 1.0 + 1.6, -3.5, 4.8);
+      b.vy = mpPClamp((alvoY - b.y) / t + 0.5 * 18 * t, -C.vyLim, C.vyLim);
       b.spin = 0;
       P.posse = false;
     }
@@ -18568,7 +19857,7 @@ const MP_STATE_DUR = {
 
 const mpInputState = { dx:0, dz:0, sprint:false, shoot:false, pass:false, tackle:false,
                        steal:false, dribble:false, jump:false, callPass:false, dance:false,
-                       kick:false, kickP:0,
+                       kick:false, kickP:0, cruza:false,
                        aimx:0, aimy:1, aimz:0 };
 
 const mp = {
@@ -18584,7 +19873,7 @@ const mp = {
   P: mpPredCriar(), Pant: mpPredCriar(),
   base: { tick: 0, ack: 0, f: 0 },        // âncora do último snapshot
   ctx: { tick: 0, frozen: false, bx: 0, by: 0.28, bz: 0, bvx: 0, bvy: 0, bvz: 0,
-         foes: [], mates: [], outroDono: false },
+         foes: [], mates: [], outroDono: false, goleiroAuto: false },
   corr: { x: 0, y: 0, z: 0 },             // diferença da última correção, sumindo aos poucos
   ritmo: mpRitmoCriar(),
   recursos: [],
@@ -18710,6 +19999,8 @@ async function openMultiplayerLobby(){
   running = false; over = false;
   gameMode = "menu";              // mantém o personagem do lobby visível atrás do modal
   stopMouseControl();
+  if(mpWifi) mpLeave();           // vinha de uma sala do Wi-Fi: fecha antes
+  $("#multiplayerLobby").classList.remove("modoWifi");
   $("#multiplayerLobby").classList.add("show");
   const srv = document.querySelector("#mpServer");
   if(srv && !srv.value){ srv.value = mpDefaultServerUrl(); }
@@ -18725,7 +20016,7 @@ async function openMultiplayerLobby(){
 
 function closeMultiplayerLobby(){
   mpLeave();
-  $("#multiplayerLobby").classList.remove("show");
+  $("#multiplayerLobby").classList.remove("show", "modoWifi");
 }
 
 function mpConnect(){
@@ -18740,7 +20031,6 @@ function mpConnect(){
 
   let ws;
   try { ws = new WebSocket(url); } catch(e){ mpSetStatus("URL inválida.", "error"); return; }
-  mp.ws = ws;
 
   // O plano free do Render hiberna. Enquanto ele acorda, o handshake do
   // WebSocket falha na hora — então avisamos o jogador e tentamos de novo em
@@ -18748,14 +20038,27 @@ function mpConnect(){
   mp.wakeTimer = setTimeout(() => {
     if(!mp.connected) mpSetStatus("Acordando o servidor (plano free, ~40s)...", "");
   }, 2500);
+  mpLigarCanal(ws, name, null);
+}
 
-  ws.onopen = () => {
+/* Liga os eventos do canal de jogo. O canal é o WebSocket do servidor (online)
+   ou, no MESMO WI-FI, um objeto com a mesma cara (frontend/lan/lan.js): o
+   canal interno do anfitrião ou a ligação direta do convidado. `wifi` traz o
+   que muda nesse caso: o que mandar ao abrir e o que fazer quando fecha. */
+function mpLigarCanal(ws, name, wifi){
+  mp.ws = ws;
+  const abrir = () => {
     mp.connected = true;
     mp.retries = 0;
     clearTimeout(mp.wakeTimer);
-    mpSend(C2S.HELLO, mpDadosHello(name));
-    mpSetStatus("Conectado. Crie uma sala ou entre em uma aberta.");
-    mpListRooms();
+    // No Wi-Fi o HELLO vai para o aparelho de outra pessoa: sem o token do
+    // Google (ele vale como a conta do jogador no servidor de verdade).
+    mpSend(C2S.HELLO, wifi ? Object.assign(mpDadosHello(name), { uid: null, idToken: null }) : mpDadosHello(name));
+    if(wifi) wifi.aoAbrir();
+    else {
+      mpSetStatus("Conectado. Crie uma sala ou entre em uma aberta.");
+      mpListRooms();
+    }
 
     // Heartbeat PING periódico a cada 2.5s: mede latência em tempo real e impede timeout de proxy/Render
     clearInterval(mp.pingTimer);
@@ -18765,12 +20068,32 @@ function mpConnect(){
       }
     }, 2500);
   };
+  ws.onopen = abrir;
   ws.onclose = () => {
     clearTimeout(mp.wakeTimer);
     clearInterval(mp.pingTimer);
     const wasConnected = mp.connected;
     mp.connected = false;
     if(ws !== mp.ws) return;                       // socket antigo, ignora
+
+    if(wifi){
+      // Wi-Fi: não há servidor para acordar nem tentar de novo. Quem caiu
+      // volta pelo código (o anfitrião continua com a sala aberta).
+      mp.ws = null;
+      const anfitriao = !!(mpWifi && mpWifi.anfitriao);
+      if(mp.running){
+        const el = $("#startText");
+        if(el) el.textContent = anfitriao ? "SALA DO WI-FI FECHADA."
+          : "A LIGAÇÃO COM O CELULAR DA SALA CAIU — a partida do Wi-Fi foi encerrada.";
+        mpEndMatch();
+      }
+      const ses = mpWifi && mpWifi.sessao;
+      mpWifi = null;
+      if(ses) ses.parar();
+      wifiAtualizarUI();
+      if(!anfitriao) mpSetStatus("A sala do Wi-Fi fechou ou a ligação caiu. Para voltar, digite o código de novo.", "error");
+      return;
+    }
 
     // Caiu NO MEIO da partida. Sem este bloco o jogo ficava num limbo: a cena
     // continuava em modo multiplayer, os outros jogadores congelados no último
@@ -18803,6 +20126,136 @@ function mpConnect(){
       console.warn("[mp] erro de parse:", e);
     }
   };
+  // A ligação do convidado do Wi-Fi já chega aberta: o onopen não vem mais.
+  if(ws.readyState === WebSocket.OPEN) abrir();
+}
+
+/* ═══════════════════════════ MESMO WI-FI ═══════════════════════════
+   Um aparelho cria a sala e roda a partida (a mesma simulação do servidor);
+   os outros entram pelo código de 4 dígitos e se ligam direto nele. O lobby é
+   o mesmo do online, com a classe .modoWifi. Detalhes em frontend/lan/lan.js. */
+let mpWifi = null;      // null = online; senão { anfitriao, sessao, conectando, codigo }
+let wifiMod = null;
+function wifiModulo(){
+  if(!wifiMod) wifiMod = import("./lan/lan.js").catch(e => { wifiMod = null; throw e; });
+  return wifiMod;
+}
+function mpNomeDigitado(){
+  const el = document.querySelector("#mpName");
+  return ((el && el.value) || "JOGADOR").slice(0, 14);
+}
+
+function abrirLobbyWifi(){
+  sfx.init();
+  running = false; over = false;
+  gameMode = "menu";
+  stopMouseControl();
+  // Vinha do online: aquele socket não serve aqui.
+  if(mp.ws && !mpWifi) mpLeave();
+  const lob = $("#multiplayerLobby");
+  lob.classList.add("show", "modoWifi");
+  const nameInput = document.querySelector("#mpName");
+  if(nameInput && window.firebaseUser && window.firebaseUser.displayName && nameInput.value === "JOGADOR"){
+    nameInput.value = window.firebaseUser.displayName.slice(0, 14);
+  }
+  wifiAtualizarUI();
+  if(!mpWifi) mpSetStatus("Um aparelho cria a sala e passa o código; os amigos digitam o código e entram.");
+  // Carrega o módulo e acorda o WebRTC enquanto o jogador lê a tela (~2 s a
+  // menos na hora de criar ou entrar).
+  wifiModulo().then(L => L.aquecer()).catch(() => {});
+}
+
+async function wifiCriar(){
+  if(mpWifi) return;
+  const sel = document.querySelector(".mpModeBtn.selected");
+  const modo = sel ? sel.dataset.mpmode : "1v1";
+  mpSetStatus("Abrindo a sala neste aparelho...");
+  let L;
+  try { L = await wifiModulo(); }
+  catch(e){ console.warn("[wifi]", e); mpSetStatus("Não deu para carregar o modo Wi-Fi. Confira a internet.", "error"); return; }
+  if(!L.suportado()){ mpSetStatus("Este navegador não tem WebRTC: o modo Wi-Fi não funciona nele.", "error"); return; }
+  if(mpWifi) return;                      // dois toques seguidos
+  if(mp.ws) mpLeave();
+  const sessao = L.criarSalaWifi({ url: mpDefaultServerUrl(), aoMudar: wifiAtualizarUI });
+  mpWifi = { anfitriao: true, sessao, modo };
+  mpLigarCanal(sessao.canal, mpNomeDigitado(), { aoAbrir: () => mpSend(C2S.CREATE_ROOM, { mode: modo }) });
+  wifiAtualizarUI();
+}
+
+async function wifiEntrar(){
+  if(mpWifi) return;
+  const campo = $("#mpWifiCodigo");
+  const codigo = ((campo && campo.value) || "").replace(/\D/g, "").slice(0, 4);
+  if(codigo.length !== 4){
+    mpSetStatus("Digite os 4 números que aparecem no aparelho de quem criou a sala.", "error");
+    if(campo) campo.focus();
+    return;
+  }
+  if(campo) campo.blur();                 // fecha o teclado do celular
+  let L;
+  try { L = await wifiModulo(); }
+  catch(e){ console.warn("[wifi]", e); mpSetStatus("Não deu para carregar o modo Wi-Fi. Confira a internet.", "error"); return; }
+  if(!L.suportado()){ mpSetStatus("Este navegador não tem WebRTC: o modo Wi-Fi não funciona nele.", "error"); return; }
+  if(mpWifi) return;
+  if(mp.ws) mpLeave();
+  const eu = { anfitriao: false, sessao: null, conectando: true, codigo };
+  mpWifi = eu;
+  wifiAtualizarUI();
+  const nome = mpNomeDigitado();
+  try {
+    const canal = await L.entrarSalaWifi({
+      url: mpDefaultServerUrl(), codigo, nome,
+      aviso: (t) => { if(mpWifi === eu) mpSetStatus(t); },
+      cancelado: () => mpWifi !== eu
+    });
+    if(mpWifi !== eu){ canal.close(); return; }   // desistiu no meio
+    eu.conectando = false;
+    mpLigarCanal(canal, nome, { aoAbrir: () => mpSend(C2S.JOIN_ROOM, { id: 0 }) });
+    mpSetStatus("Ligado ao aparelho da sala. Esperando quem criou começar a partida...", "matched");
+  } catch(e){
+    if(mpWifi !== eu) return;
+    mpWifi = null;
+    if(e && e.message !== "cancelado") mpSetStatus(e.message || "Não deu para entrar na sala.", "error");
+  }
+  wifiAtualizarUI();
+}
+
+function wifiComecar(){
+  if(mpWifi && mpWifi.anfitriao && mpWifi.sessao) mpWifi.sessao.comecar();
+}
+
+// Mostra o estado da sala do Wi-Fi no lobby (o que chama é a própria sessão).
+function wifiAtualizarUI(){
+  const box = $("#mpWifi");
+  if(!box) return;
+  const w = mpWifi;
+  const papel = !w ? "" : w.anfitriao ? "hospedando" : "convidado";
+  const mudouPapel = box.dataset.papel !== papel;
+  box.dataset.papel = papel;
+  box.classList.toggle("hospedando", papel === "hospedando");
+  box.classList.toggle("convidado", papel === "convidado");
+  if(!w) return;
+  // O lobby é comprido (no celular deitado, o código ficava abaixo da dobra)
+  if(mudouPapel) requestAnimationFrame(() => box.scrollIntoView({ block: "center", behavior: "smooth" }));
+  const num = $("#mpWifiNumero"), rot = $("#mpWifiRotulo"), quem = $("#mpWifiQuem");
+  const btnIr = $("#mpBtnWifiComecar"), btnSair = $("#mpBtnWifiSair");
+  if(w.anfitriao){
+    const e = w.sessao ? w.sessao.estado : {};
+    if(rot) rot.textContent = "PASSE ESTE CÓDIGO PARA OS AMIGOS";
+    if(num){ num.textContent = e.codigo || "····"; num.classList.toggle("espera", !e.codigo); }
+    const js = e.jogadores || [];
+    const nomes = js.map(j => j.local ? "VOCÊ" : escapeHtml(j.nome)).join(" • ");
+    if(quem) quem.innerHTML = (nomes ? `<b>${js.length}</b> na sala: ${nomes}` : "Abrindo a sala...") +
+      (e.erro ? `<br><span style="color:#ff9b9b">${escapeHtml(e.erro)}</span>`
+              : e.aviso ? `<br><span style="opacity:.7">${escapeHtml(e.aviso)}</span>` : "");
+    if(btnIr){ btnIr.disabled = !!e.comecou; btnIr.textContent = e.comecou ? "PARTIDA ROLANDO" : "COMEÇAR AGORA"; }
+    if(btnSair) btnSair.textContent = "FECHAR SALA";
+  } else {
+    if(rot) rot.textContent = w.conectando ? "ENTRANDO NA SALA" : "VOCÊ ESTÁ NA SALA";
+    if(num){ num.textContent = w.codigo || "····"; num.classList.toggle("espera", !!w.conectando); }
+    if(quem) quem.textContent = w.conectando ? "Ligando direto no aparelho de quem criou..." : "Quem criou a sala é quem começa a partida.";
+    if(btnSair) btnSair.textContent = w.conectando ? "CANCELAR" : "SAIR DA SALA";
+  }
 }
 
 function mpHandle(msg){
@@ -18813,6 +20266,8 @@ function mpHandle(msg){
       // O que este servidor entende além do protocolo base. Sem "chuteDireto"
       // (servidor ainda não atualizado), o chute de gesto vira segurar-e-soltar.
       mp.recursos = Array.isArray(msg.d.recursos) ? msg.d.recursos : [];
+      // Servidor com o goleiro assistido: a predição faz as mesmas contas
+      mp.ctx.goleiroAuto = mp.recursos.indexOf("goleiroAuto") >= 0;
       break;
     case S2C.ROSTER:
       if(msg.d && Array.isArray(msg.d.roster)) mpAtualizarRoster(msg.d.roster);
@@ -18828,11 +20283,13 @@ function mpHandle(msg){
     }
     case S2C.ROOM_CREATED:
       mp.roomId = msg.d.id;
-      mpSetStatus(`Sala ${msg.d.mode.toUpperCase()} criada — aguardando jogadores (${msg.d.players}/${msg.d.capacity}).`);
+      if(mpWifi) mpSetStatus(`Sala ${msg.d.mode.toUpperCase()} aberta neste aparelho. Toque em COMEÇAR quando todos entrarem (vaga que sobrar vira bot).`, "matched");
+      else mpSetStatus(`Sala ${msg.d.mode.toUpperCase()} criada — aguardando jogadores (${msg.d.players}/${msg.d.capacity}).`);
       break;
     case S2C.ROOM_JOINED:
       mp.roomId = msg.d.id;
-      mpSetStatus(`Você entrou na sala ${msg.d.mode.toUpperCase()} — aguardando jogadores (${msg.d.players}/${msg.d.capacity}).`);
+      if(mpWifi) mpSetStatus(`Você entrou na sala ${msg.d.mode.toUpperCase()} (${msg.d.players}/${msg.d.capacity}). Esperando quem criou começar...`, "matched");
+      else mpSetStatus(`Você entrou na sala ${msg.d.mode.toUpperCase()} — aguardando jogadores (${msg.d.players}/${msg.d.capacity}).`);
       break;
     case S2C.ROOM_LIST:
       mpRenderRooms(msg.d.rooms || []);
@@ -18841,12 +20298,15 @@ function mpHandle(msg){
     case S2C.MATCH_START:
       if(msg.d && msg.d.started){
         mpBuildRoster(msg.d);
+        if(souGoleiro()) avisarGoleiro();
       } else {
         // Ainda nao comecou (sala esperando encher): mantem o lobby aberto
         const p = msg.d ? msg.d.players : 0;
         const c = msg.d ? msg.d.capacity : 0;
         const m = msg.d && msg.d.mode ? msg.d.mode.toUpperCase() : "";
-        mpSetStatus(`Você está na sala${m ? " " + m : ""} — aguardando jogadores (${p}/${c}). A partida começa quando encher.`, "matched");
+        if(mpWifi && mpWifi.anfitriao) mpSetStatus(`${p}/${c} na sala ${m}. Toque em COMEÇAR quando todos entrarem (vaga que sobrar vira bot).`, "matched");
+        else if(mpWifi) mpSetStatus(`Você está na sala ${m} (${p}/${c}). Esperando quem criou começar...`, "matched");
+        else mpSetStatus(`Você está na sala${m ? " " + m : ""} — aguardando jogadores (${p}/${c}). A partida começa quando encher.`, "matched");
       }
       break;
     case S2C.SNAPSHOT:
@@ -18858,8 +20318,12 @@ function mpHandle(msg){
       sfx.playFireworks(); sfx.playWhistle(true);
       updateClock();
 
-      // Contabilidade de Gols no Multiplayer: apenas gols marcados no modo multiplayer contam
-      if (msg.d && msg.d.scorerEntId && msg.d.scorerEntId === mp.entId) {
+      // Contabilidade de Gols no Multiplayer: apenas gols marcados no modo multiplayer contam.
+      // No Wi-Fi não: quem cria a sala roda a partida (e pode jogar só contra
+      // bots), então a carta subiria sem jogo de verdade.
+      if (mpWifi && msg.d && msg.d.scorerEntId === mp.entId) {
+        flash("GOL!", "#ffd700", "PARTIDA NO WI-FI");
+      } else if (msg.d && msg.d.scorerEntId && msg.d.scorerEntId === mp.entId) {
         const prevTier = getCardTier(playerStats.mpGoals).id;
         playerStats.mpGoals = (playerStats.mpGoals || 0) + 1;
         const newTierObj = getCardTier(playerStats.mpGoals);
@@ -18880,6 +20344,12 @@ function mpHandle(msg){
       sfx.playWhistle(true);
       const mine = (msg.d.score||[0,0])[mp.team], theirs = (msg.d.score||[0,0])[1-mp.team];
       const won = mine > theirs;
+      if(mpWifi){
+        const r = won ? "VITÓRIA!" : mine < theirs ? "FIM DE JOGO • DERROTA" : "EMPATE!";
+        $("#startText").textContent = `${r} Placar: ${mine} x ${theirs} • WI-FI (revanche em alguns segundos)`;
+        setTimeout(() => mpEndMatch(), 300);
+        break;
+      }
       playerStats.mpMatches = (playerStats.mpMatches || 0) + 1;
       if (won) playerStats.mpWins = (playerStats.mpWins || 0) + 1;
       saveLocalStats();
@@ -18914,6 +20384,10 @@ function mpHandle(msg){
         updateLobbyAccessUI();
         closeMultiplayerLobby();
         showAccessGate("login");
+      } else if(mpWifi && !mpWifi.anfitriao && (err.code === "full" || err.code === "room_gone")){
+        // Sala do amigo cheia ou fechada: a ligação direta não serve para nada.
+        mpLeave();
+        mpSetStatus(err.message || "Não deu para entrar na sala do Wi-Fi.", "error");
       } else {
         mpSetStatus("Erro: " + (err.message || "desconhecido"), "error");
       }
@@ -19006,6 +20480,14 @@ function mpLeave(){
   mp.retries = 0;
   if(mp.ws && mp.ws.readyState === WebSocket.OPEN){ mpSend(C2S.LEAVE, {}); try{ mp.ws.close(); }catch(e){} }
   mp.ws = null; mp.connected = false;
+  // Wi-Fi: quem criou fecha a sala de todos; o convidado só sai (e desiste se
+  // ainda estava ligando).
+  if(mpWifi){
+    const ses = mpWifi.sessao;
+    mpWifi = null;
+    if(ses) ses.parar();
+    wifiAtualizarUI();
+  }
   voiceStop();
   mpClearRoster();
   mp.running = false;
@@ -19444,6 +20926,10 @@ function mpAoPreverAcao(P){
       sfx.playKick(0.65);
       mpBolaMinhaComecar();
       break;
+    case "cruzamento":
+      sfx.playKick(0.8);
+      mpBolaMinhaComecar();
+      break;
     case "repoePe": case "repoeMao":
       sfx.playKick(0.8);
       mpBolaMinhaComecar();
@@ -19507,6 +20993,7 @@ function mpAnimarMeuBoneco(c){
       c.gkDur = dur;
       c.lastState = st;
       if(st === "tackle") c.tackleAct = P.act;
+      if(st === "fall") c.fallDur = P.act;   // a queda dura o que o servidor mandou
       if(st === "dance") c.danceTime = 0;
     } else if(Math.abs(c.act - P.act) > 0.12){
       c.act = P.act;   // a reconciliação mexeu no relógio da ação
@@ -19529,6 +21016,50 @@ function mpAnimarMeuBoneco(c){
 // exatamente o tipo de coisa que vira engasgo na hora do gol.
 const mpWorld = { ents: new Map(), ball: null, dono: 0 };
 const mpBallOut = { x: 0, y: 0.28, z: 0, vx: 0, vz: 0 };
+// Console e testes do jogo local: só leitura (papel, posição, estado).
+window.cfJogo = {
+  get modo(){ return gameMode; },
+  get papel(){ return player ? player.role : null; },
+  get estado(){ return player ? player.state : null; },
+  pos(){ return player ? [player.root.position.x, player.root.position.z] : null; },
+  get goleiroAliado(){ return gkOwn ? { papel: gkOwn.role, x: gkOwn.root.position.x, z: gkOwn.root.position.z } : null; },
+  get bola(){ return [ball.position.x, ball.position.y, ball.position.z]; },
+  get dono(){ return owner === player ? "eu" : owner ? (owner.team === player.team ? "aliado" : "rival") : ""; },
+  get velBola(){ return [ballVel.x, ballVel.y, ballVel.z]; },
+  // Zonas de defesa do goleiro: null apagadas; senão o lado aceso da tela (-1/0/1)
+  get gkDefesa(){ return gkDefesaOn ? gkLadoAceso : null; },
+  // Testes automáticos: um rival conduzindo de frente e o seu carrinho saindo
+  carrinhoDeTeste(){
+    if(gameMode !== "match" || !player || player.role === "keeper") return false;
+    const rival = foes.find((c) => c.role !== "keeper");
+    if(!rival) return false;
+    const p = player.root.position;
+    player.yaw = Math.PI / 2; player.root.rotation.y = player.yaw;   // olha para +x
+    player.cool = 0; player.act = 0; player.state = "idle"; player.vel.set(0, 0, 0);
+    rival.root.position.set(p.x + 3.1, 0, p.z); rival.vel.set(0, 0, 0);
+    rival.yaw = -Math.PI / 2; rival.root.rotation.y = rival.yaw;      // vem para cima dele
+    rival.state = "idle"; rival.act = 0; rival.cool = 0; rival.stunned = 0;
+    ball.position.set(p.x + 2.22, 0.28, p.z); ballVel.set(0, 0, 0);
+    owner = rival; lastToucher = rival;
+    doTackle();
+    return true;
+  },
+  get rivalCaido(){
+    const r = foes && foes.find((c) => c.role !== "keeper");
+    return r ? { estado: r.state, act: +r.act.toFixed(2) } : null;
+  },
+  // Testes automáticos: um chute contra o SEU gol, como se viesse de um rival
+  chuteDeTeste(x, z, alvoX, alvoY, v){
+    if(gameMode !== "match" || !player) return false;
+    const side = player.team === 0 ? 1 : -1;
+    owner = null; lastToucher = null;
+    ball.position.set(x, 0.3, z);
+    const dx = alvoX - x, dz = side * HH - z, d = Math.hypot(dx, dz), t = d / v;
+    ballVel.set(dx / d * v, (alvoY - 0.3) / t + 0.5 * 18 * t, dz / d * v);
+    ballSpin.set(0, 0, 0);
+    return true;
+  }
+};
 // Console e testes de rede: só leitura do que a interpolação está fazendo.
 window.cfRede = {
   get interp(){ return mpInterpAtual; },
@@ -19537,6 +21068,17 @@ window.cfRede = {
   get snaps(){ return mp.snaps.length; },
   get entId(){ return mp.entId; },
   get ping(){ return mp.ping || 0; },
+  get rodando(){ return !!mp.running; },
+  // Onde um boneco está DESENHADO (o próprio, sem id)
+  pos(id){ const c = mp.chars.get(id === undefined ? mp.entId : id); return c ? [c.root.position.x, c.root.position.z] : null; },
+  get elenco(){ return [...mp.chars.values()].map(c => ({ id: c.entId, eu: !!c.isMe, bot: !!c.mpBot, nome: c.mpName })); },
+  // Sala do Wi-Fi: papel deste aparelho, código e quem está dentro
+  get wifi(){
+    if(!mpWifi) return null;
+    const e = mpWifi.sessao ? mpWifi.sessao.estado : {};
+    return { anfitriao: mpWifi.anfitriao, conectando: !!mpWifi.conectando,
+             codigo: mpWifi.anfitriao ? e.codigo : mpWifi.codigo, jogadores: (e.jogadores || []).length };
+  },
   // [chegada s, instante do tick s] dos últimos pacotes, do mais velho ao mais novo
   historico(){ const R = mpRelogio, out = []; for(let j = 0; j < 600; j++){ const k = (R.hi + j) % 600; if(R.hist[k * 2] > 0) out.push([R.hist[k * 2], R.hist[k * 2 + 1]]); } return out; },
 };
@@ -19621,7 +21163,7 @@ function mpInterpolate(){
     const dy = angDiff(ea[4], eb[4]);
     // Mutação no lugar: o objeto da entidade sobrevive de um frame para o outro sem GC
     let o = out.ents.get(ea[0]);
-    if(!o){ o = { x:0, y:0, z:0, yaw:0, state:0, vx:0, vz:0, charge:0, call:0 }; out.ents.set(ea[0], o); }
+    if(!o){ o = { x:0, y:0, z:0, yaw:0, state:0, vx:0, vz:0, charge:0, call:0, queda:0 }; out.ents.set(ea[0], o); }
     if(b && b.time > a.time){
       const dtSnap = b.time - a.time;
       o.x = hermite1D(ea[1], ea[6]||0, eb[1], eb[6]||0, dtSnap, t);
@@ -19639,6 +21181,7 @@ function mpInterpolate(){
     o.vz = (ea[7]||0) + ((eb[7]||0) - (ea[7]||0)) * t;
     o.charge = (ea[8]||0) + ((eb[8]||0) - (ea[8]||0)) * t;
     o.call = eb[9] || 0;
+    o.queda = eb[10] || 0;   // caído: quanto falta para levantar (s)
   }
   return out;
 }
@@ -19688,13 +21231,52 @@ function mpChutarGesto(p, alvo){
     : Math.max(1, Math.round(((mpGesto.p - 0.3) / 0.7) / (KICK.rate * MP_TICK)));
   mpGesto.ativo = true;
 }
+// Cruzamento do online: o próximo pacote leva o toque "cruza" com o ponto de
+// chegada na mira, junto do soltar do passe. Servidor sem o recurso: só o
+// soltar do passe viaja, e sai o passe comum.
+const mpCruz = { ativo: false, x: 0, z: 0 };
+function mpCruzar(x, z){
+  if(mp.recursos.indexOf("cruzamento") < 0) return false;
+  mpCruz.x = x; mpCruz.z = z; mpCruz.ativo = true;
+  return true;
+}
+// Mergulho do goleiro com lado escolhido (zonas de toque, ou o botão MERGULHO
+// sem direcional): o próximo pacote leva o pulo com o direcional daquele lado.
+// É o mesmo PULO + direcional de sempre: qualquer servidor entende.
+const mpMerg = { ativo: false, dx: 0, dxAntes: 0, dzAntes: 0 };
+function mpMergulhar(dirMundo){
+  mpMerg.ativo = !!dirMundo;
+  mpMerg.dx = dirMundo || 0;
+  mpMarcarToque("jump");
+}
+
 function mpGestoNoPacote(){
+  // Cabecada no celular: do aperto do pulo até a cabeça tocar na bola, a mira
+  // é o canto do gol (não a da câmera, que no celular ninguém controla).
+  if(EH_CELULAR && mp.ready && (mpInputState.jump || (mp.P.state === MP_ST.HEADER && !mp.P.headerDone))){
+    const a = alvoCabecadaCelular(mp.P.x, mp.P.z, mp.team === 0 ? -1 : 1, mpGoleiroAdversarioX(),
+                                  mp.P.b.vx, mpInputState.dx);
+    mpInputState.aimx = a.x; mpInputState.aimy = a.y; mpInputState.aimz = a.z;
+  }
+  if(mpCruz.ativo){
+    mpInputState.aimx = mpCruz.x; mpInputState.aimy = CRUZA.altura; mpInputState.aimz = mpCruz.z;
+    mpInputState.cruza = true;
+  }
+  if(mpMerg.ativo){
+    mpMerg.dxAntes = mpInputState.dx; mpMerg.dzAntes = mpInputState.dz;
+    mpInputState.dx = mpMerg.dx; mpInputState.dz = 0;
+  }
   if(!mpGesto.ativo) return;
   mpInputState.aimx = mpGesto.x; mpInputState.aimy = mpGesto.y; mpInputState.aimz = mpGesto.z;
   if(mpGesto.direto){ mpInputState.kick = true; mpInputState.kickP = mpGesto.p; }
   else mpInputState.shoot = mpGesto.segurar > 0;
 }
 function mpGestoDepoisDoPacote(){
+  if(mpCruz.ativo){ mpInputState.cruza = false; mpCruz.ativo = false; }
+  if(mpMerg.ativo && mpInputState.jump){
+    mpInputState.dx = mpMerg.dxAntes; mpInputState.dz = mpMerg.dzAntes;
+    mpMerg.ativo = false;
+  }
   if(!mpGesto.ativo) return;
   if(mpGesto.direto){ mpInputState.kick = false; mpGesto.ativo = false; }
   else if(mpGesto.segurar > 0) mpGesto.segurar--;
@@ -19769,7 +21351,7 @@ function mpComoServidor(p){
   p.dx = dx; p.dz = dz;
   p.sprint = !!p.sprint; p.shoot = !!p.shoot; p.pass = !!p.pass; p.tackle = !!p.tackle;
   p.steal = !!p.steal; p.dribble = !!p.dribble; p.jump = !!p.jump; p.dance = !!p.dance;
-  p.callPass = !!p.callPass; p.kick = !!p.kick; p.kickP = num(p.kickP, 0, 1);
+  p.callPass = !!p.callPass; p.kick = !!p.kick; p.kickP = num(p.kickP, 0, 1); p.cruza = !!p.cruza;
   p.aimx = num(p.aimx, -60, 60); p.aimy = num(p.aimy, 0, 12); p.aimz = num(p.aimz, -60, 60);
   return p;
 }
@@ -19818,7 +21400,8 @@ function mpAimPoint(){
 }
 
 function mpCamera(dt, target){
-  camSeguirMovimento(dt, mp.localVx, mp.localVz, !!mpInputState.shoot);
+  if(souGoleiro()) camGoleiro(dt, target.x, target.z, mp.team);
+  else camSeguirMovimento(dt, mp.localVx, mp.localVz, !!mpInputState.shoot);
   camDistance = THREE.MathUtils.damp(camDistance, targetDist, 14, dt);
   tA.set(target.x, target.y+1.65, target.z);
   camFocus.lerp(tA, smooth(24, dt));
@@ -19929,14 +21512,18 @@ function mpUpdate(dt){
         const umTiro = newSt === "tackle" || newSt === "steal" || newSt === "pass" ||
                        newSt === "header" || newSt === "jump" ||
                        newSt.startsWith("dribble_") || newSt.startsWith("shot_");
-        if(newSt !== c.lastState || (!umTiro && c.act <= 0)){
+        // Queda: o servidor diz quanto falta para levantar (s.queda). O tombo
+        // toca uma vez, do tamanho certo, em vez de recomeçar no fim.
+        const quedaSrv = newSt === "fall" && s.queda > 0;
+        if(newSt !== c.lastState || (!umTiro && !quedaSrv && c.act <= 0)){
           c.lastState = newSt;
-          const d = MP_STATE_DUR[newSt] || 0.5;
+          const d = quedaSrv ? s.queda : (MP_STATE_DUR[newSt] || 0.5);
           c.act = d;
           c.dribbleDuration = d;
           c.gkDur = d;
           c.state = newSt;
           if(newSt === "tackle"){ c.tackleAct = c.act; sfx.playTackle(); }
+          if(newSt === "fall") c.fallDur = d;
           if(newSt === "steal"){ sfx.playSteal(); }
           if(newSt === "shot_power"){
             sfx.playKick(1.0);
@@ -20353,6 +21940,35 @@ if(mpBtnCreate) mpBtnCreate.addEventListener("click", ()=>{
 });
 const mpBtnMic = document.querySelector("#mpBtnMic");
 if(mpBtnMic) mpBtnMic.addEventListener("click", voicePrewarmMic);
+// Abas ONLINE | MESMO WI-FI. Com uma sala do Wi-Fi aberta, trocar para o online
+// derrubaria a sala dos amigos num toque perdido: pede para fechar antes.
+document.querySelectorAll(".mpAba").forEach(aba => {
+  aba.addEventListener("click", () => {
+    const lob = $("#multiplayerLobby");
+    const noWifi = lob.classList.contains("modoWifi");
+    if(aba.dataset.aba === "wifi"){ if(!noWifi) abrirLobbyWifi(); return; }
+    if(!noWifi) return;
+    if(mpWifi){ mpSetStatus("Feche a sala do Wi-Fi antes de ir para o online.", "error"); return; }
+    openMultiplayerLobby();
+  });
+});
+// Mesmo Wi-Fi
+const mpBtnWifiCriar = $("#mpBtnWifiCriar");
+if(mpBtnWifiCriar) mpBtnWifiCriar.addEventListener("click", wifiCriar);
+const mpBtnWifiEntrar = $("#mpBtnWifiEntrar");
+if(mpBtnWifiEntrar) mpBtnWifiEntrar.addEventListener("click", wifiEntrar);
+const mpWifiCodigo = $("#mpWifiCodigo");
+if(mpWifiCodigo){
+  mpWifiCodigo.addEventListener("input", () => { mpWifiCodigo.value = mpWifiCodigo.value.replace(/\D/g, "").slice(0, 4); });
+  mpWifiCodigo.addEventListener("keydown", (e) => { if(e.key === "Enter") wifiEntrar(); });
+}
+const mpBtnWifiComecar = $("#mpBtnWifiComecar");
+if(mpBtnWifiComecar) mpBtnWifiComecar.addEventListener("click", wifiComecar);
+const mpBtnWifiSair = $("#mpBtnWifiSair");
+if(mpBtnWifiSair) mpBtnWifiSair.addEventListener("click", () => {
+  mpLeave();
+  mpSetStatus("Sala fechada. Crie outra ou entre com um código.");
+});
 const mpBtnRefresh = document.querySelector("#mpBtnRefresh");
 if(mpBtnRefresh) mpBtnRefresh.addEventListener("click", ()=>{
   if(!mp.connected) mpConnect();
@@ -20369,7 +21985,7 @@ document.querySelectorAll(".mpModeBtn").forEach(btn => {
   });
 });
 
-// ───── Wiring do portão de acesso e do painel de apoio (LivePix) ─────
+// ───── Wiring do portão de acesso e do painel de apoio (Pix) ─────
 const btnOpenDonate = $("#btnOpenDonate");
 if(btnOpenDonate) btnOpenDonate.addEventListener("click", openDonateModal);
 

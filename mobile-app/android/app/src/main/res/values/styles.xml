@@ -19,6 +19,8 @@
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- Abertura do Android 12+: o icone do jogo no azul-noite da vinheta -->
+        <item name="windowSplashScreenBackground">#070F24</item>
         <item name="android:background">@drawable/splash</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>

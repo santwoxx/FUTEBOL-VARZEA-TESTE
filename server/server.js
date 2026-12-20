@@ -120,6 +120,7 @@ const server = http.createServer((req, res) => {
       //   visto o e-mail que acabou de ser acrescentado as regras. O numero nao
       //   revela quem esta na lista, mas responde "o convite chegou?".
       snapshotsDropped,
+      lanSalas: lanSalas.size,                // salas do Wi-Fi esperando convidado
       uptime: Math.round(process.uptime())
     }));
     return;
@@ -165,6 +166,32 @@ function newRoomCode() {
     if (!clash) return code;
   }
   return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+// ─────────────────────────── mesmo Wi-Fi (P2P) ───────────────────────────
+//
+// A partida do Wi-Fi NAO roda aqui: roda no aparelho de quem criou a sala, e os
+// amigos se ligam direto nele por WebRTC (na mesma rede o pacote nem sai de
+// casa). O servidor so faz a apresentacao: guarda "codigo -> anfitriao" e
+// repassa a oferta e a resposta do WebRTC entre os dois. Sao duas mensagens de
+// poucos KB por convidado; depois disso ninguem mais passa por aqui.
+//
+// Nao pede login: nada aqui toca em conta, sala autoritativa ou voz.
+const lanSalas = new Map();   // codigo -> client do anfitriao
+const LAN_TENTATIVAS_POR_MIN = 8;   // codigo de 4 digitos: sem isto dava para varrer todos
+const LAN_SDP_MAX = 16000;
+
+function novoCodigoLan() {
+  for (let i = 0; i < 80; i++) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    if (!lanSalas.has(code)) return code;
+  }
+  return null;
+}
+
+function fecharLan(client) {
+  if (client.lanCodigo && lanSalas.get(client.lanCodigo) === client) lanSalas.delete(client.lanCodigo);
+  client.lanCodigo = null;
 }
 
 function novaSala(mode, opts = {}) {
@@ -423,6 +450,48 @@ wss.on("connection", (ws) => {
         client.send(S2C.PONG, { t: Number.isFinite(t) ? t : 0 });
         break;
       }
+      case C2S.LAN_HOST: {
+        // Pedir de novo (reconexao do aviso, segundo toque) devolve o mesmo codigo.
+        if (!client.lanCodigo || lanSalas.get(client.lanCodigo) !== client) {
+          const code = novoCodigoLan();
+          if (!code) { client.send(S2C.ERROR, { code: "lan_cheio", message: "Muitas salas no Wi-Fi agora. Tente de novo." }); break; }
+          client.lanCodigo = code;
+          lanSalas.set(code, client);
+        }
+        client.send(S2C.LAN_CODE, { code: client.lanCodigo });
+        break;
+      }
+      case C2S.LAN_JOIN: {
+        const agora = Date.now();
+        client.lanTentativas = (client.lanTentativas || []).filter((t) => agora - t < 60000);
+        if (client.lanTentativas.length >= LAN_TENTATIVAS_POR_MIN) {
+          client.send(S2C.ERROR, { code: "lan_limite", message: "Muitas tentativas. Espere um minuto e confira o codigo." });
+          break;
+        }
+        client.lanTentativas.push(agora);
+        const host = lanSalas.get(String(d.code || "").trim());
+        if (!host || host === client || host.ws.readyState !== host.ws.OPEN) {
+          client.send(S2C.ERROR, { code: "lan_nada", message: "Nenhuma sala com esse codigo. Confira o numero no celular de quem criou." });
+          break;
+        }
+        client.lanAnfitriao = host.id;
+        host.send(S2C.LAN_PEER, { peer: client.id, name: sanitizarNome(d.name) || "JOGADOR" });
+        break;
+      }
+      case C2S.LAN_SIGNAL: {
+        const alvo = clients.get(Number(d.to));
+        if (!alvo || alvo === client) break;
+        // So entre um anfitriao e quem digitou o codigo DELE, nos dois sentidos.
+        const ok = (client.lanCodigo && lanSalas.get(client.lanCodigo) === client && alvo.lanAnfitriao === client.id)
+                || (alvo.lanCodigo && lanSalas.get(alvo.lanCodigo) === alvo && client.lanAnfitriao === alvo.id);
+        if (!ok || typeof d.sdp !== "string" || d.sdp.length > LAN_SDP_MAX) break;
+        alvo.send(S2C.LAN_SIGNAL, { from: client.id, tipo: d.tipo === "answer" ? "answer" : "offer", sdp: d.sdp });
+        break;
+      }
+      case C2S.LAN_STOP: {
+        fecharLan(client);
+        break;
+      }
     }
   });
 
@@ -431,6 +500,7 @@ wss.on("connection", (ws) => {
   // Queda (e nao saida pelo botao): a sala guarda o lugar para a reconexao.
   const caiu = () => {
     if (client.room) client.room.removeClient(client, { explicito: false });
+    fecharLan(client);
     clients.delete(client.id);
   };
   ws.on("close", caiu);

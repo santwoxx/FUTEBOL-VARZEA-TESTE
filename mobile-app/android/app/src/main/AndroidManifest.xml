@@ -38,6 +38,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Volta do login pelo navegador: cfvarzea://login?token=...&estado=...
+                 (o site chama intent://...;package=<este app>, entao so este app recebe) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cfvarzea" android:host="login" />
+            </intent-filter>
+
         </activity>
 
         <provider

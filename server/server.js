@@ -48,10 +48,18 @@ let snapshotsDropped = 0;
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || "")
   .split(",").map(s => s.trim()).filter(Boolean);
 
+// O app Android (Capacitor) serve o jogo de dentro do APK em https://localhost
+// (o de iPhone seria capacitor://localhost). Com a allowlist ligada e sem estas
+// origens, o servidor recusava o app com 401: o online e o MESMO WI-FI pela
+// internet não abriam no celular. Não abre brecha para site nenhum: na internet
+// ninguém tem essa origem (só um servidor na própria máquina da pessoa), e um
+// cliente que não é navegador já manda a Origin que quiser.
+const ORIGENS_DO_APP = ["https://localhost", "capacitor://localhost"];
+
 function originAllowed(origin) {
   if (!ALLOWED_ORIGINS.length) return true;       // sem allowlist = liberado
   if (!origin) return true;                        // curl, apps nativos, health checks
-  return ALLOWED_ORIGINS.includes(origin);
+  return ALLOWED_ORIGINS.includes(origin) || ORIGENS_DO_APP.includes(origin);
 }
 
 // Ecoa a origem em vez de "*": mantém a porta aberta para credenciais no futuro

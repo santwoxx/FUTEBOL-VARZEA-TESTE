@@ -212,6 +212,7 @@ function criarElenco(roster, kits) {
       c.anime = A;
       c.pernaDims = K.pernas || null;
       c.hips.visible = false;
+      pularMatrizEscondida(c.hips);
       // O jogo troca o uniforme por updateJerseyAndTattoos(cfg); guardamos o cfg
       // (a camisa listrada vira textura e a cor do material fica branca).
       if (!c._kitEmbrulhado && typeof c.updateJerseyAndTattoos === "function") {
@@ -368,6 +369,21 @@ function medirPernas(a) {
     // bancada da corrida: girando ali a biqueira entra 0,9 cm no gramado no pique
     // (pé a 56°); com o giro 8% mais atrás, entrava 1,6 cm.
     ponta: (pe[0].ponta + pe[1].ponta) / 2,
+  };
+}
+
+// O corpo de peças escondido (~70 objetos por atleta) não precisa de matriz de
+// mundo a cada quadro: a pose dele chega ao personagem pelas rotações LOCAIS
+// (espelhar), e quem quer a posição de mundo de uma junta usa localToWorld /
+// getWorldPosition, que recalculam a corrente na hora. Sem isto o three.js
+// refazia ~560 matrizes por quadro que ninguém desenha nem lê. Volta sozinho
+// quando o corpo reaparece (despir).
+const _atualizarMundo = THREE.Object3D.prototype.updateMatrixWorld;
+function pularMatrizEscondida(hips) {
+  if (hips._pulaEscondido) return;
+  hips._pulaEscondido = true;
+  hips.updateMatrixWorld = function (force) {
+    if (this.visible) _atualizarMundo.call(this, force);
   };
 }
 

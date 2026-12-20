@@ -3349,6 +3349,188 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
 #introCine.on .cinePular{opacity:1}
 #introCine.final .cinePular{opacity:0}
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   HUD MINIMALISTA NO CELULAR (html.cfMovel)
+
+   O HUD da partida no celular era de PC encolhido: botões cheios de cor e
+   sombra, minimapa com moldura dourada e legenda, analógico com anel dourado.
+   Tudo isso disputava a tela com o campo. Aqui a regra é a da transmissão:
+   placa escura translúcida, traço fino, letra pequena, cor só onde ela informa
+   (o modo do botão principal, o pique, o cansaço, o super pronto).
+
+     · placar: faixa de 24 px no canto de cima à esquerda (sai de cima do gol
+       adversário), sigla + listra da cor do time, placar e relógio em células;
+     · radar: canto de cima à direita, 62 px, fundo quase transparente, dois
+       tons (seu time / rival), você com anel (ver drawMiniCel);
+     · analógico: anel fino que fica a meia-luz parado e acende com o dedo;
+     · botões: círculos translúcidos com contorno fino; só o principal tem cor;
+     · fôlego: traço de 4 px que só aparece quando não está cheio.
+
+   Tudo aqui vem depois das regras antigas e tem seletor mais forte
+   (html.cfMovel …), então o PC continua exatamente como era.
+   ═══════════════════════════════════════════════════════════════════════════ */
+html.cfMovel{
+  --mh-placa:rgba(8,11,17,0.60);
+  --mh-linha:rgba(255,255,255,0.12);
+  --mh-txt:rgba(255,255,255,0.94);
+  --mh-sub:rgba(255,255,255,0.66);
+  --mh-ataque:#ff5468;
+  --mh-defesa:#2fe0b4;
+  --mh-pique:#56d8ff;
+  --mh-ouro:#ffc845;
+}
+
+/* ── Placar ── */
+html.cfMovel #topWrap{
+  left:max(10px, env(safe-area-inset-left)); top:max(8px, env(safe-area-inset-top));
+  transform:none; align-items:flex-start; gap:4px;
+}
+html.cfMovel #top{
+  width:max-content; height:24px; gap:0; padding:0; overflow:hidden;
+  border:0; border-radius:6px; background:var(--mh-placa); box-shadow:none;
+}
+html.cfMovel .hudBadgeIcon{display:none}
+html.cfMovel .teamBadge{gap:6px; height:24px; padding:0 9px 0 8px; letter-spacing:0}
+html.cfMovel #hudTeamAway{padding:0 8px 0 9px}
+html.cfMovel #hudTeamHome .teamDot{order:-1}
+html.cfMovel #hudTeamAway .teamDot{order:2}
+html.cfMovel .teamDot{width:3px; height:12px; border-radius:2px}
+html.cfMovel .hudTeamName{
+  font-family:'Outfit',sans-serif; font-size:11px; font-weight:700; letter-spacing:.09em;
+  line-height:24px; color:var(--mh-txt) !important;
+}
+html.cfMovel #score{
+  height:24px; line-height:25px; min-width:46px; padding:0 7px; box-sizing:border-box;
+  font-family:'Teko',sans-serif; font-size:20px; font-weight:600; letter-spacing:1px;
+  color:#fff; text-shadow:none; background:rgba(255,255,255,0.10);
+}
+html.cfMovel #clock{
+  height:24px; line-height:24px; margin:0; padding:0 9px;
+  font-family:'Outfit',sans-serif; font-size:11px; font-weight:600; letter-spacing:.04em;
+  color:var(--mh-sub); background:transparent;
+  border:0; border-left:1px solid var(--mh-linha); border-radius:0;
+}
+html.cfMovel #mpPingBadge{
+  height:24px; line-height:24px; padding:0 8px !important; font-size:10px !important;
+  font-weight:600 !important; letter-spacing:0 !important; border-radius:0 !important;
+  background:transparent !important; border:0 !important; border-left:1px solid var(--mh-linha) !important;
+}
+html.cfMovel #voiceHud{
+  gap:6px; padding:3px 9px; border:0; border-radius:6px; box-shadow:none;
+  background:var(--mh-placa); font-size:9px; letter-spacing:.08em; color:var(--mh-sub);
+}
+html.cfMovel #voiceHud.live, html.cfMovel #voiceHud.warn{border:0; box-shadow:none}
+html.cfMovel #voiceDot{width:6px; height:6px}
+
+/* ── Radar (o desenho é do drawMiniCel) ── */
+html.cfMovel #miniWrap{
+  left:auto; right:max(10px, env(safe-area-inset-right)); top:max(8px, env(safe-area-inset-top));
+}
+html.cfMovel #mini{width:62px; height:102px; border:0; border-radius:6px; background:transparent; box-shadow:none}
+html.cfMovel #miniTag{display:none}
+/* Tela cheia (só no navegador do celular; o app já abre em tela cheia): ícone
+   pequeno à esquerda do radar, em vez do botão que ficava em cima dele */
+html.cfMovel .hudFsBtn{
+  top:max(8px, env(safe-area-inset-top)); right:calc(max(10px, env(safe-area-inset-right)) + 70px);
+  width:30px; height:30px; padding:0; justify-content:center; gap:0;
+  border:0; border-radius:6px; background:var(--mh-placa); box-shadow:none; color:var(--mh-sub);
+}
+html.cfMovel .hudFsBtn:hover{transform:none; background:var(--mh-placa)}
+
+/* ── Analógico ── */
+html.cfMovel #joy{
+  width:124px; height:124px;
+  left:max(26px, env(safe-area-inset-left)); bottom:calc(24px + env(safe-area-inset-bottom));
+  background:radial-gradient(circle, rgba(255,255,255,0) 55%, rgba(255,255,255,0.07) 100%);
+  border:1.5px solid rgba(255,255,255,0.28); box-shadow:none; opacity:.5;
+  transition:left .16s ease-out, bottom .16s ease-out, border-color .15s, opacity .2s;
+}
+html.cfMovel #joy.flutuando{transition:border-color .15s, opacity .12s}
+html.cfMovel #joy.ativo{opacity:1}
+html.cfMovel #knob{
+  width:46px; height:46px; margin:-23px;
+  background:rgba(255,255,255,0.20); border:1.5px solid rgba(255,255,255,0.62);
+  box-shadow:0 2px 8px rgba(0,0,0,0.25);
+}
+html.cfMovel #joy.pique{border-color:rgba(86,216,255,0.85); box-shadow:none}
+html.cfMovel #joy.pique #knob{background:rgba(86,216,255,0.32); border-color:#9feaff}
+html.cfMovel #joy.cansado{border-color:rgba(255,84,104,0.80); box-shadow:none}
+html.cfMovel #joy.cansado #knob{border-color:rgba(255,128,142,0.95)}
+
+/* ── Botões: círculos translúcidos, contorno fino ── */
+html.cfMovel #btnGrid{
+  right:max(16px, env(safe-area-inset-right)); bottom:calc(14px + env(safe-area-inset-bottom));
+  grid-template-columns:68px 80px; grid-template-rows:38px 60px 80px; gap:10px 12px;
+}
+html.cfMovel .btn,
+html.cfMovel .btn.defenseMode{
+  border-radius:50%; background:rgba(10,14,22,0.40);
+  border:1.5px solid rgba(255,255,255,0.34); box-shadow:none; color:var(--mh-txt);
+  transition:transform .08s, background-color .15s, border-color .2s;
+}
+html.cfMovel .btn:active, html.cfMovel .btn.activeKey{transform:scale(0.93); box-shadow:none; background-color:rgba(255,255,255,0.16)}
+html.cfMovel .kLabel{font-size:9.5px; font-weight:700; letter-spacing:.07em; color:inherit}
+html.cfMovel .kLabel.longo{font-size:7px; letter-spacing:0}
+html.cfMovel .btnActionMain{width:80px; height:80px; background:rgba(255,84,104,0.18); border:2px solid rgba(255,120,134,0.85)}
+html.cfMovel .btnActionMain .kLabel{font-size:12px; letter-spacing:.08em}
+html.cfMovel .btnActionMain.defenseMode{background:rgba(47,224,180,0.16); border:2px solid rgba(90,236,196,0.85)}
+html.cfMovel .btnPassTackle{width:64px; height:64px}
+html.cfMovel .btnSkill{width:58px; height:58px; justify-self:center}
+html.cfMovel .btnCall{width:52px; height:52px; grid-row:2; justify-self:center; align-self:center; color:var(--mh-txt)}
+html.cfMovel .btnCall .kLabel{font-size:8px; line-height:1.15; letter-spacing:.05em}
+html.cfMovel .btnCall.asked{background:rgba(47,224,180,0.18); border-color:var(--mh-defesa); color:#bff8e8; box-shadow:none}
+/* Super: pílula com a carga subindo por dentro; pronta, ganha o contorno de ouro */
+html.cfMovel .btnSuperShot{
+  width:70px; height:32px; border-radius:16px; justify-self:center; align-self:end;
+  background:rgba(10,14,22,0.40); border:1.5px solid rgba(255,255,255,0.22); animation:none;
+}
+html.cfMovel .btnSuperShot .superShotFillBg{background:rgba(255,200,69,0.30)}
+html.cfMovel .btnSuperShot .kLabel{font-size:9px; color:var(--mh-sub)}
+html.cfMovel .btnSuperShot.ready{
+  background:rgba(255,200,69,0.20); border-color:var(--mh-ouro); filter:none; box-shadow:none; animation:none;
+}
+/* Pronta, a pílula respira por dentro. Só opacidade: quem anima é a placa de
+   vídeo. Um box-shadow animado repintava o botão a cada quadro da partida. */
+html.cfMovel .btnSuperShot.ready::after{
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:0;
+  background:rgba(255,200,69,0.24); animation:mhSuperPronto .9s ease-in-out infinite alternate;
+}
+html.cfMovel .btnSuperShot.ready .kLabel{color:var(--mh-ouro); text-shadow:none; font-weight:800}
+@keyframes mhSuperPronto{from{opacity:0}to{opacity:1}}
+/* Com a bola: o principal é o chute segurado. Fica o anel girando (fino) e a
+   dica em letra miúda */
+html.cfMovel .btnActionMain.gesto{background:rgba(255,84,104,0.24); border:2px solid rgba(255,255,255,0.88)}
+html.cfMovel .btnActionMain.gesto .kLabel{font-size:12.5px; margin-top:2px}
+html.cfMovel .btnActionMain.gesto .kLabel::after{font-size:6.5px; letter-spacing:.08em; opacity:.7; margin-top:3px}
+html.cfMovel .btnActionMain.gesto::before{inset:4px; border-width:2px; border-top-color:rgba(255,255,255,0.85); border-right-color:rgba(255,255,255,0.3)}
+html.cfMovel .btnPassTackle.cruzavel::after{top:-13px; font-size:8px; font-weight:700; color:var(--mh-pique)}
+html.cfMovel #skillBtn.cabeceio{
+  background:rgba(86,216,255,0.22) !important; border-color:var(--mh-pique) !important;
+  box-shadow:0 0 0 3px rgba(86,216,255,0.22) !important;
+}
+
+/* ── Fôlego: traço fino, só quando não está cheio ── */
+html.cfMovel #staminaHud{bottom:calc(9px + env(safe-area-inset-bottom)); gap:6px; transition:opacity .35s ease}
+html.cfMovel #staminaHud.cheio{opacity:0 !important}
+html.cfMovel .staminaTrack{width:96px; height:4px; transform:none; border-radius:2px; background:rgba(255,255,255,0.16); box-shadow:none}
+html.cfMovel .staminaTrack::after{display:none}
+html.cfMovel .staminaBar{border-radius:2px; background:rgba(255,255,255,0.92)}
+html.cfMovel .staminaBar.mid{background:var(--mh-ouro)}
+html.cfMovel .staminaBar.low{background:var(--mh-ataque)}
+html.cfMovel .staminaLabel{display:none}
+html.cfMovel #staminaHud.exhausted .staminaLabel{display:inline; font-size:8.5px; letter-spacing:.14em}
+
+/* ── Microfone (online com voz): círculo pequeno acima dos botões ── */
+html.cfMovel #voiceBtn{
+  width:46px; height:46px; border-radius:50%; gap:0;
+  bottom:calc(14px + 208px + env(safe-area-inset-bottom)); right:max(18px, env(safe-area-inset-right));
+  background:rgba(10,14,22,0.40); border:1.5px solid rgba(255,255,255,0.30); box-shadow:none; color:var(--mh-sub);
+}
+html.cfMovel #voiceBtn .voiceBtnIcon{font-size:18px}
+html.cfMovel #voiceBtn .voiceBtnLabel{display:none}
+html.cfMovel #voiceBtn.live{border-color:#5cff8f; color:#bfffd2; box-shadow:none}
+html.cfMovel #voiceBtn.muted{border-color:rgba(255,84,104,0.8); color:#ffb3bd}
+
 </style>
 </head>
 <body>
@@ -4933,8 +5115,10 @@ class SoundEngine {
     this.musicVolume = 0.35;
     this.initialized = false;
     this.bgmPlaying = false;
-    this.bgmTimer = null;
-    this.bgmStep = 0;
+    this.bgmPorta = null;   // ganho que o trailer fecha (silencioIntro)
+    this.bgmFonte = null;   // { fonte, g }: a volta tocando agora
+    this.bgmVoltas = null;  // modo -> promessa da volta gravada
+    this.bgmPedido = 0;
     this.bgmMode = "chill"; // "chill" (lobby/menu) ou "match" (em campo)
     this.silencioIntro = false; // o trailer de abertura segura a música do lobby
 
@@ -4958,7 +5142,7 @@ class SoundEngine {
   }
 
   init(){
-    if(this.ctx && this.ctx.state === "suspended"){
+    if(this.ctx && this.ctx.state === "suspended" && !document.hidden){
       this.ctx.resume().catch(()=>{});
     }
     if(this.initialized) return;
@@ -4983,10 +5167,22 @@ class SoundEngine {
       this.musicGain = this.ctx.createGain();
       this.musicGain.gain.setValueAtTime(this.musicEnabled ? this.musicVolume : 0, this.ctx.currentTime);
 
+      this.bgmPorta = this.ctx.createGain();
+      this.bgmPorta.gain.setValueAtTime(this._silencioIntro ? 0 : 1, this.ctx.currentTime);
+      this.bgmPorta.connect(this.musicGain);
+
       this.sfxGain.connect(this.compressor);
       this.musicGain.connect(this.compressor);
       this.compressor.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
+
+      // App em segundo plano, tela apagada ou aba escondida: o áudio para junto.
+      // A trilha toca sozinha num nó em loop e seguiria tocando sem ninguém ver.
+      document.addEventListener("visibilitychange", () => {
+        if(!this.ctx) return;
+        if(document.hidden) this.ctx.suspend().catch(()=>{});
+        else this.ctx.resume().catch(()=>{});
+      });
 
       this.initialized = true;
       if(this.musicEnabled) this.startMusic();
@@ -5032,6 +5228,8 @@ class SoundEngine {
     }
     if(this.musicEnabled){
       if(!this.bgmPlaying) this.startMusic();
+    } else {
+      this.stopMusic();   // mudo não precisa de nó nenhum tocando
     }
     this.updateAudioUI();
   }
@@ -5057,6 +5255,22 @@ class SoundEngine {
 
   // ═══════════════ SFX OTIMIZADOS E AGRADÁVEIS ═══════════════
 
+  // Ruído com decaimento, gerado uma vez por som e reaproveitado (um buffer
+  // serve a vários nós ao mesmo tempo). Antes cada chute, drible e carrinho
+  // calculava um buffer novo na hora do lance.
+  ruido(chave, dur, decai){
+    const cache = this.ruidos || (this.ruidos = {});
+    let b = cache[chave];
+    if(!b){
+      const n = Math.floor(this.ctx.sampleRate * dur);
+      b = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+      const d = b.getChannelData(0);
+      for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n * decai));
+      cache[chave] = b;
+    }
+    return b;
+  }
+
   // Chute na bola: impacto gordo de sub-grave + estalo aveludado de couro
   playKick(power=0.6){
     if(!this.sfxEnabled || !this.ctx) return;
@@ -5076,12 +5290,8 @@ class SoundEngine {
     osc.start(t); osc.stop(t + 0.14);
 
     // Estalo de impacto (punch limpo sem ruído estático estridente)
-    const bufLen = Math.floor(this.ctx.sampleRate * 0.04);
-    const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for(let i=0; i<bufLen; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.28));
     const noise = this.ctx.createBufferSource();
-    noise.buffer = buf;
+    noise.buffer = this.ruido("chute", 0.04, 0.28);
     const filter = this.ctx.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.setValueAtTime(750 + p * 350, t);
@@ -5124,12 +5334,8 @@ class SoundEngine {
     osc.connect(gain); gain.connect(this.sfxGain);
     osc.start(t); osc.stop(t + 0.07);
 
-    const bufLen = Math.floor(this.ctx.sampleRate * 0.03);
-    const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for(let i=0; i<bufLen; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.2));
     const noise = this.ctx.createBufferSource();
-    noise.buffer = buf;
+    noise.buffer = this.ruido("drible", 0.03, 0.2);
     const filter = this.ctx.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.setValueAtTime(900, t);
@@ -5207,12 +5413,8 @@ class SoundEngine {
     if(!this.sfxEnabled || !this.ctx) return;
     this.init();
     const t = this.ctx.currentTime;
-    const bufLen = Math.floor(this.ctx.sampleRate * 0.16);
-    const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for(let i=0; i<bufLen; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.45));
     const noise = this.ctx.createBufferSource();
-    noise.buffer = buf;
+    noise.buffer = this.ruido("carrinho", 0.16, 0.45);
     const filter = this.ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.setValueAtTime(520, t);
@@ -5311,47 +5513,112 @@ class SoundEngine {
   }
 
   // ═══════════════ TRILHA SONORA PROCEDURAL (BGM) ═══════════════
-  // Trilha sintética de arena: synthwave com batida eletrônica
+  // Trilha sintética de arena: synthwave com batida eletrônica, 32 semicolcheias
+  // por volta. A volta de cada modo é GRAVADA UMA VEZ num OfflineAudioContext e
+  // tocada em loop por um único nó. Antes cada semicolcheia (a cada ~130 ms)
+  // criava de 3 a 15 nós de áudio e buffers de ruído num setTimeout, na mesma
+  // thread do jogo: no celular isso disputava o quadro, enchia o coletor de lixo
+  // e a batida atrasava junto com o quadro. Agora, com a música tocando, a thread
+  // do jogo não faz nada.
 
   startMusic(){
     if(!this.musicEnabled) return;
     this.init();
-    if(this.bgmPlaying) return;
+    if(this.bgmPlaying || !this.ctx || !this.bgmPorta) return;
     this.bgmPlaying = true;
-    this.bgmStep = 0;
-    this.scheduleBgmStep();
+    this.bgmTocar(this.bgmMode);
   }
 
   stopMusic(){
     this.bgmPlaying = false;
-    if(this.bgmTimer){
-      clearTimeout(this.bgmTimer);
-      this.bgmTimer = null;
-    }
+    this.bgmPedido = (this.bgmPedido || 0) + 1;   // descarta uma gravação ainda a caminho
+    this.bgmSoltar(0.25);
   }
 
   setBgmMode(mode){
+    if(mode === this.bgmMode) return;
     this.bgmMode = mode; // "chill" ou "match"
+    if(this.bgmPlaying) this.bgmTocar(mode);
   }
 
-  scheduleBgmStep(){
-    if(!this.bgmPlaying || !this.ctx) return;
-
-    const bpm = this.bgmMode === "match" ? 116 : 108;
-    const stepDuration = (60 / bpm) / 4;
-    const t = this.ctx.currentTime + 0.02;
-
-    this.playBgmStep(t, this.bgmStep % 32);
-    this.bgmStep = (this.bgmStep + 1) % 32;
-
-    this.bgmTimer = setTimeout(()=>{
-      this.scheduleBgmStep();
-    }, stepDuration * 1000);
+  // O trailer de abertura segura a música do lobby: fecha a porta da trilha.
+  get silencioIntro(){ return !!this._silencioIntro; }
+  set silencioIntro(v){
+    this._silencioIntro = !!v;
+    if(this.bgmPorta && this.ctx) this.rampa(this.bgmPorta.gain, v ? 0 : 1, v ? 0.03 : 0.25);
   }
 
-  playBgmStep(t, step){
-    if(!this.musicEnabled || !this.ctx || !this.musicGain || this.silencioIntro) return;
+  // Leva um ganho ao alvo a partir de onde ele está, sem estalo, mesmo no meio
+  // de outra rampa (o cancelScheduledValues sozinho faria o valor pular).
+  rampa(param, alvo, constante){
+    const t = this.ctx.currentTime;
+    if(param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(t);
+    else { param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); }
+    param.setTargetAtTime(alvo, t, constante);
+  }
 
+  bgmTocar(modo){
+    const pedido = this.bgmPedido = (this.bgmPedido || 0) + 1;
+    this.bgmGravar(modo).then((volta) => {
+      if(!volta || pedido !== this.bgmPedido || !this.bgmPlaying) return;
+      const ctx = this.ctx, t = ctx.currentTime + 0.03;
+      this.bgmSoltar(0.3);
+      const fonte = ctx.createBufferSource();
+      fonte.buffer = volta;
+      fonte.loop = true;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(1, t + 0.15);
+      fonte.connect(g); g.connect(this.bgmPorta);
+      fonte.start(t);
+      this.bgmFonte = { fonte, g };
+      // A outra volta fica gravada de antemão: a troca lobby <-> partida é na hora.
+      const outro = modo === "match" ? "chill" : "match";
+      setTimeout(() => { this.bgmGravar(outro).catch(() => {}); }, 1500);
+    }).catch((e) => console.warn("[música]", e));
+  }
+
+  bgmSoltar(fade){
+    const f = this.bgmFonte;
+    if(!f) return;
+    this.bgmFonte = null;
+    try {
+      this.rampa(f.g.gain, 0, fade / 4);
+      f.fonte.stop(this.ctx.currentTime + fade + 0.1);
+    } catch(e){}
+  }
+
+  // Grava as 32 semicolcheias de um modo (promessa de AudioBuffer, uma vez por
+  // modo). A cauda que passa do fim (o pad soa 1,2 s) é somada ao começo da
+  // volta, como se a volta anterior estivesse tocando: o loop não tem costura.
+  bgmGravar(modo){
+    const cache = this.bgmVoltas || (this.bgmVoltas = {});
+    if(cache[modo]) return cache[modo];
+    const ctx = this.ctx;
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if(!ctx || !OAC) return Promise.resolve(null);
+    const match = modo === "match";
+    const passo = (60 / (match ? 116 : 108)) / 4;
+    const sr = ctx.sampleRate;
+    const nVolta = Math.round(passo * 32 * sr);
+    const off = new OAC(1, nVolta + Math.ceil(1.3 * sr), sr);
+    for(let s = 0; s < 32; s++) this.bgmNotas(off, off.destination, s * passo, s, match);
+    cache[modo] = new Promise((ok, erro) => {
+      off.oncomplete = (e) => ok(e.renderedBuffer);
+      const p = off.startRendering();
+      if(p && p.then) p.then(ok, erro);
+    }).then((gravado) => {
+      const volta = ctx.createBuffer(1, nVolta, sr);
+      const d = volta.getChannelData(0), g = gravado.getChannelData(0);
+      d.set(g.subarray(0, nVolta));
+      for(let i = nVolta; i < g.length; i++) d[i - nVolta] += g[i];
+      return volta;
+    }).catch((e) => { delete cache[modo]; throw e; });
+    return cache[modo];
+  }
+
+  // As notas de uma semicolcheia, no contexto e no destino dados.
+  bgmNotas(ctx, destino, t, step, match){
     // Synthwave em Lá menor: Am – F – C – G, um acorde a cada dois tempos.
     const chordIdx = Math.floor(step / 8);
     const chords = [
@@ -5361,66 +5628,65 @@ class SoundEngine {
       [196.00, 246.94, 293.66]  // G  (G3, B3, D4)
     ];
     const bassNotes = [110.00, 87.31, 130.81, 98.00]; // A2, F2, C3, G2
-    const match = this.bgmMode === "match";
     const chord = chords[chordIdx];
 
     // 1. Bumbo reto em todos os tempos
     if(step % 4 === 0){
-      const kOsc = this.ctx.createOscillator();
-      const kGain = this.ctx.createGain();
+      const kOsc = ctx.createOscillator();
+      const kGain = ctx.createGain();
       kOsc.type = "sine";
       kOsc.frequency.setValueAtTime(105, t);
       kOsc.frequency.exponentialRampToValueAtTime(34, t + 0.13);
       kGain.gain.setValueAtTime(match ? 0.36 : 0.2, t);
       kGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-      kOsc.connect(kGain); kGain.connect(this.musicGain);
+      kOsc.connect(kGain); kGain.connect(destino);
       kOsc.start(t); kOsc.stop(t + 0.15);
     }
 
     // 2. Palma/caixa no 2 e no 4
     if(step % 8 === 4){
-      const bufLen = Math.floor(this.ctx.sampleRate * 0.12);
-      const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+      const bufLen = Math.floor(ctx.sampleRate * 0.12);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
       const d = buf.getChannelData(0);
       for(let i=0; i<bufLen; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.28));
-      const noise = this.ctx.createBufferSource();
+      const noise = ctx.createBufferSource();
       noise.buffer = buf;
-      const filter = this.ctx.createBiquadFilter();
+      const filter = ctx.createBiquadFilter();
       filter.type = "bandpass";
       filter.frequency.setValueAtTime(1800, t);
       filter.Q.value = 0.8;
-      const sGain = this.ctx.createGain();
+      const sGain = ctx.createGain();
       sGain.gain.setValueAtTime(match ? 0.24 : 0.14, t);
       sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-      noise.connect(filter); filter.connect(sGain); sGain.connect(this.musicGain);
+      noise.connect(filter); filter.connect(sGain); sGain.connect(destino);
       noise.start(t);
     }
 
     // 3. Chimbal no contratempo (na partida, semicolcheias)
     if(step % 4 === 2 || (match && step % 2 === 1)){
       const isAccent = (step % 4 === 2);
-      const bufLen = Math.floor(this.ctx.sampleRate * 0.03);
-      const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+      const bufLen = Math.floor(ctx.sampleRate * 0.03);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
       const d = buf.getChannelData(0);
       for(let i=0; i<bufLen; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.25));
-      const noise = this.ctx.createBufferSource();
+      const noise = ctx.createBufferSource();
       noise.buffer = buf;
-      const filter = this.ctx.createBiquadFilter();
+      const filter = ctx.createBiquadFilter();
       filter.type = "highpass";
       filter.frequency.setValueAtTime(7000, t);
-      const hGain = this.ctx.createGain();
+      const hGain = ctx.createGain();
       hGain.gain.setValueAtTime(isAccent ? 0.07 : 0.03, t);
       hGain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
-      noise.connect(filter); filter.connect(hGain); hGain.connect(this.musicGain);
+      noise.connect(filter); filter.connect(hGain); hGain.connect(destino);
       noise.start(t);
     }
 
     // 4. Arpejo de sintetizador em semicolcheias, subindo pelo acorde
     {
       const freq = chord[step % 3] * (step % 6 >= 3 ? 2 : 1);
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
       osc.type = "square";
       osc.frequency.setValueAtTime(freq, t);
       filter.type = "lowpass";
@@ -5429,7 +5695,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.001, t);
       gain.gain.linearRampToValueAtTime(match ? 0.04 : 0.03, t + 0.005);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-      osc.connect(filter); filter.connect(gain); gain.connect(this.musicGain);
+      osc.connect(filter); filter.connect(gain); gain.connect(destino);
       osc.start(t); osc.stop(t + 0.14);
     }
 
@@ -5437,9 +5703,9 @@ class SoundEngine {
     if(step % 8 === 0){
       chord.forEach((freq)=>{
         for(const det of [-4, 4]){
-          const osc = this.ctx.createOscillator();
-          const filter = this.ctx.createBiquadFilter();
-          const gain = this.ctx.createGain();
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
           osc.type = "sawtooth";
           osc.frequency.setValueAtTime(freq, t);
           osc.detune.setValueAtTime(det, t);
@@ -5448,7 +5714,7 @@ class SoundEngine {
           gain.gain.setValueAtTime(0.001, t);
           gain.gain.linearRampToValueAtTime(0.014, t + 0.25);
           gain.gain.exponentialRampToValueAtTime(0.001, t + 1.15);
-          osc.connect(filter); filter.connect(gain); gain.connect(this.musicGain);
+          osc.connect(filter); filter.connect(gain); gain.connect(destino);
           osc.start(t); osc.stop(t + 1.2);
         }
       });
@@ -5457,9 +5723,9 @@ class SoundEngine {
     // 6. Baixo em colcheias, pulando a oitava
     if(step % 2 === 0){
       const noteFreq = bassNotes[chordIdx] * (step % 4 === 2 ? 2 : 1);
-      const bOsc = this.ctx.createOscillator();
-      const bFilter = this.ctx.createBiquadFilter();
-      const bGain = this.ctx.createGain();
+      const bOsc = ctx.createOscillator();
+      const bFilter = ctx.createBiquadFilter();
+      const bGain = ctx.createGain();
       bOsc.type = "sawtooth";
       bOsc.frequency.setValueAtTime(noteFreq, t);
       bFilter.type = "lowpass";
@@ -5467,7 +5733,7 @@ class SoundEngine {
       bGain.gain.setValueAtTime(0.001, t);
       bGain.gain.linearRampToValueAtTime(match ? 0.17 : 0.13, t + 0.01);
       bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-      bOsc.connect(bFilter); bFilter.connect(bGain); bGain.connect(this.musicGain);
+      bOsc.connect(bFilter); bFilter.connect(bGain); bGain.connect(destino);
       bOsc.start(t); bOsc.stop(t + 0.21);
     }
   }
@@ -5557,12 +5823,44 @@ const GFX_PADRAO_CELULAR = "medio";
 // com a Arena 2077 não cabe num celular intermediário.
 const GFX_VERSAO = "2";
 let GFX_NOME = EH_CELULAR ? GFX_PADRAO_CELULAR : "alto";
+let GFX_DO_JOGADOR = false;   // o jogador escolheu (F4 / Sistema): a GPU não manda
 try {
   const salvo = localStorage.getItem("fut_cria_gfx");
   const valeAqui = !EH_CELULAR || localStorage.getItem("fut_cria_gfx_v") === GFX_VERSAO;
-  if(salvo && GFX_PRESETS[salvo] && valeAqui) GFX_NOME = salvo;
+  if(salvo && GFX_PRESETS[salvo] && valeAqui){ GFX_NOME = salvo; GFX_DO_JOGADOR = true; }
 } catch(e){}
 let GFX = GFX_PRESETS[GFX_NOME];
+
+/* Preset inicial do celular pela GPU (CEREBRO 1.6). "Todo celular = médio"
+   deixava o aparelho forte borrado à toa (teto de 1,25 px por px CSS) e o
+   fraco sofrendo. A referência medida é o Redmi Note 14S (Mali-G57 MC2):
+   ~60 quadros no médio. Mais forte que ele sobe para o alto (teto 1,5, as duas
+   luzes de recorte, mais partícula); bem mais fraco desce para o baixo. O
+   governador continua mandando na resolução dentro do preset. Devolve 1
+   (fraca), 2 (como a referência) ou 3 (forte); 0 = não reconheci. */
+function gpuNivelCelular(nome){
+  const s = String(nome || "").toLowerCase();
+  if(/apple gpu|xclipse|immortalis/.test(s)) return 3;
+  let m = s.match(/adreno[^0-9]*(\d{3})/);
+  if(m){
+    const n = +m[1];
+    if(n >= 725 || n === 650 || n === 660) return 3;          // 8 Gen 1+, 7+ Gen 2, 865/888
+    if(n >= 616) return 2;                                     // 616–644, 663, 710, 720
+    return 1;                                                  // 5xx, 610/612/613
+  }
+  m = s.match(/mali-?\s*([gt])(\d+)(?:\D+(?:mc|mp)\s*(\d+))?/);
+  if(m){
+    if(m[1] === "t") return 1;
+    const g = +m[2], nucleos = m[3] ? +m[3] : 0;
+    if(g === 31 || g === 51 || g === 52) return 1;
+    if(g >= 600) return nucleos >= 6 ? 3 : 2;                  // G610/G710/G715/G720...
+    if(g === 77 || g === 78) return nucleos >= 9 ? 3 : 2;
+    return 2;                                                  // G57, G68, G71, G72, G76
+  }
+  if(/powervr/.test(s)) return /bxm|dxt|cxt/.test(s) ? 2 : 1;  // GE8320 e afins = fraca
+  return 0;
+}
+let GFX_GPU = "";
 
 // Taxa alvo. Numa tela de 144Hz não faz sentido travar em 60: o governador
 // persegue o refresh do monitor até 144 e só desce a resolução se não alcançar.
@@ -5623,6 +5921,20 @@ const renderer = new THREE.WebGLRenderer({
   stencil: false,               // nada no jogo usa stencil: economiza banda de framebuffer
   depth: true
 });
+// Celular sem preset escolhido: a GPU decide (gpuNivelCelular). Aqui o
+// renderer já existe para dizer o nome da GPU, e nada do preset foi usado
+// ainda (no celular o antisserrilhado é o MSAA do desenho direto).
+try {
+  const gl = renderer.getContext();
+  const ext = gl.getExtension("WEBGL_debug_renderer_info");
+  GFX_GPU = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || "");
+} catch(e){}
+if(EH_CELULAR && !GFX_DO_JOGADOR){
+  const q = new URLSearchParams(location.search).get("gpu");   // teste: ?gpu=Mali-G52
+  const nivel = gpuNivelCelular(q || GFX_GPU);
+  const nome = nivel === 3 ? "alto" : nivel === 1 ? "baixo" : GFX_PADRAO_CELULAR;
+  if(nome !== GFX_NOME){ GFX_NOME = nome; GFX = GFX_PRESETS[GFX_NOME]; }
+}
 // Teto de pixels do preset, limitado pela tela. `PR_BASE` é o 100%; o
 // governador multiplica por `gfxScale` (0.5..1) conforme o quadro aperta.
 let PR_BASE = Math.min(devicePixelRatio || 1, GFX.maxPR);
@@ -5648,11 +5960,13 @@ function gfxEscalaMin(){
 // Aplica um fator de resolução sem recriar o contexto. `setPixelRatio` já
 // redimensiona o drawing buffer; o CSS do canvas continua em 100% da janela.
 // `livre`: só para medir (cfGfx.travar), passa por cima do piso.
+let gfxTrocas = 0;                          // trocas de resolução feitas (cfGfx.governador)
 function gfxAplicarEscala(s, livre){
   const novo = clamp(s, livre ? 0.3 : gfxEscalaMin(), 1);
   if(Math.abs(novo - gfxScale) < 0.02) return;
   gfxScale = novo;
   if(LOBBY_NITIDO.ativo) return;            // vale de novo quando a partida começar
+  gfxTrocas++;
   renderer.setPixelRatio(PR_BASE * gfxScale);
   renderer.setSize(innerWidth, innerHeight);
   if(VIS.api) VIS.api.redimensionar();     // o pós-processamento segue a mesma resolução
@@ -5715,11 +6029,15 @@ window.cfGfx = {
   // Teto de pixels do preset (o 100% da escala), só para medir.
   teto(pr){ const s = gfxScale; PR_BASE = Math.min(devicePixelRatio || 1, pr); gfxScale = -1; gfxAplicarEscala(s, true); },
   get preset(){ return GFX_NOME; },
+  get gpu(){ return GFX_GPU; },
+  get presetDoJogador(){ return GFX_DO_JOGADOR; },
   get escala(){ return gfxScale; },
   get prBase(){ return PR_BASE; },
   get escalaMin(){ return gfxEscalaMin(); },
   get direto(){ return RENDER_DIRETO; },
-  get governador(){ return { teste: fpsHist.teste, inutilAte: fpsHist.inutilAte, desfeitas: fpsHist.desfeitas }; },
+  get governador(){ return { teste: fpsHist.teste, inutilAte: fpsHist.inutilAte, desfeitas: fpsHist.desfeitas,
+    trocas: gfxTrocas, subirDepois: fpsHist.subirDepois, castigo: fpsHist.castigo,
+    efeitos: EFX.nivel || GFX_NOME, cortesDeEfeito: EFX.cortes, testeDeEfeito: EFX.teste }; },
   get lobby(){ return { ativo: LOBBY_NITIDO.ativo, pr: LOBBY_NITIDO.pr, modo: gameMode, intro: INTRO.ativa, coberto: menuCobrindo }; },
 };
 
@@ -12089,6 +12407,8 @@ function updateStaminaHUD(dt){
     hudEl.classList.toggle("exhausted", isExh);
     hudEl.classList.toggle("show", inActiveMatch);
     hudEl.style.opacity = (pct < 98 || isExh) ? "1" : "0.75";
+    // Celular: com o fôlego cheio a barra some (CSS do HUD minimalista)
+    hudEl.classList.toggle("cheio", pct >= 98 && !isExh);
   }
 
   if(staminaEls.fill){
@@ -14293,7 +14613,77 @@ function drawMiniDot(x, z, c, r, w, h){
   mg.fill();
 }
 
+/* Celular: radar enxuto (o CSS dá 62x102 px a ele, ver HUD MINIMALISTA).
+   O canvas nasce 160x256 para o PC; aqui ele passa a ter os pixels reais da
+   tela, então o traço fino sai nítido em vez de reamostrado. Fundo quase
+   transparente, linhas finas, dois tons (seu time / rival), você com anel, a
+   bola branca com contorno. No online, quem é do time 1 ataca para baixo e a
+   câmera dele olha para o outro lado: o radar gira 180° para "seu gol embaixo"
+   continuar valendo (o desenho de PC nunca girou). */
+const MINI_CEL_W = 62, MINI_CEL_H = Math.round(MINI_CEL_W * CFG.H / CFG.W);
+const MINI_K = EH_CELULAR ? Math.min(window.devicePixelRatio || 1, 3) : 1;
+if(EH_CELULAR){
+  mini.width = Math.round(MINI_CEL_W * MINI_K);
+  mini.height = Math.round(MINI_CEL_H * MINI_K);
+}
+const MINI_COR = { meu:"#4fd3ff", rival:"#ff5a6e", eu:"#4fd3ff", anel:"#ffffff", bola:"#ffffff" };
+function drawMiniCel(){
+  const w = mini.width, h = mini.height, k = MINI_K;
+  mg.clearRect(0, 0, w, h);
+  mg.fillStyle = "rgba(8,11,17,0.56)";
+  mg.beginPath();
+  if(mg.roundRect) mg.roundRect(0, 0, w, h, 6 * k); else mg.rect(0, 0, w, h);
+  mg.fill();
+
+  // Campo com uma margem de 4 px para a trave e os pontos da linha de fundo
+  const m = 4 * k, fx = m, fy = m, fw = w - 2 * m, fh = h - 2 * m;
+  mg.strokeStyle = "rgba(255,255,255,0.30)";
+  mg.lineWidth = Math.max(1, 0.8 * k);
+  mg.strokeRect(fx, fy, fw, fh);
+  mg.beginPath(); mg.moveTo(fx, fy + fh / 2); mg.lineTo(fx + fw, fy + fh / 2); mg.stroke();
+  mg.beginPath(); mg.arc(fx + fw / 2, fy + fh / 2, fw * 5.5 / CFG.W, 0, Math.PI * 2); mg.stroke();
+  const bw = fw * 26 / CFG.W, bd = fh * 8 / CFG.H;
+  mg.strokeRect(fx + (fw - bw) / 2, fy, bw, bd);
+  mg.strokeRect(fx + (fw - bw) / 2, fy + fh - bd, bw, bd);
+  // Traves: rival em cima, a sua embaixo
+  const gw = fw * CFG.GOAL_W / CFG.W, gt = 2 * k;
+  mg.fillStyle = MINI_COR.rival; mg.fillRect(fx + (fw - gw) / 2, fy - gt / 2, gw, gt);
+  mg.fillStyle = MINI_COR.meu;   mg.fillRect(fx + (fw - gw) / 2, fy + fh - gt / 2, gw, gt);
+
+  const online = gameMode === "multiplayer";
+  const giro = online && mp.team === 1;
+  const sx = x => { const u = (x + HW) / CFG.W; return fx + (giro ? 1 - u : u) * fw; };
+  const sz = z => { const v = (z + HH) / CFG.H; return fy + (giro ? 1 - v : v) * fh; };
+  const ponto = (x, z, cor, r) => {
+    mg.fillStyle = cor; mg.beginPath(); mg.arc(sx(x), sz(z), r * k, 0, Math.PI * 2); mg.fill();
+  };
+  let euX = null, euZ = null;
+  if(online){
+    for(const c of mp.chars.values()){
+      const p = c.root.position;
+      if(c.isMe){ euX = p.x; euZ = p.z; continue; }
+      ponto(p.x, p.z, c.team === mp.team ? MINI_COR.meu : MINI_COR.rival, c.role === "keeper" ? 2.2 : 2.5);
+    }
+  } else {
+    for(const c of [foeA, foeB, foeC]) ponto(c.root.position.x, c.root.position.z, MINI_COR.rival, 2.5);
+    ponto(gkFoe.root.position.x, gkFoe.root.position.z, MINI_COR.rival, 2.2);
+    for(const c of [mateA, mateB]) ponto(c.root.position.x, c.root.position.z, MINI_COR.meu, 2.5);
+    ponto(gkOwn.root.position.x, gkOwn.root.position.z, MINI_COR.meu, 2.2);
+    euX = player.root.position.x; euZ = player.root.position.z;
+  }
+  // Bola: branca com contorno escuro, para não sumir em cima das linhas
+  mg.fillStyle = "rgba(0,0,0,0.65)"; mg.beginPath(); mg.arc(sx(ball.position.x), sz(ball.position.z), 2.9 * k, 0, Math.PI * 2); mg.fill();
+  ponto(ball.position.x, ball.position.z, MINI_COR.bola, 2.0);
+  // Você por cima de tudo, com anel
+  if(euX !== null){
+    ponto(euX, euZ, MINI_COR.eu, 3.0);
+    mg.strokeStyle = MINI_COR.anel; mg.lineWidth = 1.1 * k;
+    mg.beginPath(); mg.arc(sx(euX), sz(euZ), 4.8 * k, 0, Math.PI * 2); mg.stroke();
+  }
+}
+
 function drawMini(){
+  if(EH_CELULAR){ drawMiniCel(); return; }
   const w = mini.width, h = mini.height;
   mg.clearRect(0,0,w,h);
   mg.fillStyle = "#16101c"; mg.fillRect(0,0,w,h);
@@ -14382,7 +14772,10 @@ function ciclarPresetGrafico(){
   const i = (GFX_ORDEM.indexOf(GFX_NOME) + 1) % GFX_ORDEM.length;
   GFX_NOME = GFX_ORDEM[i];
   GFX = GFX_PRESETS[GFX_NOME];
-  try { localStorage.setItem("fut_cria_gfx", GFX_NOME); } catch(e){}
+  // A versão junto: sem ela o celular ignorava a escolha salva (GFX_VERSAO)
+  try { localStorage.setItem("fut_cria_gfx", GFX_NOME); localStorage.setItem("fut_cria_gfx_v", GFX_VERSAO); } catch(e){}
+  GFX_DO_JOGADOR = true;
+  EFX.nivel = null; EFX.teste = null; EFX.baixas = 0;   // o preset escolhido manda nos efeitos de novo
 
   PR_BASE = Math.min(devicePixelRatio || 1, GFX.maxPR);
   gfxScale = 1;
@@ -16589,9 +16982,15 @@ let erroDeQuadroAvisado = false;
    Toda descida é posta à prova: se na janela seguinte o fps não subiu pelo
    menos 5%, a resolução não era o gargalo (CPU, VSync de emulador, aparelho
    esquentando) e a imagem ficou pior à toa. A descida é desfeita e o governador
-   não tenta descer de novo por 25 s. No BlueStacks o quadro levava 17–18 ms em
-   qualquer resolução, e o jogo ia parar no mínimo, borrado, sem ganhar nada. */
-const fpsHist = { soma: 0, n: 0, ultimoAjuste: 0, teste: null, inutilAte: 0, desfeitas: 0 };
+   não tenta descer de novo por 25 s (50, 100, 200 s se seguir inútil). No
+   BlueStacks o quadro levava 17–18 ms em qualquer resolução, e o jogo ia parar
+   no mínimo, borrado, sem ganhar nada.
+
+   Cada troca de resolução realoca o quadro da tela: é um tranco. Por isso subir
+   pede ~2 s seguidos no teto e, depois de uma queda, espera 20 s (o dobro a
+   cada subida que não se sustentou). */
+const fpsHist = { soma: 0, n: 0, ultimoAjuste: 0, teste: null, inutilAte: 0, desfeitas: 0,
+                  inuteisSeguidas: 0, folgas: 0, subirDepois: 0, ultimaSubida: -1e9, ultimaQueda: -1e9, castigo: 0 };
 let fpsMedido = 60;
 
 // requestAnimationFrame já é limitado pelo monitor: num painel de 144Hz o quadro
@@ -16611,6 +17010,50 @@ function alvoPeloRefresh(){
     if(quadrosRapidos[i] >= CONFIRMA_TAXA) alvo = TAXAS[i];
   }
   return alvo;
+}
+
+/* ── EFEITOS ANTES DO BORRÃO (celular, CEREBRO 1.3) ─────────────────────────
+   Com a resolução já no piso (ou com a descida dela provada inútil) e o quadro
+   ainda abaixo de 90% do alvo por três janelas seguidas, quem cede são os
+   efeitos: um degrau abaixo no visual (partículas por evento, rastros,
+   anisotropia do gramado) e nos atletas (contorno e sombra só de quem está
+   perto, malha leve mais cedo). No desenho direto nada disso recompila shader,
+   então a troca não engasga. Cada degrau é testado como a resolução: se o fps
+   não sobe 4%, desfaz e não tenta de novo por 60 s. Não volta sozinho na
+   partida: se apertou, quase sempre é o aparelho esquentando. */
+const EFX = { nivel: null, baixas: 0, teste: null, inutilAte: 0, cortes: 0 };
+function efeitosAplicar(nome){
+  EFX.nivel = nome;
+  // Sem trocar a anisotropia: isso reenviaria as texturas do gramado no meio
+  // do lance (ver qualidade() no jogo.js).
+  if(VIS.api) VIS.api.qualidade(nome, { texturas: false });
+  if(ELENCO.api) Object.assign(ELENCO.api.opcoes, ELENCO_PRESET[nome] || ELENCO_PRESET.alto);
+}
+function efeitosGovernar(now, razao){
+  if(EFX.teste){
+    const t = EFX.teste;
+    EFX.teste = null;
+    if(fpsMedido < t.fps * 1.04){
+      efeitosAplicar(t.nivel);
+      EFX.inutilAte = now + 60000;
+      fpsHist.ultimoAjuste = now;
+      return true;
+    }
+  }
+  const resolucaoEsgotada = gfxScale <= gfxEscalaMin() + 0.001 || now < fpsHist.inutilAte;
+  const jogando = running && (gameMode === "match" || gameMode === "multiplayer" || gameMode === "training");
+  if(jogando && razao < 0.9 && resolucaoEsgotada && now >= EFX.inutilAte) EFX.baixas++;
+  else EFX.baixas = 0;
+  if(EFX.baixas < 3) return false;
+  EFX.baixas = 0;
+  const atual = EFX.nivel || GFX_NOME;
+  const i = GFX_ORDEM.indexOf(atual);
+  if(i <= 0) return false;              // já no mais leve
+  EFX.teste = { fps: fpsMedido, nivel: atual };
+  EFX.cortes++;
+  efeitosAplicar(GFX_ORDEM[i - 1]);
+  fpsHist.ultimoAjuste = now;
+  return true;
 }
 
 function governadorDeQuadro(now, realDt){
@@ -16644,20 +17087,39 @@ function governadorDeQuadro(now, realDt){
     fpsHist.teste = null;
     if(fpsMedido < t.fps * 1.05){
       fpsHist.ultimoAjuste = now;
-      fpsHist.inutilAte = now + 25000;
+      // Descida que não ajudou: o gargalo não é pixel. Cada uma seguida dobra a
+      // espera para tentar de novo (25 s, 50 s, 100 s, 200 s): cada tentativa
+      // custa dois trancos, o de descer e o de voltar.
+      fpsHist.inuteisSeguidas = Math.min(4, fpsHist.inuteisSeguidas + 1);
+      fpsHist.inutilAte = now + 25000 * (2 ** (fpsHist.inuteisSeguidas - 1));
       fpsHist.desfeitas++;
       gfxAplicarEscala(t.escala);
       return;
     }
+    fpsHist.inuteisSeguidas = 0;
   }
   const razao = fpsMedido / GFX_FPS_ALVO;
+  fpsHist.folgas = razao > 0.99 ? fpsHist.folgas + 1 : 0;
+  if(EH_CELULAR && efeitosGovernar(now, razao)) return;
   if(razao < 0.92 && gfxScale > gfxEscalaMin() + 0.001 && now >= fpsHist.inutilAte){
     fpsHist.ultimoAjuste = now;
     fpsHist.teste = { fps: fpsMedido, escala: gfxScale };
     gfxAplicarEscala(gfxScale - 0.08);
     if(gfxScale === fpsHist.teste.escala) fpsHist.teste = null;   // já estava no piso
-  } else if(razao > 0.99 && gfxScale < 1){
+    else {
+      // Caiu até 30 s depois de subir: aquela subida não cabia. A espera para
+      // subir de novo dobra (20, 40, 80, 160 s); sem isso, num aparelho no
+      // limite, a resolução subia e descia a cada 1,2 s, um tranco em cada troca.
+      if(now - fpsHist.ultimaSubida < 30000) fpsHist.castigo = Math.min(3, fpsHist.castigo + 1);
+      else if(now - fpsHist.ultimaQueda > 120000) fpsHist.castigo = 0;
+      fpsHist.ultimaQueda = now;
+      fpsHist.subirDepois = now + 20000 * (2 ** fpsHist.castigo);
+    }
+  } else if(razao > 0.99 && gfxScale < 1 && fpsHist.folgas >= 4 && now >= fpsHist.subirDepois){
+    // Sobe só com folga firme: quatro janelas seguidas (~2 s) no teto.
     fpsHist.ultimoAjuste = now;
+    fpsHist.ultimaSubida = now;
+    fpsHist.folgas = 0;
     gfxAplicarEscala(gfxScale + 0.05);
   }
 }
@@ -17431,6 +17893,7 @@ function joyMove(e){
 const JOY_PIQUE = 0.86;
 function joyEnd(){
   joyId = null; input.x = 0; input.y = 0; knob.style.transform = "";
+  joy.classList.remove("ativo");   // celular: o anel volta à meia-luz (CSS)
   if(EH_CELULAR && input.sprint){ input.sprint = false; joy.classList.remove("pique"); }
   // Flutuou para baixo do dedo: volta deslizando para o canto (transição no CSS)
   if(joy.classList.contains("flutuando")){
@@ -17440,7 +17903,7 @@ function joyEnd(){
 }
 joy.addEventListener("pointerdown", e=>{
   sfx.init();
-  joyId = e.pointerId; joy.setPointerCapture(joyId); joyMove(e);
+  joyId = e.pointerId; joy.setPointerCapture(joyId); joy.classList.add("ativo"); joyMove(e);
 });
 joy.addEventListener("pointermove", e=>{ if(e.pointerId === joyId) joyMove(e); });
 joy.addEventListener("pointerup", joyEnd);
@@ -17459,7 +17922,7 @@ renderer.domElement.addEventListener("pointerdown", e=>{
   const r = joy.getBoundingClientRect(), meio = r.width / 2;
   const cx = clamp(e.clientX, meio + 4, innerWidth - meio - 4);
   const cy = clamp(e.clientY, meio + 4, innerHeight - meio - 4);
-  joy.classList.add("flutuando");
+  joy.classList.add("flutuando", "ativo");
   joy.style.left = (cx - meio) + "px";
   joy.style.bottom = (innerHeight - cy - meio) + "px";
   sfx.init();

@@ -20,6 +20,9 @@
   const DEV = "http://localhost:8080";
 
   function isLocal() {
+    // No app (Capacitor) a página vem de https://localhost, mas é o jogo de
+    // verdade: o backend é o de produção e o "acorda servidor" tem que rodar.
+    try { if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) return false; } catch (e) {}
     const h = location.hostname;
     return !h                      // arquivo aberto direto (file://)
       || h === "localhost"

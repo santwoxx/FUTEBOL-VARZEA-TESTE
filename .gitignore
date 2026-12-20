@@ -18,3 +18,4 @@ art/vendor/
 art/build/
 art/blender/__pycache__/
 
+mobile-app/.vendor-cache/

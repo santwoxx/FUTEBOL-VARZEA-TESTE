@@ -14,7 +14,18 @@
    predição, interpolação, HUD — não sabe a diferença.
 
    Não pede login, e o HELLO que viaja para o anfitrião vai SEM o token do
-   Google (quem cria a sala não tem por que receber a credencial de ninguém). */
+   Google (quem cria a sala não tem por que receber a credencial de ninguém).
+
+   No app Android a apresentação também não usa a internet: o próprio app abre
+   a sala na rede local e o convidado a acha pelo código (RedeLocal.java, ponte
+   window.CFRedeLocal). Assim dá para jogar no roteador do celular sem dados
+   móveis.
+
+   PC com app: com internet, a sala aberta no app TAMBÉM se apresenta no
+   backend, e o código que o backend der vira o código da sala (o app aceita os
+   dois). Quem está no PC entra pelo site (WebRTC), quem está no app entra pela
+   rede local, todos com o mesmo número. E o app, ao entrar, procura pelos dois
+   caminhos ao mesmo tempo: a sala pode estar num celular ou num PC. */
 
 import { Room } from "./servidor/room.js";
 import { C2S, S2C, encode, decode, RECURSOS } from "./servidor/shared/protocol.js";
@@ -39,8 +50,12 @@ const ABERTO = 1, FECHADO = 3;
 const ERRO_LIGAR = "Não deu para ligar os dois aparelhos. Confira se os dois estão no MESMO Wi-Fi " +
   "(e não no 4G) e tente de novo. Alguns roteadores de visita isolam os aparelhos.";
 
+// A ponte do app Android (RedeLocal.java). No navegador não existe.
+const NATIVO = (typeof window !== "undefined" && window.CFRedeLocal &&
+  typeof window.CFRedeLocal.hostAbrir === "function") ? window.CFRedeLocal : null;
+
 export function suportado() {
-  return typeof RTCPeerConnection === "function";
+  return !!NATIVO || typeof RTCPeerConnection === "function";
 }
 
 // O PRIMEIRO RTCPeerConnection da página leva ~2 s (o navegador levanta a pilha
@@ -48,7 +63,8 @@ export function suportado() {
 // criar ou entrar, essa conta já está paga.
 let aquecido = false;
 export function aquecer() {
-  if (aquecido || !suportado()) return;
+  // No app também: a sala dele recebe quem vem do PC por WebRTC.
+  if (aquecido || typeof RTCPeerConnection !== "function") return;
   aquecido = true;
   try {
     const pc = new RTCPeerConnection({ iceServers: [] });
@@ -383,38 +399,30 @@ class CanalLocal {
   }
 }
 
-/* Abre a sala no próprio aparelho. Devolve na hora: o jogo do anfitrião usa
-   `canal` como se fosse o WebSocket do servidor, e a sala já funciona sem a
-   internet (dá para jogar contra os bots). O código para os amigos chega em
-   `estado.codigo` quando o backend responder. */
-export function criarSalaWifi({ url, aoMudar }) {
-  const estado = { codigo: "", aviso: "Pegando um código...", erro: "", jogadores: [], comecou: false };
-  const mudou = () => {
-    estado.jogadores = srv.jogadores();
-    estado.comecou = !!(srv.room && srv.room.started);
-    if (aoMudar) aoMudar(estado);
-  };
-  const srv = new MiniServidor(mudou);
+/* O anfitrião se apresenta no backend: pede o código e recebe, por WebRTC, os
+   convidados que digitam esse código no site. Se a apresentação cair, volta
+   sozinha (com outro número). `ao` recebe codigo(c), aviso(t), erro(t) e
+   caiu(). Devolve a função que encerra a apresentação. */
+function apresentarNoBackend(url, srv, ao) {
   let sinal = null, parado = false, vivo = 0;
-
   const conectar = async () => {
     try {
-      sinal = await abrirSinal(url, (t) => { estado.aviso = t; mudou(); }, () => parado);
+      sinal = await abrirSinal(url, (t) => ao.aviso(t), () => parado);
     } catch (e) {
-      if (!parado) { estado.erro = e.message; estado.aviso = ""; mudou(); }
+      if (!parado) ao.erro(e.message);
       return;
     }
     if (parado) { sinal.fechar(); return; }
-    sinal.on(S2C.LAN_CODE, (d) => { estado.codigo = String(d.code || ""); estado.aviso = ""; estado.erro = ""; mudou(); });
+    sinal.on(S2C.LAN_CODE, (d) => ao.codigo(String(d.code || "")));
     sinal.on(S2C.LAN_PEER, (d) => { srv.convidadoChegando(sinal, Number(d.peer), sanitizarNome(d.name) || "JOGADOR"); });
     sinal.on(S2C.LAN_SIGNAL, (d) => { srv.respostaDe(Number(d.from), d); });
-    sinal.on(S2C.ERROR, (d) => { estado.erro = d.message || "Erro no servidor."; mudou(); });
+    sinal.on(S2C.ERROR, (d) => ao.erro(d.message || "Erro no servidor."));
     sinal.on("__fechou", () => {
       clearInterval(vivo);
       if (parado) return;
       // Quem já entrou continua jogando (a ligação é direta). Só o código some
       // até a apresentação voltar — e volta com outro número.
-      estado.codigo = ""; estado.aviso = "Reconectando para receber mais amigos..."; mudou();
+      ao.caiu();
       setTimeout(() => { if (!parado) conectar(); }, 3000);
     });
     sinal.enviar(C2S.LAN_HOST, {});
@@ -422,17 +430,44 @@ export function criarSalaWifi({ url, aoMudar }) {
     clearInterval(vivo);
     vivo = setInterval(() => sinal.enviar(C2S.PING, { t: Date.now() }), 25000);
   };
-
-  const parar = () => {
+  conectar();
+  return () => {
     if (parado) return;
     parado = true;
     clearInterval(vivo);
     if (sinal) { sinal.enviar(C2S.LAN_STOP, {}); sinal.fechar(); }
+  };
+}
+
+/* Abre a sala no próprio aparelho. Devolve na hora: o jogo do anfitrião usa
+   `canal` como se fosse o WebSocket do servidor, e a sala já funciona sem a
+   internet (dá para jogar contra os bots). O código para os amigos chega em
+   `estado.codigo` quando o backend responder. */
+export function criarSalaWifi({ url, aoMudar }) {
+  if (NATIVO) return criarSalaNativa({ url, aoMudar });
+  const estado = { codigo: "", aviso: "Pegando um código...", erro: "", jogadores: [], comecou: false };
+  const mudou = () => {
+    estado.jogadores = srv.jogadores();
+    estado.comecou = !!(srv.room && srv.room.started);
+    if (aoMudar) aoMudar(estado);
+  };
+  const srv = new MiniServidor(mudou);
+  let parado = false;
+  const pararApresentacao = apresentarNoBackend(url, srv, {
+    codigo: (c) => { estado.codigo = c; estado.aviso = ""; estado.erro = ""; mudou(); },
+    aviso: (t) => { estado.aviso = t; mudou(); },
+    erro: (t) => { estado.erro = t; estado.aviso = ""; mudou(); },
+    caiu: () => { estado.codigo = ""; estado.aviso = "Reconectando para receber mais amigos..."; mudou(); }
+  });
+
+  const parar = () => {
+    if (parado) return;
+    parado = true;
+    pararApresentacao();
     srv.desligarTudo();
   };
 
   const canal = new CanalLocal(srv, parar);
-  conectar();
   return { canal, estado, comecar: () => srv.comecar(), parar };
 }
 
@@ -473,17 +508,29 @@ class CanalRtc {
    rejeita com uma mensagem pronta para mostrar ao jogador. `cancelado()` deixa
    o lobby desistir no meio (o jogador fechou a janela). */
 export async function entrarSalaWifi({ url, codigo, nome, aviso, cancelado = () => false }) {
+  if (NATIVO) return entrarSalaDupla({ url, codigo, nome, aviso, cancelado });
+  return entrarPeloBackend({ url, codigo, nome, aviso, cancelado });
+}
+
+const ERRO_SALA_MUDA = "O aparelho da sala não respondeu. A sala ainda está aberta nele?";
+
+async function entrarPeloBackend({ url, codigo, nome, aviso, cancelado }) {
   const sinal = await abrirSinal(url, aviso, cancelado);
-  let pc = null;
+  let pc = null, vigia = 0;
+  // Desistiu (ou, no app, o outro caminho ganhou): para de esperar na hora.
+  const desistencia = new Promise((_, reject) => {
+    vigia = setInterval(() => { if (cancelado()) reject(new Error("cancelado")); }, 250);
+  });
+  desistencia.catch(() => { /* quem esperar trata */ });
   try {
     aviso(`Procurando a sala ${codigo}...`);
-    const oferta = await new Promise((resolve, reject) => {
-      const prazo = setTimeout(() => reject(new Error("O celular da sala não respondeu. A sala ainda está aberta nele?")), PRAZO_LIGAR_MS);
+    const oferta = await Promise.race([desistencia, new Promise((resolve, reject) => {
+      const prazo = setTimeout(() => reject(new Error(ERRO_SALA_MUDA)), PRAZO_LIGAR_MS);
       sinal.on(S2C.LAN_SIGNAL, (d) => { if (d.tipo === "offer" && typeof d.sdp === "string") { clearTimeout(prazo); resolve(d); } });
       sinal.on(S2C.ERROR, (d) => { clearTimeout(prazo); reject(new Error(d.message || "Erro no servidor.")); });
       sinal.on("__fechou", () => { clearTimeout(prazo); reject(new Error("Caiu a conexão com o servidor.")); });
       sinal.enviar(C2S.LAN_JOIN, { code: codigo, name: nome });
-    });
+    })]);
     if (cancelado()) throw new Error("cancelado");
     aviso("Sala encontrada. Ligando os dois aparelhos...");
     pc = new RTCPeerConnection({ iceServers: ICE });
@@ -496,6 +543,7 @@ export async function entrarSalaWifi({ url, codigo, nome, aviso, cancelado = () 
     let prazo = 0;
     await Promise.race([
       canal.aberto,
+      desistencia,
       new Promise((_, reject) => { prazo = setTimeout(() => reject(new Error(ERRO_LIGAR)), PRAZO_LIGAR_MS); })
     ]).finally(() => clearTimeout(prazo));
     if (cancelado()) { canal.close(); throw new Error("cancelado"); }
@@ -504,6 +552,276 @@ export async function entrarSalaWifi({ url, codigo, nome, aviso, cancelado = () 
     try { if (pc) pc.close(); } catch (e2) { /* já fechado */ }
     throw e;
   } finally {
+    clearInterval(vigia);
     sinal.fechar();
+  }
+}
+
+/* No app, a sala pode estar noutro celular com o app (achada pela rede local,
+   sem internet) ou no site, num PC (achada pelo backend, por WebRTC). Procura
+   pelos dois caminhos ao mesmo tempo: o primeiro que ligar vale e o outro
+   desiste. Sem internet, o caminho do backend só falha calado. */
+function entrarSalaDupla({ url, codigo, nome, aviso, cancelado }) {
+  if (!url || typeof RTCPeerConnection !== "function") return entrarSalaNativa({ codigo, aviso, cancelado });
+  return new Promise((resolve, reject) => {
+    let acabou = false, falhas = 0, erroRede = null, erroWeb = null;
+    const desistiu = () => acabou || cancelado();
+    const acabar = (erro, canal) => {
+      if (acabou) { if (canal) { try { canal.close(); } catch (e) { /* já fechado */ } } return; }
+      acabou = true;
+      if (erro) reject(erro); else resolve(canal);
+    };
+    const falhou = (qual, e) => {
+      if (qual === "rede") erroRede = e; else erroWeb = e;
+      if (++falhas < 2) return;
+      if (cancelado()) { acabar(new Error("cancelado")); return; }
+      acabar(new Error(erroDasDuas(codigo, erroRede, erroWeb)));
+    };
+    entrarSalaNativa({ codigo, aviso, cancelado: desistiu })
+      .then((c) => acabar(null, c), (e) => falhou("rede", e));
+    // A rede local não achou e o backend nem respondeu ainda: é falta de
+    // internet (sala de PC deixa o servidor acordado, e ele responde em ~1 s).
+    // Não espera as ~48 s de tentativas dele para dar a resposta.
+    let noServidor = false;
+    const desistiuWeb = () => desistiu() || (erroRede !== null && !noServidor);
+    // Do backend só interessa o "achei": "acordando o servidor" e afins não
+    // dizem nada a quem pode estar sem internet de propósito.
+    const avisoWeb = (t) => {
+      if (/^Procurando a sala/.test(t)) noServidor = true;
+      else if (/^Sala encontrada/.test(t)) aviso(t);
+    };
+    entrarPeloBackend({ url, codigo, nome, cancelado: desistiuWeb, aviso: avisoWeb })
+      .then((c) => acabar(null, c), (e) => falhou("web", e));
+  });
+}
+
+// Os dois caminhos falharam: diz o que mais ajuda.
+function erroDasDuas(codigo, erroRede, erroWeb) {
+  const w = erroWeb && erroWeb.message || "";
+  // O backend achou a sala (é de um PC ou de um celular com internet), mas a
+  // ligação direta não fechou: esse é o problema, não o código.
+  if (w === ERRO_LIGAR || w === ERRO_SALA_MUDA) return w;
+  const r = erroRede && erroRede.message || "";
+  if (r === "Código inválido.") return r;
+  return erroSemSala(codigo);
+}
+
+// ═══════════════════ MESMO WI-FI sem internet (app Android) ═══════════════════
+//
+// O app abre a sala na rede local e acha a sala dos outros pelo código, sem o
+// backend (RedeLocal.java). As mensagens são as mesmas do WebRTC: o
+// MiniServidor e o jogo não sabem a diferença.
+
+const AVISO_REDE = "Sem internet também vale: os amigos entram pelo mesmo Wi-Fi ou pelo roteador deste celular (com o app). PC só entra com internet.";
+const AVISO_REDE_PC = "Vale para quem está no app e para quem está no site, no PC: todos no mesmo Wi-Fi.";
+const AVISO_REDE_PC_ESPERA = "Quem tem o app já pode entrar. Para o PC entrar, esperando o servidor...";
+const AVISO_SEM_REDE = "Este celular não está em nenhuma rede: ligue o Wi-Fi ou o roteador do celular para os amigos entrarem.";
+const erroSemSala = (codigo) => `Não achei a sala ${codigo}. Ela precisa estar aberta e os aparelhos no mesmo ` +
+  "Wi-Fi (ou no roteador do celular de quem criou). Se a sala é de um PC, este celular também precisa de internet.";
+
+const ouvintesNativos = new Map();   // id da ligação -> { msg(texto), caiu() }
+const esperaNativa = { chegou: null, abriu: null, falhou: null };
+
+if (NATIVO) {
+  // O app entrega os eventos em lote (RedeLocal.avisar).
+  window.__cfRede = (lote) => {
+    if (!Array.isArray(lote)) return;
+    for (const ev of lote) {
+      if (!ev || typeof ev !== "object") continue;
+      const id = Number(ev.id);
+      if (ev.t === "msg") {
+        const o = ouvintesNativos.get(id);
+        if (o) o.msg(String(ev.x));
+      } else if (ev.t === "caiu") {
+        const o = ouvintesNativos.get(id);
+        ouvintesNativos.delete(id);
+        if (o) o.caiu();
+      } else if (ev.t === "conexao") {
+        if (esperaNativa.chegou) esperaNativa.chegou(id);
+        else NATIVO.fechar(id);
+      } else if (ev.t === "abriu") {
+        if (esperaNativa.abriu) esperaNativa.abriu(id);
+        else NATIVO.fechar(id);
+      } else if (ev.t === "falhou") {
+        if (esperaNativa.falhou) esperaNativa.falhou(ev.motivo);
+      }
+    }
+  };
+  // A página recarregou: o que ficou aberto do lado nativo não tem mais dono.
+  try { NATIVO.pararTudo(); } catch (e) { /* ponte indisponível */ }
+}
+
+function ipsNativos() {
+  try {
+    const a = JSON.parse(NATIVO.ips() || "[]");
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+
+function criarSalaNativa({ url, aoMudar }) {
+  const estado = { codigo: "", aviso: "", erro: "", jogadores: [], comecou: false };
+  const mudou = () => {
+    estado.jogadores = srv.jogadores();
+    estado.comecou = !!(srv.room && srv.room.started);
+    if (aoMudar) aoMudar(estado);
+  };
+  const srv = new MiniServidor(mudou);
+  let parado = false;
+  // Situação do PC: "" = esta sala não recebe PC (app antigo, sem WebRTC);
+  // "esperando" = falta o backend; "ok" = o código do backend vale; "sem" =
+  // backend fora de alcance (sem internet): só quem tem o app entra.
+  let pc = "";
+
+  // Um convidado passou pelo código: vira um cliente da sala, igual ao do WebRTC.
+  const chegou = (id) => {
+    if (parado || srv.desligado) { NATIVO.fechar(id); return; }
+    let aberta = true;
+    const client = srv.novoCliente({
+      OPEN: ABERTO,
+      get readyState() { return aberta ? ABERTO : FECHADO; },
+      enviar(t) { if (aberta) NATIVO.enviar(id, t); },
+      cheio() { return NATIVO.cheio(id); },
+      close() { if (aberta) { aberta = false; NATIVO.fechar(id); } }
+    }, false);
+    ouvintesNativos.set(id, {
+      msg: (x) => srv.mensagem(client, x),
+      caiu: () => { aberta = false; srv.caiu(client); }
+    });
+    srv.avisar();
+  };
+  esperaNativa.chegou = chegou;
+
+  // 4 números, sem zero na frente.
+  const codigo = String(1000 + Math.floor(Math.random() * 9000));
+  let r = null;
+  try { r = JSON.parse(NATIVO.hostAbrir(codigo) || "null"); } catch (e) { r = null; }
+  if (r && r.ok) estado.codigo = codigo;
+  else estado.erro = (r && r.erro) || "Não deu para abrir a sala na rede deste celular.";
+
+  // Sem rede nenhuma a sala abre (dá para jogar contra os bots), mas ninguém
+  // entra: avisa, e o aviso troca sozinho quando o Wi-Fi ou o roteador ligar.
+  const avisoDaRede = () => {
+    if (!ipsNativos().length) return AVISO_SEM_REDE;
+    if (pc === "ok") return AVISO_REDE_PC;
+    if (pc === "esperando") return AVISO_REDE_PC_ESPERA;
+    return AVISO_REDE;
+  };
+  const reavisar = () => {
+    const a = avisoDaRede();
+    if (a !== estado.aviso) { estado.aviso = a; mudou(); }
+  };
+
+  // PC no mesmo Wi-Fi: com internet, a sala também se apresenta no backend, e
+  // o código que ele der passa a ser O código da sala (o app aceita os dois:
+  // quem já digitou o primeiro ainda entra). Sem internet a tentativa falha
+  // calada e fica o código próprio, que só o app enxerga.
+  let pararApresentacao = () => {};
+  if (r && r.ok && url && typeof RTCPeerConnection === "function" && typeof NATIVO.hostCodigoExtra === "function") {
+    pc = "esperando";
+    pararApresentacao = apresentarNoBackend(url, srv, {
+      codigo: (c) => {
+        if (parado || !/^\d{4}$/.test(c)) return;
+        let ok = false;
+        try { ok = NATIVO.hostCodigoExtra(c) === true; } catch (e) { ok = false; }
+        if (!ok) return;
+        pc = "ok"; estado.codigo = c; estado.aviso = avisoDaRede(); mudou();
+      },
+      aviso: () => {},
+      erro: () => { if (pc !== "ok") { pc = "sem"; reavisar(); } },
+      // Caiu a apresentação: volta ao código próprio (vale para o app) até o
+      // backend dar outro número
+      caiu: () => { pc = "esperando"; estado.codigo = codigo; estado.aviso = avisoDaRede(); mudou(); }
+    });
+  }
+  estado.aviso = avisoDaRede();
+  const vigia = setInterval(reavisar, 3000);
+
+  const parar = () => {
+    if (parado) return;
+    parado = true;
+    clearInterval(vigia);
+    pararApresentacao();
+    if (esperaNativa.chegou === chegou) esperaNativa.chegou = null;
+    try { NATIVO.hostParar(); } catch (e) { /* já fechada */ }
+    srv.desligarTudo();
+  };
+
+  const canal = new CanalLocal(srv, parar);
+  return { canal, estado, comecar: () => srv.comecar(), parar };
+}
+
+function entrarSalaNativa({ codigo, aviso, cancelado }) {
+  return new Promise((resolve, reject) => {
+    let acabou = false, vigia = 0;
+    const fim = (erro, canal) => {
+      if (acabou) return;
+      acabou = true;
+      clearInterval(vigia);
+      if (esperaNativa.abriu === abriu) esperaNativa.abriu = null;
+      if (esperaNativa.falhou === falhou) esperaNativa.falhou = null;
+      if (erro) reject(erro); else resolve(canal);
+    };
+    const abriu = (id) => {
+      if (acabou || cancelado()) { NATIVO.fechar(id); fim(new Error("cancelado")); return; }
+      fim(null, new CanalNativo(id));
+    };
+    const falhou = (motivo) => fim(new Error(motivo === "codigo" ? "Código inválido." : erroSemSala(codigo)));
+    esperaNativa.abriu = abriu;
+    esperaNativa.falhou = falhou;
+    vigia = setInterval(() => {
+      if (!cancelado()) return;
+      try { NATIVO.cancelarEntrada(); } catch (e) { /* já parou */ }
+      fim(new Error("cancelado"));
+    }, 250);
+    aviso(`Procurando a sala ${codigo} nesta rede...`);
+    try { NATIVO.entrar(codigo); } catch (e) { fim(new Error(erroSemSala(codigo))); }
+  });
+}
+
+// O "WebSocket" do convidado no app: a ligação com o celular da sala. Chega
+// aberta, e o anfitrião já manda o WELCOME: o que chegar antes de o jogo ligar
+// o onmessage fica guardado e é entregue na ordem.
+class CanalNativo {
+  constructor(id) {
+    this.id = id;
+    this.readyState = ABERTO;
+    this.bufferedAmount = 0;
+    this.onopen = this.onclose = this.onerror = null;
+    this._onmessage = null;
+    this._guardadas = [];
+    this._entregando = false;
+    ouvintesNativos.set(id, {
+      msg: (x) => {
+        if (this._onmessage && !this._guardadas.length) this._onmessage({ data: x });
+        else { this._guardadas.push(x); this._agendar(); }
+      },
+      caiu: () => this._fechou()
+    });
+  }
+  get onmessage() { return this._onmessage; }
+  set onmessage(fn) { this._onmessage = fn; this._agendar(); }
+  _agendar() {
+    if (this._entregando || !this._onmessage || !this._guardadas.length) return;
+    this._entregando = true;
+    setTimeout(() => {
+      this._entregando = false;
+      while (this._guardadas.length && this._onmessage && this.readyState === ABERTO) {
+        this._onmessage({ data: this._guardadas.shift() });
+      }
+    }, 0);
+  }
+  send(t) {
+    if (this.readyState === ABERTO) NATIVO.enviar(this.id, t);
+  }
+  close() {
+    if (this.readyState === FECHADO) return;
+    try { NATIVO.fechar(this.id); } catch (e) { /* já fechada */ }
+    this._fechou();
+  }
+  _fechou() {
+    if (this.readyState === FECHADO) return;
+    this.readyState = FECHADO;
+    ouvintesNativos.delete(this.id);
+    setTimeout(() => { if (this.onclose) this.onclose({}); }, 0);
   }
 }

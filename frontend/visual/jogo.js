@@ -865,7 +865,12 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
       bolaU = look.U;
     },
 
-    qualidade(nome) {
+    // `texturas: false` (o corte automático do celular, no meio da partida) não
+    // mexe na anisotropia: trocá-la obriga o three.js a reenviar as três
+    // texturas do gramado (1024², decodificando a imagem de novo), um tranco de
+    // ~100 ms no PC e mais no celular, bem no meio do lance. Só a troca pedida
+    // pelo jogador (F4) paga isso.
+    qualidade(nome, { texturas = true } = {}) {
       Q = QUALIDADE[nome] || Q;
       post.configure(Q);
       // No celular a torcida era a peça mais cara (8,7 ms no Redmi, ~500 mil
@@ -873,6 +878,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
       // arquibancada (ver buildCrowd), então 0,4 continua cheia de longe.
       arena.crowd.setDensity(direto ? Math.min(Q.torcida, 0.4) : Q.torcida);
       fx.fantasmas.limite = Q.fantasmas;
+      if (!texturas) return;
       const p = arena.M.FX_Pitch;
       for (const t of [p.map, p.normalMap, p.roughnessMap]) {
         if (t && t.anisotropy !== Q.aniso) { t.anisotropy = Q.aniso; t.needsUpdate = true; }

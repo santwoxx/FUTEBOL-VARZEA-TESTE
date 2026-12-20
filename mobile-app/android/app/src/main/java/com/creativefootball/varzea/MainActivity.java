@@ -4,17 +4,21 @@ import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 import com.google.android.gms.auth.api.signin.GoogleSignIn;
 import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.auth.api.signin.GoogleSignInClient;
@@ -36,9 +40,13 @@ public class MainActivity extends BridgeActivity {
     // volta. O token fica aqui ate o jogo pedir (loginPendente).
     private String loginPendente = null;
 
+    // Sala do MESMO WI-FI na rede local, sem internet (ponte CFRedeLocal).
+    private RedeLocal redeLocal;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        telaDeErroNoCertificado();
         // O Android pode ter fechado o app enquanto o navegador estava na frente:
         // nesse caso a volta do login chega aqui, no intent que reabre o app.
         guardarLoginDoNavegador(getIntent());
@@ -157,8 +165,18 @@ public class MainActivity extends BridgeActivity {
                         return s == null ? "" : s;
                     }
                 }, "AndroidNativeGoogleAuth");
+
+                // MESMO WI-FI sem internet: a sala e a busca na rede local (RedeLocal.java)
+                if (redeLocal == null) redeLocal = new RedeLocal(this, webView);
+                webView.addJavascriptInterface(redeLocal, "CFRedeLocal");
             }
         } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onDestroy() {
+        if (redeLocal != null) redeLocal.pararTudo();
+        super.onDestroy();
     }
 
     @Override
@@ -249,6 +267,31 @@ public class MainActivity extends BridgeActivity {
         }
         intent.setData(null);   // uma recriacao da tela nao entrega de novo
         return true;
+    }
+
+    // Quando o app carrega o jogo publicado (server.url), a falta de internet já
+    // abre a página do server.errorPath (sem-internet.html, dentro do APK). Mas o
+    // Capacitor não trata o certificado inválido: Wi-Fi com página de login
+    // (hotel, rodoviária), relógio do celular errado ou um antivírus no meio. A
+    // WebView ficava em branco. Aqui o certificado ruim do próprio site do jogo
+    // leva à mesma página; a conexão insegura nunca é aceita.
+    private void telaDeErroNoCertificado() {
+        final Bridge bridge = getBridge();
+        if (bridge == null) return;
+        bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
+                String erroUrl = bridge.getErrorUrl();
+                String servidor = bridge.getServerUrl();
+                String url = error != null ? error.getUrl() : null;
+                if (erroUrl == null || servidor == null || url == null) return;
+                String host = Uri.parse(url).getHost();
+                if (host != null && host.equalsIgnoreCase(Uri.parse(servidor).getHost())) {
+                    view.loadUrl(erroUrl);
+                }
+            }
+        });
     }
 
     private void avisarJs(String js) {

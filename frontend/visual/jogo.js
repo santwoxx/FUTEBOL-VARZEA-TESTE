@@ -20,7 +20,7 @@ import { FIELD, fresnelAdditive, clamp, damp, rand } from "./common.js";
 import { loadArena } from "./arena.js";
 import { createBallLook } from "./ball.js";
 import { Particles, Rings, Trail, makeRune, Lightning, FlashLights } from "./vfx.js";
-import { createPost } from "./post.js";
+import { createPost, createPostDireto } from "./post.js";
 
 const ENV_URL = new URL("../assets/visual/env/night_1k.hdr", import.meta.url).href;
 
@@ -182,8 +182,87 @@ class Fantasmas {
   }
 }
 
+// ───────────────────────── halos dos refletores ─────────────────────────
+// No desenho direto (celular) não há bloom, e o refletor vira um retângulo
+// branco chapado. Aqui cada lâmpada ganha um brilho macio: um ponto por
+// lâmpada, todos num draw call só, testando profundidade (quem passa na frente
+// tapa o brilho). O brilho some quando a câmera vê a lâmpada por trás.
+//
+// As lâmpadas vêm do Blender fundidas numa malha só: os centros saem das peças
+// conexas dela (vértices ligados por triângulo ou na mesma posição).
+function centrosDasPecas(malha) {
+  const g = malha.geometry, pos = g.attributes.position, idx = g.index, n = pos.count;
+  const pai = new Int32Array(n);
+  for (let i = 0; i < n; i++) pai[i] = i;
+  const raiz = (i) => { while (pai[i] !== i) { pai[i] = pai[pai[i]]; i = pai[i]; } return i; };
+  const une = (a, b) => { a = raiz(a); b = raiz(b); if (a !== b) pai[a] = b; };
+  if (idx) for (let i = 0; i + 2 < idx.count; i += 3) { une(idx.getX(i), idx.getX(i + 1)); une(idx.getX(i), idx.getX(i + 2)); }
+  const mesmaPos = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = `${Math.round(pos.getX(i) * 100)},${Math.round(pos.getY(i) * 100)},${Math.round(pos.getZ(i) * 100)}`;
+    const j = mesmaPos.get(k);
+    if (j === undefined) mesmaPos.set(k, i); else une(i, j);
+  }
+  const soma = new Map();
+  for (let i = 0; i < n; i++) {
+    const r = raiz(i);
+    let s = soma.get(r);
+    if (!s) { s = [0, 0, 0, 0]; soma.set(r, s); }
+    s[0] += pos.getX(i); s[1] += pos.getY(i); s[2] += pos.getZ(i); s[3]++;
+  }
+  malha.updateMatrixWorld(true);
+  return [...soma.values()].map((s) => V(s[0] / s[3], s[1] / s[3], s[2] / s[3]).applyMatrix4(malha.matrixWorld));
+}
+
+function criarHalos(arena, scene) {
+  let malha = null;
+  arena.root.traverse((o) => { if (!malha && o.isMesh && o.material === arena.M.FX_Lamp) malha = o; });
+  if (!malha) return null;
+  const centros = centrosDasPecas(malha);
+  if (!centros.length || centros.length > 400) return null;      // malha inesperada: melhor sem halo
+  const pos = new Float32Array(centros.length * 3), nor = new Float32Array(centros.length * 3);
+  centros.forEach((c, i) => {
+    pos.set([c.x, c.y, c.z], i * 3);
+    const d = V(-c.x, 0, -c.z).normalize();                        // as lâmpadas olham para o campo
+    nor.set([d.x, d.y, d.z], i * 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("aNor", new THREE.BufferAttribute(nor, 3));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uPx: { value: 800 }, uCor: { value: new THREE.Color(1.0, 0.93, 0.82) }, uI: { value: 1 }, uTam: { value: 18 } },
+    vertexShader: /* glsl */`
+      attribute vec3 aNor; uniform float uPx, uTam; varying float vK;
+      void main(){
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vec4 mv = viewMatrix * wp;
+        gl_Position = projectionMatrix * mv;
+        vK = smoothstep(-0.15, 0.45, dot(normalize(cameraPosition - wp.xyz), aNor));
+        gl_PointSize = vK > 0.0 ? clamp(uTam * uPx / -mv.z, 2.0, 256.0) : 0.0;
+      }`,
+    fragmentShader: /* glsl */`
+      uniform vec3 uCor; uniform float uI; varying float vK;
+      void main(){
+        vec2 q = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(q, q);
+        if (r2 > 1.0) discard;
+        // miolo (~1,4 m de raio) + auréola larga e fraca: o véu que o bloom
+        // deixava na cobertura em volta da fileira de refletores
+        float h = (exp(-r2 * 40.0) * 0.85 + exp(-r2 * 9.0) * 0.12 + exp(-r2 * 2.2) * 0.05) * (1.0 - r2);
+        gl_FragColor = vec4(uCor * h * vK * uI, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const pts = new THREE.Points(g, mat);
+  pts.frustumCulled = false; pts.renderOrder = 7; pts.userData.noAO = true;
+  scene.add(pts);
+  return pts;
+}
+
 // ───────────────────────── aplicação ─────────────────────────
-export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = "alto" }) {
+// `direto`: sem composer, a cena vai direto para a tela (celular; ver
+// createPostDireto em post.js). O canvas tem que ter nascido com antialias.
+export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = "alto", direto = false }) {
   const { U, arena, hdr } = kit;
   let Q = QUALIDADE[gfx] || QUALIDADE.alto;
   const Q0 = Q;
@@ -220,9 +299,11 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   const rim2 = new THREE.DirectionalLight(0xffdcc0, 0.75); rim2.position.set(-22, 34, 46);
   scene.add(rim, rim2);
 
-  const post = createPost(renderer, scene, camera, { gtao: Q.gtao });
+  const post = direto ? createPostDireto(renderer, scene, camera) : createPost(renderer, scene, camera, { gtao: Q.gtao });
   post.configure(Q);
   post.syncSize();
+  // Sem bloom, os refletores ganham halo próprio (ver criarHalos).
+  const halos = direto ? criarHalos(arena, scene) : null;
 
   // efeitos
   const fx = {
@@ -656,11 +737,11 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
 
   // ───── API ─────
   const api = {
-    U, arena, post, fx,
+    U, arena, post, fx, halos,
     get qualidadeAtual() { return Q; },
     // Para inspeção pelo console (window.cfVisual.api.depurar): estado interno
     // e o efeito de gol sob demanda. Não mexe em nada do jogo.
-    depurar: { S, B, gol: (time = 0) => gol(time, B.p) },
+    depurar: { S, B, gol: (time = 0) => gol(time, B.p), renderer, scene, camera },
     // Cor de energia dos dois times (a mesma das linhas, do rastro e do gol):
     // os personagens anime usam nas linhas de energia do uniforme.
     coresTimes() { return S.cores; },
@@ -823,6 +904,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
       P.uFlashColor.value.copy(S.cores[Math.max(0, S.timeHeroi)]).lerp(BRANCO, 0.6);
       const px = renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
       fx.parts.mat.uniforms.uPx.value = px; arena.phones.material.uniforms.uPx.value = px;
+      if (halos) halos.material.uniforms.uPx.value = px;
     },
   };
   api.qualidade(gfx);

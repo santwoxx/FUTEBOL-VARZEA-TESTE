@@ -141,3 +141,130 @@ export function createPost(renderer, scene, camera, { gtao: withGTAO = true } = 
   };
   return api;
 }
+
+// ───────────────────────── caminho direto (celular) ─────────────────────────
+// Numa GPU de celular (por blocos: Mali, Adreno, PowerVR) cada passada de tela
+// cheia do composer é uma ida e volta à memória, e o bloom sozinho é uma dúzia
+// delas. Medido no Redmi Note 14S (Mali-G57): o bloom custava ~9 ms por quadro.
+//
+// Aqui a cena vai direto para a tela, com o MSAA do próprio canvas (numa GPU por
+// blocos ele resolve dentro do bloco, quase de graça) no lugar do FXAA, que
+// borra. O que a passada Final fazia vira:
+//  - grade de cor (curva em S + saturação) dentro do tone mapping de cada
+//    material: renderer.toneMapping = CustomToneMapping, que é o AgX + a grade;
+//  - shaders próprios que escreviam cor linear crua (a arena, os efeitos) ganham
+//    o mesmo tone mapping e a codificação sRGB no fim, como os materiais do three;
+//  - vinheta e clarão de gol num quadrado de tela cheia que só MISTURA com o que
+//    já está na tela (sem ler a imagem como textura).
+// Ficam de fora o soco radial, a aberração e o grão: precisam ler a imagem.
+
+let gradeInstalada = null;
+// Troca o CustomToneMapping do three (que por padrão não faz nada) pelo AgX
+// seguido da mesma grade da passada Final, aplicada como lá: sobre a cor já
+// codificada para a tela. Vale para todo programa compilado depois disto com
+// renderer.toneMapping = CustomToneMapping. Devolve false se o trecho do shader
+// mudou de cara (outra versão do three): aí o jogo fica no AgX puro.
+export function instalarGrade(contraste = 0.42, saturacao = 1.18) {
+  if (gradeInstalada !== null) return gradeInstalada;
+  const alvo = "vec3 CustomToneMapping( vec3 color ) { return color; }";
+  const chunk = THREE.ShaderChunk.tonemapping_pars_fragment;
+  if (!chunk.includes(alvo)) return (gradeInstalada = false);
+  const c = contraste.toFixed(4), s = saturacao.toFixed(4);
+  THREE.ShaderChunk.tonemapping_pars_fragment = chunk.replace(alvo, /* glsl */`
+vec3 cfParaTela( vec3 c ) { return mix( 1.055 * pow( c, vec3( 0.41666 ) ) - 0.055, 12.92 * c, vec3( lessThanEqual( c, vec3( 0.0031308 ) ) ) ); }
+vec3 cfDaTela( vec3 c ) { return mix( pow( c * 0.9478672986 + 0.0521327014, vec3( 2.4 ) ), c * 0.0773993808, vec3( lessThanEqual( c, vec3( 0.04045 ) ) ) ); }
+vec3 CustomToneMapping( vec3 color ) {
+	vec3 c = cfParaTela( AgXToneMapping( color ) );
+	c = mix( c, c * c * ( 3.0 - 2.0 * c ), ${c} );
+	float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+	c = clamp( mix( vec3( l ), c, ${s} ), 0.0, 1.0 );
+	return cfDaTela( c );
+}`);
+  return (gradeInstalada = true);
+}
+
+// Os ShaderMaterial da arena e dos efeitos escrevem cor linear em HDR e contam
+// com o OutputPass do composer para o tone mapping e o sRGB. Sem composer, o
+// main() original vira uma função e um main() novo aplica os dois no fim, como
+// os materiais do three fazem. Quem já inclui <tonemapping_fragment> (o anime)
+// e quem marca userData.cfCru (a vinheta) ficam como estão.
+let shaderEnvolvido = false;
+const RE_MAIN = /void\s+main\s*\(\s*(void)?\s*\)/;
+export function envolverShaders() {
+  if (shaderEnvolvido) return;
+  shaderEnvolvido = true;
+  const proto = THREE.ShaderMaterial.prototype;
+  const antes = proto.onBeforeCompile;
+  proto.onBeforeCompile = function (sh, r) {
+    antes.call(this, sh, r);
+    if (this.isRawShaderMaterial || this.userData.cfCru) return;
+    const fs = sh.fragmentShader;
+    if (fs.includes("tonemapping_fragment") || fs.includes("colorspace_fragment") || !RE_MAIN.test(fs)) return;
+    sh.fragmentShader = fs.replace(RE_MAIN, "void cfMainOriginal()") +
+      "\nvoid main() {\n\tcfMainOriginal();\n\t#include <tonemapping_fragment>\n\t#include <colorspace_fragment>\n}\n";
+  };
+}
+
+export function createPostDireto(renderer, scene, camera) {
+  const gradeOk = instalarGrade();
+  envolverShaders();
+  renderer.toneMapping = gradeOk ? THREE.CustomToneMapping : THREE.AgXToneMapping;
+
+  // Mesmos nomes da passada Final: o jogo escreve neles sem saber o caminho.
+  const U = {
+    uTime: { value: 0 }, uAberr: { value: 0 }, uPunch: { value: 0 },
+    uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uVig: { value: 0.55 }, uGrain: { value: 0 },
+    uRes: { value: new THREE.Vector2(1, 1) }, uContrast: { value: 0.42 }, uSat: { value: 1.18 },
+  };
+  // Uma mistura só faz as duas coisas: tela = clarão·f + tela·vinheta·(1−f).
+  // A cor sai em rgb, o fator que multiplica a tela sai em alfa (ONE, SRC_ALPHA).
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uVig: U.uVig, uFlash: U.uFlash, uFlashColor: U.uFlashColor },
+    vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: /* glsl */`
+      varying vec2 vUv; uniform float uVig, uFlash; uniform vec3 uFlashColor;
+      void main(){
+        vec2 c = vUv - 0.5;
+        float v = smoothstep(0.9, 0.22, length(c * vec2(1.0, 0.82)));
+        float f = clamp(uFlash, 0.0, 1.0);
+        gl_FragColor = vec4(uFlashColor * f, mix(1.0, v, uVig) * (1.0 - f));
+      }`,
+    depthTest: false, depthWrite: false, transparent: true, toneMapped: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  });
+  mat.userData.cfCru = true;
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+  quad.frustumCulled = false;
+  const camada = new THREE.Scene();
+  camada.add(quad);
+  const camQuad = new THREE.Camera();
+
+  const api = {
+    direto: true, gradeOk,
+    composer: null, gtao: null, bloom: null, final: { uniforms: U }, U,
+    quality: 1,
+    setQuality() {},
+    configure() {},
+    syncSize() {
+      const pr = renderer.getPixelRatio();
+      U.uRes.value.set(innerWidth * pr, innerHeight * pr);
+    },
+    resize() {
+      renderer.setSize(innerWidth, innerHeight, false);
+      api.syncSize();
+    },
+    render() {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      if (U.uVig.value > 0.001 || U.uFlash.value > 0.002) {
+        const ac = renderer.autoClear;
+        renderer.autoClear = false;
+        renderer.render(camada, camQuad);
+        renderer.autoClear = ac;
+      }
+    },
+  };
+  return api;
+}

@@ -78,7 +78,14 @@ export function fresnelAdditive({ color = [0.2, 0.7, 1], power = 2.2, inflate = 
         // (um quadro inteiro preto quando nasce um fantasma de drible).
         float fr = pow(max(1.0 - abs(dot(normalize(vNView), normalize(vPView))), 0.0), uPower);
         float scan = 0.75 + 0.25 * sin(vPView.y * 40.0 - uTime * 18.0);
-        gl_FragColor = vec4(uColor * (uBase + fr * 1.6) * scan * uOpacity, 1.0);`);
+        gl_FragColor = vec4(uColor * (uBase + fr * 1.6) * scan * uOpacity, 1.0);
+        // Escrito depois do tone mapping do material: no composer (alvo linear)
+        // os dois abaixo não fazem nada; no desenho direto (celular) eles levam
+        // a cor para a tela como nos outros materiais.
+        #if defined( TONE_MAPPING )
+          gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );
+        #endif
+        gl_FragColor = linearToOutputTexel( gl_FragColor );`);
   };
   m.customProgramCacheKey = () => "fresnelAdd";
   return m;

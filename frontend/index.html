@@ -710,6 +710,20 @@ html.cfMovel .btnActionMain::after{content:"";position:absolute;inset:-5px -16px
 html.cfMovel .kLabel.longo{font-size:9.5px;letter-spacing:.3px}
 /* As letras do teclado (ESQ, E/Q, SHIFT...) não dizem nada no celular */
 html.cfMovel .kBadge{display:none}
+/* Tudo o que é de PC (teclas, mouse, atalhos do navegador) some no celular; o
+   texto escrito para o toque (.soCel) some no PC. "display:none" tira também o
+   trabalho de layout e pintura desses pedaços. */
+html.cfMovel .soPC{display:none !important}
+html:not(.cfMovel) .soCel{display:none !important}
+/* No app (Capacitor) o jogo já abre em tela cheia: o botão não teria o que fazer */
+html.cfApp #btnFullscreenLobby, html.cfApp #btnSystemFullscreen, html.cfApp #hudFullscreenBtn,
+html.cfApp .secaoTelaCheia{display:none !important}
+/* A mira no centro da tela é a do mouse. No celular o chute de linha mira pelo
+   arraste (seta do gesto); a mira só fica para o goleiro, que repõe com ela. */
+html.cfMovel #crosshairWrap.semMira{visibility:hidden}
+/* Sem a lista de teclas, a seção da voz abre o painel: o traço dela duplicaria
+   o do título */
+html.cfMovel #systemModal .keybindGrid + div{border-top:none !important;margin-top:0 !important;padding-top:0 !important}
 /* PEDIR BOLA desce para o lugar do PIQUE: a grade fica em escada, sem buraco */
 html.cfMovel .btnCall{grid-row:2;height:56px}
 /* Com a bola, o botão vermelho vira o lugar óbvio para começar o arraste */
@@ -3056,6 +3070,10 @@ html.cfMovel .celebrationWheelNode .nodeKey { display: none; }
 #btnOpenCustomizer, #btnPlayTraining, #btnOpenControls, #btnOpenDonate{ --hx-c:10px; border-radius:0; }
 #btnOpenCustomizer .itemText, #btnPlayTraining .itemText,
 #btnOpenControls .itemText, #btnOpenDonate .itemText{ letter-spacing:.12em; font-weight:700; }
+/* "PERSONALIZAÇÃO" é a palavra mais longa do rail: com o espaçamento de .12em
+   ela passava da largura do ladrilho no celular deitado e aparecia cortada
+   ("ERSONALIZAÇÃ"). Só ela perde o espaçamento extra. */
+#btnOpenCustomizer .itemText{ letter-spacing:0; }
 
 /* painel de jogo: a ação principal é a única coisa preenchida de energia */
 #btnPlayMatch, #btnPlayRanked{ --hx-c:14px; border-radius:0; }
@@ -3377,7 +3395,7 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
 
   <!-- Rodapé com Dicas de Atalhos -->
   <div class="lobbyBottomBar">
-    <div class="lobbyKeyHints">
+    <div class="lobbyKeyHints soPC">
       <div class="lobbyKeyHint">
         <span class="lobbyKeyBadge">A / E</span>
         <span>Alternar Abas</span>
@@ -3403,11 +3421,11 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
       <button class="closeCustomBtn" id="btnCloseSystem">✕</button>
     </div>
     
-    <div style="margin-bottom:12px;font-size:12px;color:rgba(255,255,255,0.7)">
+    <div class="soPC" style="margin-bottom:12px;font-size:12px;color:rgba(255,255,255,0.7)">
       Clique na tecla atual para remapear. Pressione a nova tecla no teclado.
     </div>
 
-    <div class="keybindGrid" id="keybindGrid">
+    <div class="keybindGrid soPC" id="keybindGrid">
       <!-- Generated via JS -->
     </div>
 
@@ -3431,7 +3449,7 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
         <button class="visualModeBtn" data-visualmode="futurista" type="button">Completo · Arena 2077</button>
         <button class="visualModeBtn" data-visualmode="leve" type="button">Leve · Desempenho</button>
       </div>
-      <div id="visualModeHint">Trocar recarrega a página. A qualidade gráfica (Ultra / Alto / Médio / Baixo) continua no <b>F4</b>.</div>
+      <div id="visualModeHint">Trocar recarrega a página.<span class="soPC"> A qualidade gráfica (Ultra / Alto / Médio / Baixo) continua no <b>F4</b>.</span><span class="soCel"> A resolução se ajusta sozinha ao aparelho.</span></div>
     </div>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12)">
@@ -3459,12 +3477,15 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
       </div>
     </div>
 
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12)">
+    <div class="secaoTelaCheia" style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12)">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div>
-          <div style="font-family:'Teko',sans-serif;font-size:22px;color:#ffd700;letter-spacing:1px">TELA CHEIA & ANTI-FECHAMENTO</div>
-          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">
+          <div style="font-family:'Teko',sans-serif;font-size:22px;color:#ffd700;letter-spacing:1px">TELA CHEIA<span class="soPC"> & ANTI-FECHAMENTO</span></div>
+          <div class="soPC" style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">
             Bloqueia atalhos acidentais do navegador (Ctrl+W, F5, Tab) enquanto joga.
+          </div>
+          <div class="soCel" style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">
+            Esconde as barras do navegador durante o jogo.
           </div>
         </div>
         <button id="btnSystemFullscreen" class="lobbyFullscreenBtn" type="button" style="margin-left:10px">
@@ -3472,14 +3493,14 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
           <span class="fsBtnLabel">TELA CHEIA</span>
         </button>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:10px;background:rgba(0,240,180,0.08);border:1px solid rgba(0,240,180,0.25);border-radius:8px;padding:8px 12px;font-size:11px;color:#00f0b8">
+      <div class="soPC" style="display:flex;align-items:center;gap:8px;margin-top:10px;background:rgba(0,240,180,0.08);border:1px solid rgba(0,240,180,0.25);border-radius:8px;padding:8px 12px;font-size:11px;color:#00f0b8">
         <span style="display:inline-flex;font-size:15px;color:#00f0b4"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.5v5.8c0 4.6 3.1 8.6 7.5 10.2 4.4-1.6 7.5-5.6 7.5-10.2V5.5z"/><path d="m8.8 12 2.2 2.2 4.4-4.4"/></svg></span>
         <span>Proteção de navegador ativa: atalhos como <b>Ctrl+W</b> e <b>F5</b> não fecham o jogo.</span>
       </div>
     </div>
 
     <div style="margin-top:20px;display:flex;justify-content:flex-end">
-      <button id="btnResetKeybinds" style="background:transparent;border:1px solid rgba(255,255,255,0.3);color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;margin-right:10px;font-family:'Outfit'">Padrão</button>
+      <button id="btnResetKeybinds" class="soPC" style="background:transparent;border:1px solid rgba(255,255,255,0.3);color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;margin-right:10px;font-family:'Outfit'">Padrão</button>
       <button id="btnSaveKeybinds" style="background:#ffd700;color:#000;border:none;padding:8px 24px;border-radius:8px;font-family:'Outfit';font-weight:bold;cursor:pointer">Salvar</button>
     </div>
   </div>
@@ -3544,7 +3565,7 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
     </div>
 
     <!-- Grid Rápido dos 10 Times Clássicos -->
-    <div class="matchSetupTeamsListTitle" id="matchSetupGridTitle">CLIQUE NO TIME PARA DEFINIR O SEU TIME (CASA):</div>
+    <div class="matchSetupTeamsListTitle" id="matchSetupGridTitle"><span class="soPC">CLIQUE</span><span class="soCel">TOQUE</span> NO TIME PARA DEFINIR O SEU TIME (CASA):</div>
     <div class="matchSetupGrid" id="matchSetupGrid">
       <!-- 10 Times gerados dinamicamente via JS -->
     </div>
@@ -3622,8 +3643,9 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
       <label>Voz do time</label>
       <button class="mpBtn mpBtnMic" id="mpBtnMic">LIBERAR MICROFONE</button>
       <div class="mpMicHint" id="mpMicHint">
-        Na partida, segure <b>T</b> para falar com seu time e aperte <b>M</b> para travar o
-        microfone aberto. Libere aqui e o navegador não vai te interromper no meio do jogo.
+        <span class="soPC">Na partida, segure <b id="mpMicTecla">B</b> para falar com seu time (a tecla e o modo
+        "sempre aberto" ficam em Sistema).</span><span class="soCel">Na partida, segure o botão do microfone para falar
+        com seu time.</span> Libere aqui e o navegador não vai te interromper no meio do jogo.
       </div>
     </div>
 
@@ -3902,7 +3924,7 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
       <div class="customSection">
         <label>Dica em Campo</label>
         <div style="font-size:12px;line-height:1.5;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.05);padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.1)">
-          Em campo, aperte <b>[ V ]</b> ou toque no botão de comemoração para abrir a roda rápida ou trocar sua comemoração a qualquer momento!
+          Em campo, <span class="soPC">aperte <b>[ V ]</b> ou </span>toque no botão de comemoração para abrir a roda rápida ou trocar sua comemoração a qualquer momento!
         </div>
       </div>
     </div>
@@ -4141,7 +4163,7 @@ body.emIntro #start, body.emIntro #hud{opacity:0 !important;pointer-events:none 
     </div>
   </div>
 
-  <div class="introSkipHint" id="introSkipBtn">Pressione ESPAÇO ou clique para Iniciar Agora</div>
+  <div class="introSkipHint" id="introSkipBtn"><span class="soPC">Pressione ESPAÇO ou clique para Iniciar Agora</span><span class="soCel">Toque para iniciar agora</span></div>
 </div>
 
 <!-- ═══════════ RODA CIRCULAR MINIMALISTA DE COMEMORAÇÕES (NO CANTO DA TELA) ═══════════ -->
@@ -5278,6 +5300,10 @@ const EH_CELULAR = (() => {
   } catch(e){ return false; }
 })();
 if(EH_CELULAR) document.documentElement.classList.add("cfMovel");
+try {
+  if(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform())
+    document.documentElement.classList.add("cfApp");
+} catch(e){}
 window.cfCelular = EH_CELULAR;
 const GFX_PADRAO_CELULAR = "medio";
 
@@ -5312,6 +5338,22 @@ try {
 } catch(e){}
 const VISUAL_FUTURISTA = VIS.modo === "futurista";
 window.cfVisual = VIS;   // inspeção pelo console (só leitura do estado do visual)
+/* Celular no visual completo: a cena vai direto para a tela, sem o composer
+   (bloom + FXAA + passada final), com o MSAA do próprio canvas. Numa GPU de
+   celular cada passada de tela cheia custa caro e o FXAA borra; o MSAA resolve
+   dentro do bloco da GPU, quase de graça. Ver createPostDireto (visual/post.js).
+   Teste: ?direto=1 força, ?direto=0 volta ao composer. */
+const RENDER_DIRETO = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("direto");
+    if(q === "1") return VISUAL_FUTURISTA;
+    if(q === "0") return false;
+  } catch(e){}
+  return EH_CELULAR && VISUAL_FUTURISTA;
+})();
+/* Piso de resolução do 3D no celular, em pixels por pixel CSS. Abaixo de 1 a
+   imagem é esticada na tela e borra; antes de chegar nele o jogo corta efeitos. */
+const GFX_PISO_PR = 1.0;
 // Trailer de abertura (montado lá embaixo, perto do arranque). Fica aqui em cima
 // porque o laço de quadro consulta INTRO.ativa no modo "menu".
 const INTRO = { planejada: false, ativa: false, quadro: null, iniciar: null, encerrar: null, aoTerminar: (fn) => fn() };
@@ -5323,9 +5365,10 @@ scene.fog = new THREE.FogExp2(0x0b1028, 0.005);
 
 const camera = new THREE.PerspectiveCamera(54, innerWidth/innerHeight, .1, 450);
 const renderer = new THREE.WebGLRenderer({
-  // No futurista a cena vai para um composer e o antisserrilhado é SMAA/FXAA no
-  // fim da cadeia: o MSAA do canvas seria memória paga e nunca vista.
-  antialias: GFX.aa && !VISUAL_FUTURISTA,
+  // No futurista do PC a cena vai para um composer e o antisserrilhado é
+  // SMAA/FXAA no fim da cadeia: o MSAA do canvas seria memória paga e nunca
+  // vista. No desenho direto (celular) o MSAA do canvas É o antisserrilhado.
+  antialias: RENDER_DIRETO ? (new URLSearchParams(location.search).get("aa") !== "0") : (GFX.aa && !VISUAL_FUTURISTA),
   powerPreference: "high-performance",
   stencil: false,               // nada no jogo usa stencil: economiza banda de framebuffer
   depth: true
@@ -5345,10 +5388,18 @@ document.querySelector("#game").appendChild(renderer.domElement);
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 const gfxAniso = () => Math.min(GFX.aniso, MAX_ANISO);
 
+// Menor escala que o governador pode usar. No celular, nunca abaixo de
+// GFX_PISO_PR pixels por pixel CSS: no Redmi Note 14S o "medio" ia a 0,58 de
+// 1,25 = 618×278 esticados numa tela de 2400×1080, e era isso que borrava.
+function gfxEscalaMin(){
+  if(!EH_CELULAR) return GFX.minScale;
+  return Math.max(GFX.minScale, Math.min(1, GFX_PISO_PR / PR_BASE));
+}
 // Aplica um fator de resolução sem recriar o contexto. `setPixelRatio` já
 // redimensiona o drawing buffer; o CSS do canvas continua em 100% da janela.
-function gfxAplicarEscala(s){
-  const novo = clamp(s, GFX.minScale, 1);
+// `livre`: só para medir (cfGfx.travar), passa por cima do piso.
+function gfxAplicarEscala(s, livre){
+  const novo = clamp(s, livre ? 0.3 : gfxEscalaMin(), 1);
   if(Math.abs(novo - gfxScale) < 0.02) return;
   gfxScale = novo;
   renderer.setPixelRatio(PR_BASE * gfxScale);
@@ -5361,13 +5412,16 @@ let gfxTravada = false;
 window.cfGfx = {
   travar(s){
     gfxTravada = s != null;
-    if(gfxTravada){ gfxScale = -1; gfxAplicarEscala(s); }
+    if(gfxTravada){ gfxScale = -1; gfxAplicarEscala(s, true); }
   },
   // Teto de pixels do preset (o 100% da escala), só para medir.
-  teto(pr){ const s = gfxScale; PR_BASE = Math.min(devicePixelRatio || 1, pr); gfxScale = -1; gfxAplicarEscala(s); },
+  teto(pr){ const s = gfxScale; PR_BASE = Math.min(devicePixelRatio || 1, pr); gfxScale = -1; gfxAplicarEscala(s, true); },
   get preset(){ return GFX_NOME; },
   get escala(){ return gfxScale; },
   get prBase(){ return PR_BASE; },
+  get escalaMin(){ return gfxEscalaMin(); },
+  get direto(){ return RENDER_DIRETO; },
+  get governador(){ return { teste: fpsHist.teste, inutilAte: fpsHist.inutilAte, desfeitas: fpsHist.desfeitas }; },
 };
 
 /* ═══════════════ AGRUPADOR DE GEOMETRIA ESTÁTICA (STATIC BATCHING) ═══════════════
@@ -8042,7 +8096,8 @@ const PERNA_CRIA = { quadrilY: 1.05, quadrilZ: 0, ganho: 1,
 function passadaEstado(c){
   if(c._passada) return c._passada;
   const perna = () => ({ apoio: false, wx: 0, wz: 0, ux: 0, uy: 0, uz: 0, temP0: false, p0x: 0, p0y: 0, p0z: 0, solta: false, yawPe: 0, th: 0, thS: 0, dS: undefined, passo: null,
-    fA: 0, fHx: 0, fHz: 0, fWx: 0, fWz: 0, fy: 0, fq: new THREE.Quaternion(), pend: false, pLx: 0, pLz: 0 });
+    fA: 0, fHx: 0, fHz: 0, fWx: 0, fWz: 0, fy: 0, fq: new THREE.Quaternion(), pend: false, pLx: 0, pLz: 0,
+    nBal: 0, sBal: -1 });   // nº do balanço (conta a cada saída do pé) e onde ele está (-1 = no apoio): o drible lê
   c._passada = { vg: 0, yawAnt: c.root.rotation.y, giro: 0, vAnt: 0, acel: 0, banco: 0, modo: "", locoN: -1, D: null, espera: 0, pernas: [perna(), perna()] };
   return c._passada;
 }
@@ -8077,7 +8132,14 @@ function passadaIK(tx, ty, tz, L1, L2){
   const ck = clamp((d * d - L1 * L1 - L2 * L2) / (2 * L1 * L2), -1, 1);
   const k = Math.acos(ck);
   const Y = -(L1 + L2 * ck), Z = -L2 * Math.sin(k);
-  const c = Math.asin(clamp(tx / Math.max(1e-6, -Y), -1, 1));
+  // Abertura da coxa: com o joelho muito dobrado (calcanhar no alto) o
+  // comprimento da perna no eixo dela (-Y) fica quase zero e qualquer desvio
+  // de lado virava 90° de abertura num quadro. Até 0,35 é o valor exato (a
+  // corrida fica igual); acima satura suave em 0,7.
+  let kc = tx / Math.max(1e-6, -Y);
+  const ka = Math.abs(kc);
+  if(ka > 0.35) kc = Math.sign(kc) * (0.35 + 0.35 * Math.tanh((ka - 0.35) / 0.35));
+  const c = Math.asin(kc);
   let a = Math.atan2(tz, ty) - Math.atan2(Z, Y * Math.cos(c));
   if(a > Math.PI) a -= TAU; else if(a <= -Math.PI) a += TAU;
   PASSADA_IK.a = a; PASSADA_IK.c = c; PASSADA_IK.k = k;
@@ -8244,7 +8306,7 @@ function passadaIniciar(char, st, D){
     passadaParaMundo(char, p.x, p.z, P);
     P.yawPe = yaw; P.passo = null; P.th = 0; P.thS = 0; P.pend = false; P.phiAnt = undefined; P.dS = undefined;
     if(i === sai){
-      P.apoio = false; P.temP0 = true; P.p0x = p.x; P.p0y = p.y; P.p0z = p.z;
+      P.apoio = false; P.temP0 = true; P.p0x = p.x; P.p0y = p.y; P.p0z = p.z; P.nBal = (P.nBal | 0) + 1;
       P.solta = alto[i] < 0.02;                          // estava no chão: sobe no lugar
       if(!P.solta) P.thS = passadaPitchPe(char, i);      // o balanço parte da inclinação que o pé tem
       P.dS = phiS;                                       // o balanço começa aqui (no meio dele, correndo)
@@ -8406,6 +8468,7 @@ function animarPassada(char, dt, vH, b, eLocal){
   const D = char.pernaDims || PERNA_CRIA;
   const esc = char.root.scale.x || 1;
   const yaw = char.root.rotation.y, cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const DR = char._drib;   // drible em andamento (ver DRIBLES): truque por cima da passada
   // velocidade no referencial do corpo, unidades do root
   const vxl = (char.vel.x * cy - char.vel.z * sy) / esc;
   const vzl = (char.vel.x * sy + char.vel.z * cy) / esc;
@@ -8427,23 +8490,28 @@ function animarPassada(char, dt, vH, b, eLocal){
   const mx = andando ? vxl / vr : 0, mz = andando ? vzl / vr : 1;
   const frente = Math.max(0, mz);
   // inclina para dentro da curva (aceleração centrípeta v·ω; g ~12 u/s² no mundo)
-  st.banco = clamp(-0.35 * Math.atan(vH * st.giro / 12), -0.17, 0.17) * frente;
+  // (na roleta o corpo gira sobre os pés: aquele giro não é curva)
+  st.banco = clamp(-0.35 * Math.atan(vH * st.giro / 12), -0.17, 0.17) * frente * (DR ? 1 - DR.wGiro : 1);
 
   const ciclo = G.f * 0.5, T = 1 / ciclo;
-  char.runPhase = (char.runPhase + dt * ciclo * TAU) % TAU;
+  // o drible acerta a cadência por poucos décimos (DR.ritmo) para o balanço
+  // do truque cair no instante da jogada
+  char.runPhase = (char.runPhase + dt * ciclo * TAU * (DR ? DR.ritmo : 1)) % TAU;
   const fase = char.runPhase / TAU;
+  st.ciclo = ciclo;
 
   // ── apoio: comprimento que a perna alcança e onde o pé toca ──
   const L1 = D.coxa, L2 = D.canela, H0 = L1 + L2 + D.tornozelo;
   const Cc = passadaContato(D, G, vr, mz, frente);
-  const thTD = Cc.thTD, thTO = Cc.thTO, larg = Cc.larg, Lc = Cc.Lc, dEf = Cc.dEf, aTD = Cc.aTD;
+  const thTD = Cc.thTD, thTO = Cc.thTO, larg = Cc.larg + (DR ? DR.larg : 0), Lc = Cc.Lc, dEf = Cc.dEf, aTD = Cc.aTD;
+  st.dEf = dEf;
 
   // ── quadril: altura, giro e queda lateral ──
   const f1 = (fase + 0.75) % 1;                       // perna 1: 0 = pisou
   const psi = ((2 * (f1 - dEf * 0.5)) % 1 + 1) % 1;   // 0 = meio do apoio de qualquer perna
   const hJ = H0 - G.queda - G.onda * Math.cos(TAU * psi);
   const yQ = hJ - D.junta[1][1];
-  const yQuadril = passadaLerp(char.hips.position.y, 1.05 + (yQ - D.quadrilY) / D.ganho, b);
+  const yQuadril = passadaLerp(char.hips.position.y, 1.05 + (yQ - D.quadrilY - (DR ? DR.queda : 0)) / D.ganho, b);
   // voltando de uma ação, o quadril vai da altura em que ela terminou à da
   // passada aos poucos (SAIDA_ACAO): com a perna quase esticada no fim do
   // chute, 3 cm de quadril dobravam o joelho 0,4 rad num quadro
@@ -8474,8 +8542,9 @@ function animarPassada(char, dt, vH, b, eLocal){
     const volta = P.phiAnt !== undefined && phi < P.phiAnt - 0.5;
     P.phiAnt = phi;
     const apoio = P.apoio ? phi < dEf : (P.dS === undefined ? phi < dEf : volta);
-    let tx, ty, tz, th = 0, s = 0, dY = 0;
+    let tx, ty, tz, th = 0, s = 0, dY = 0, pDr = 0;
     if(apoio){
+      P.sBal = -1;
       const u = Math.min(1, phi / dEf), sAp = aTD - u * Lc;
       // onde o pé estaria agora em linha reta; o de verdade fica preso no mundo
       const ax0 = xc + lado * larg + mx * sAp, az0 = zJ + mz * sAp;
@@ -8511,7 +8580,7 @@ function animarPassada(char, dt, vH, b, eLocal){
       P.ux = tx; P.uy = ty; P.uz = tz; P.temP0 = false; P.th = th;
       passadaGuardar(char, P, tx, tz, ty, tx, tz, P.pend ? 0 : 1);
     } else {
-      if(P.apoio){ P.apoio = false; P.p0x = P.ux; P.p0y = P.uy; P.p0z = P.uz; P.temP0 = true; P.solta = true; P.thS = P.th; P.dS = phi; }
+      if(P.apoio){ P.apoio = false; P.p0x = P.ux; P.p0y = P.uy; P.p0z = P.uz; P.temP0 = true; P.solta = true; P.thS = P.th; P.dS = phi; P.nBal = (P.nBal | 0) + 1; }
       // s: 0 quando o pé sai do chão, 1 quando pisa. Conta a partir da fase em
       // que este balanço começou (P.dS), não do apoio de agora: o apoio muda com
       // a velocidade (na arrancada encurta de uma vez) e o pé pulava para a
@@ -8540,7 +8609,15 @@ function animarPassada(char, dt, vH, b, eLocal){
       const w = s < G.pico ? 0.5 * s / G.pico : 0.5 + 0.5 * (s - G.pico) / (1 - G.pico);
       tx = P.p0x * h00 + x1 * h01 + mx * (m * h1 + extra) + lado * 0.022 * Math.sin(Math.PI * s);
       tz = P.p0z * h00 + z1 * h01 + mz * (m * h1 + extra);
-      ty = P.p0y + (y1 - P.p0y) * s + G.elev * Math.sin(Math.PI * w) * Math.min(1, vr / 0.6);
+      const elevT = G.elev * Math.sin(Math.PI * w) * Math.min(1, vr / 0.6);
+      ty = P.p0y + (y1 - P.p0y) * s + elevT;
+      P.sBal = s;
+      // drible: passos mais baixos, e o pé do truque desvia da curva no meio
+      // do balanço (zero na saída e na pisada), sem descer abaixo do gramado
+      if(DR){
+        const o = dribleDesvio(DR, i, P, s);
+        if(o){ tx += lado * o.x; tz += o.z; ty = Math.max(ty + o.y + elevT * (o.e - 1), Math.min(ty, D.tornozelo + 0.012)); pDr = o.p; }
+      }
       // Saída: logo depois de soltar, a ponta ainda está no gramado. O pé sobe
       // no lugar (preso ao ponto do apoio, no mundo) e só então pega a curva do
       // balanço; sem isto a biqueira raspava para a frente no quadro da saída.
@@ -8572,7 +8649,7 @@ function animarPassada(char, dt, vH, b, eLocal){
     } else {
       const rel = s < 0.4 ? G.peIni + (G.peMeio - G.peIni) * passadaSuave(s / 0.4)
                           : G.peMeio + (G.peFim - G.peMeio) * passadaSuave((s - 0.4) / 0.45);
-      _qPassP.setFromEuler(_ePass.set(rel, 0, 0, "XYZ"));
+      _qPassP.setFromEuler(_ePass.set(rel + pDr, 0, 0, "XYZ"));
       if(s < 0.15){
         _qPassT.copy(_qPassI).multiply(_qPassA.setFromEuler(_ePass.set(P.thS, dY, -r, "ZYX")));
         _qPassP.copy(_qPassT.slerp(_qPassP, passadaSuave(s / 0.15)));
@@ -8873,6 +8950,332 @@ function chutePesNoChao(char, legKick, legPlant, g = 1, dt = 0, resto = Infinity
     if(A.ar >= 0) q.copy(_chuteQFlat.slerp(q, 1 - Math.exp(-dt * 22)));
   }
 }
+
+/* ═══════════════ DRIBLES: A CORRIDA COM O TRUQUE POR CIMA ═══════════════
+   O drible acontece a ~13 m/s (a física dele é uma arrancada). As poses
+   antigas eram senos por junta, sem pé no chão: o pé de apoio patinava junto
+   com o corpo (10 a 13 m/s, medido), a pose entrava num quadro só (300 a 600
+   rad/s nas juntas), a coxa do elástico ia para TRÁS e os pés afundavam até
+   17 cm no gramado. Agora as pernas continuam na passada (cada pé preso ao
+   gramado no apoio) e o drible muda, por cima dela:
+     · a trajetória do pé no balanço do truque — pedalada: os dois pés
+       contornam a bola por dentro e saem por fora; elástico: o pé vai para
+       fora e volta para dentro rente ao gramado; puxada: a sola vai à frente,
+       sobre a bola, e puxa; chapéu: o calcanhar sobe atrás; carretilha: a sola
+       rola a bola de lado e o peito do pé enfia. O desvio é zero na saída e na
+       pisada, então o apoio continua onde a passada põe;
+     · a cadência, por poucos décimos (ritmo): o balanço do truque cai no
+       instante da jogada (uKey, quando a bola troca de lado), seja no drible
+       de 0,3 s (o jogador no treino drena o act 2x por quadro) ou no de 0,7 s
+       (online e bots). A perna é a que chega lá com menos ajuste — a do
+       lado da bola, se der;
+     · o quadril desce e a base abre um pouco; tronco, cabeça e braços vão
+       para a pose do drible (chaves no tempo dele, cúbica monótona como no
+       chute), misturados à corrida por um envelope que entra e sai suave —
+       sem salto na entrada nem na saída;
+     · a roleta gira o corpo 360° sobre os pés presos (a inclinação da curva
+       fica desligada enquanto ele gira).
+   Nas tabelas do corpo, do ponto de vista do lado do truque: tz + = inclina
+   para o lado dele, ty + = o ombro dele vai para trás, hy + = olha para ele;
+   abT/abO = abertura do braço do lado do truque / do outro, bxT/bxO + = braço
+   para trás, cot = cotovelo. No pé (unidades da perna, chão do boneco):
+   x + = para fora, y + = para cima, z + = à frente, p + = ponta para baixo. */
+function curvaChaves(T, V){
+  const n = T.length, d = [], m = new Array(n).fill(0);
+  for(let k = 0; k < n - 1; k++) d.push((V[k + 1] - V[k]) / Math.max(1e-6, T[k + 1] - T[k]));
+  for(let k = 1; k < n - 1; k++) m[k] = d[k - 1] * d[k] <= 0 ? 0 : (d[k - 1] + d[k]) / 2;
+  for(let k = 0; k < n - 1; k++){
+    if(Math.abs(d[k]) < 1e-9){ m[k] = 0; m[k + 1] = 0; continue; }
+    const a = m[k] / d[k], b = m[k + 1] / d[k], r = a * a + b * b;
+    if(r > 9){ const s = 3 / Math.sqrt(r); m[k] = s * a * d[k]; m[k + 1] = s * b * d[k]; }
+  }
+  return { T, V, M: m };
+}
+const curvaValor = (c, u) => chuteValor(c.T, c.V, c.M, u);
+
+const DRIBLE_BASE = { tx: 0.24, ty: 0, tz: 0, hx: 0.20, hy: 0, abT: 0.42, abO: 0.42, bxT: 0.05, bxO: 0.05, cot: -0.95 };
+const DRIBLE_CORPO_K = Object.keys(DRIBLE_BASE);
+function dribleMov(o){
+  const chaves = [[0, {}], ...o.corpo, [1, {}]];
+  o.C = {};
+  for(const k of DRIBLE_CORPO_K) o.C[k] = curvaChaves(chaves.map((c) => c[0]), chaves.map((c) => (k in c[1] ? c[1][k] : DRIBLE_BASE[k])));
+  const p = o.pe;
+  o.Pe = { x: curvaChaves(p.s, p.x), y: curvaChaves(p.s, p.y), z: curvaChaves(p.s, p.z), p: curvaChaves(p.s, p.p), e: p.e ? curvaChaves(p.s, p.e) : null };
+  return o;
+}
+// truque: "ambas" (todo balanço), "k" (perna do pé bom) ou o índice da perna
+// do lado para onde a bola vai primeiro (dribble() a põe do lado da perna 0).
+// elev: altura dos passos no drible (fração da corrida); pe.e: a do balanço
+// do truque (o pé passa rente à bola).
+const DRIBLE_MOV = {
+  dribble_stepover: dribleMov({ truque: "ambas", queda: 0.07, larg: 0.08, elev: 0.8, balanco: 0.20, giroT: 0.12, entra: 0.12, sai: 0.25,
+    pe: { s: [0, 0.22, 0.48, 0.74, 1], x: [0, -0.11, -0.02, 0.16, 0], y: [0, 0.06, 0.10, 0.05, 0], z: [0, 0.03, 0.12, 0.08, 0], p: [0, 0, -0.15, -0.10, 0] },
+    corpo: [[0.5, { tx: 0.28, abT: 0.62, abO: 0.62, hx: 0.24 }]] }),
+  dribble_elastico: dribleMov({ truque: 0, sKey: 0.62, uKey: 0.42, queda: 0.08, larg: 0.03, elev: 0.65, entra: 0.12, sai: 0.25,
+    pe: { s: [0, 0.28, 0.48, 0.62, 0.80, 1], x: [0, 0.12, 0.24, 0.10, -0.20, 0], y: [0, 0.02, 0, 0, 0.01, 0], z: [0, 0.10, 0.20, 0.22, 0.14, 0], p: [0, 0, 0.10, 0, 0, 0],
+          e: [1, 0.55, 0.25, 0.22, 0.4, 1] },
+    corpo: [[0.30, { tz: 0.16, ty: -0.14, hy: 0.14, abT: 0.32, abO: 0.72, tx: 0.26 }], [0.44, { tz: 0.12, ty: -0.10, hy: 0.10, abT: 0.36, abO: 0.70 }],
+            [0.62, { tz: -0.22, ty: 0.20, hy: -0.14, abT: 0.76, abO: 0.34, tx: 0.30 }]] }),
+  dribble_roulette: dribleMov({ truque: "ambas", queda: 0.06, larg: 0.05, elev: 0.75, giro: true, entra: 0.10, sai: 0.22,
+    pe: { s: [0, 0.4, 0.7, 1], x: [0, 0.02, 0.04, 0], y: [0, 0.06, 0.04, 0], z: [0, 0, 0, 0], p: [0, 0, 0, 0] },
+    corpo: [[0.2, { abT: 0.95, abO: 0.95, cot: -0.5, tx: 0.12, hx: 0.12 }], [0.8, { abT: 0.95, abO: 0.95, cot: -0.5, tx: 0.14, hx: 0.12 }]] }),
+  dribble_dragback: dribleMov({ truque: "k", sKey: 0.48, uKey: 0.40, queda: 0.07, larg: 0.03, elev: 0.7, entra: 0.12, sai: 0.25,
+    pe: { s: [0, 0.25, 0.45, 0.65, 0.85, 1], x: [0, 0, -0.03, -0.03, 0, 0], y: [0, 0.06, 0.10, 0.05, 0.02, 0], z: [0, 0.12, 0.26, 0.04, -0.10, 0], p: [0, -0.25, -0.55, -0.40, -0.10, 0],
+          e: [1, 0.7, 0.5, 0.45, 0.6, 1] },
+    corpo: [[0.30, { tx: 0.08, hx: 0.32, abT: 0.40, abO: 0.62, bxT: 0.20, bxO: -0.25 }], [0.46, { tx: 0.02, hx: 0.30, bxT: 0.25, bxO: -0.30 }],
+            [0.68, { tx: 0.40, hx: 0.12, bxT: -0.35, bxO: 0.35, abT: 0.30, abO: 0.30 }]] }),
+  // chapéu: a bola sobe logo no começo, então o calcanhar sobe já (a cadência
+  // pode dobrar por um instante: o saltito antes do lençol)
+  dribble_rainbow: dribleMov({ truque: "k", sKey: 0.30, uKey: 0.10, ritmoMax: 2.6, queda: 0.05, larg: 0, elev: 0.8, entra: 0.06, sai: 0.25,
+    pe: { s: [0, 0.14, 0.30, 0.50, 0.75, 1], x: [0, -0.02, -0.03, -0.01, 0, 0], y: [0, 0.16, 0.26, 0.16, 0.04, 0], z: [0, -0.10, -0.16, -0.06, 0, 0], p: [0, 0.30, 0.50, 0.20, 0, 0],
+          e: [1, 1.1, 1.15, 1.0, 1, 1] },
+    corpo: [[0.10, { tx: 0.40, hx: 0.26, bxT: 0.25, bxO: 0.25, abT: 0.5, abO: 0.5 }], [0.32, { tx: 0.06, hx: -0.32, abT: 0.72, abO: 0.72, bxT: -0.55, bxO: -0.55, cot: -0.55 }],
+            [0.70, { tx: 0.16, hx: -0.18 }]] }),
+  dribble_carretilha: dribleMov({ truque: 0, sKey: 0.42, uKey: 0.32, queda: 0.07, larg: 0.03, elev: 0.65, entra: 0.12, sai: 0.25,
+    pe: { s: [0, 0.20, 0.42, 0.62, 0.82, 1], x: [0, 0.02, 0.14, 0.20, 0.04, 0], y: [0, 0.06, 0.06, 0.03, 0.04, 0], z: [0, 0.10, 0.14, 0.06, 0.22, 0], p: [0, -0.30, -0.45, -0.20, 0.45, 0],
+          e: [1, 0.55, 0.35, 0.3, 0.5, 1] },
+    corpo: [[0.30, { ty: -0.20, tz: 0.12, hx: 0.30, hy: 0.15, abT: 0.35, abO: 0.70 }], [0.62, { ty: 0.15, tz: -0.06, tx: 0.30, abT: 0.60, abO: 0.48 }]] }),
+};
+const dribleFase = (char, i) => { const f1 = (char.runPhase / TAU + 0.75) % 1; return i === 1 ? f1 : (f1 + 0.5) % 1; };
+
+// Estado do drible no quadro (char._drib), ou null. Roda logo depois do giro
+// do root, antes da locomoção.
+function dribleQuadro(char, dt){
+  const M = DRIBLE_MOV[char.state];
+  let R = char._drib;
+  const st = char._passada;
+  if(!M){
+    // o balanço do truque termina mesmo depois do drible (o desvio dele é zero na pisada)
+    if(R && R.perna >= 0 && st && st.modo === "corre" && (R.pos += dt) < 0.45){
+      const P = st.pernas[R.perna];
+      if(!P.apoio && (P.nBal | 0) === R.balAlvo){ R.fim = true; R.w = R.queda = R.larg = R.giro = R.wGiro = 0; R.ritmo = 1; return R; }
+    }
+    char._drib = null;
+    return null;
+  }
+  if(!R || R.fim || R.estado !== char.state || char.act > R.actAnt + 0.15){
+    R = char._drib = { estado: char.state, M, dur: Math.max(0.05, char.act + dt), actAnt: char.act, dreno: 1, n: 0, u: 0, w: 0, wPe: 0,
+      perna: -1, lado: 1, balAlvo: -9, ritmo: 1, queda: 0, larg: 0, giro: 0, wGiro: 0, pos: 0, fim: false };
+  } else if(dt > 1e-4){
+    // quanto o act cai por segundo: 1 (online, bots) ou 2 (o jogador no treino)
+    R.dreno = clamp((R.actAnt - char.act) / dt, 0.5, 3);
+  }
+  R.n++;
+  R.actAnt = char.act;
+  const u = R.u = clamp(1 - char.act / R.dur, 0, 1);
+  R.w = passadaSuave(u / M.entra) * passadaSuave((1 - u) / M.sai);
+  R.wPe = Math.min(1, R.wPe + dt / 0.06);
+  R.queda = M.queda * R.w; R.larg = M.larg * R.w;
+  if(M.giro){
+    R.giro = (char.foot === -1 ? -1 : 1) * TAU * passadaSuave((u - 0.06) / 0.84);
+    R.wGiro = passadaSuave(u / 0.06) * passadaSuave((1 - u) / 0.06);
+  }
+  const correndo = st && st.modo === "corre" && st.ciclo > 0;
+  if(M.truque === "ambas" || !correndo){ R.ritmo = 1; return R; }
+  const phiKey = st.dEf + M.sKey * (1 - st.dEf);
+  if(R.perna < 0 && R.n >= 2){
+    // a perna do truque: a que chega ao ponto-chave com a cadência mais perto
+    // da normal (a do lado da bola, se não precisar de muito mais)
+    const pref = M.truque === "k" ? (char.foot === -1 ? 0 : 1) : M.truque;
+    const tKey = Math.max(0.03, (M.uKey - u) * R.dur / R.dreno);
+    let custo = 1e9;
+    for(const i of [pref, 1 - pref]){
+      const dphi = ((phiKey - dribleFase(char, i)) % 1 + 1) % 1;
+      const c = Math.abs(Math.log(Math.max(1e-3, dphi / st.ciclo / tKey))) + (i === pref ? 0 : 0.4);
+      if(c < custo){ custo = c; R.perna = i; }
+    }
+    R.lado = R.perna === 0 ? -1 : 1;
+    const P = st.pernas[R.perna];
+    // este balanço, se ele ainda não passou do ponto; senão o próximo
+    R.balAlvo = (P.nBal | 0) + ((!P.apoio && P.sBal >= 0 && P.sBal < M.sKey - 0.12) ? 0 : 1);
+    R.wPe = (P.apoio || R.balAlvo > (P.nBal | 0)) ? 1 : 0;
+  }
+  if(R.perna >= 0){
+    const P = st.pernas[R.perna], nb = P.nBal | 0;
+    const passou = nb > R.balAlvo || (nb === R.balAlvo && !P.apoio && P.sBal >= M.sKey);
+    if(!passou){
+      const dphi = ((phiKey - dribleFase(char, R.perna)) % 1 + 1) % 1;
+      const tRest = Math.max(0.02, (M.uKey - u) * R.dur / R.dreno);
+      // Piso de 0,9: frear a cadência alonga a passada na mesma proporção, e
+      // na velocidade do drible (~14 m/s) 0,65 levava o pé de trás para além
+      // do alcance da perna — ela esticava e o IK pulava por alguns quadros.
+      R.ritmo = clamp(dphi / st.ciclo / tRest, 0.9, M.ritmoMax || 1.7);
+    } else R.ritmo = THREE.MathUtils.damp(R.ritmo, 1, 12, dt);
+  }
+  return R;
+}
+
+// Desvio do pé i no balanço (s de 0 a 1), ou null. Lido em animarPassada.
+const DRIBLE_O = { x: 0, y: 0, z: 0, p: 0, e: 1 };
+function dribleDesvio(R, i, P, s){
+  const M = R.M;
+  let w = 0;
+  if(M.truque === "ambas") w = R.w;
+  else if(R.perna === i && (P.nBal | 0) === R.balAlvo) w = R.wPe;
+  const C = M.Pe, eG = 1 + ((M.elev || 1) - 1) * R.w;
+  if(!(w > 0)){
+    if(eG > 0.999) return null;
+    DRIBLE_O.x = DRIBLE_O.y = DRIBLE_O.z = DRIBLE_O.p = 0; DRIBLE_O.e = eG;
+    return DRIBLE_O;
+  }
+  DRIBLE_O.x = curvaValor(C.x, s) * w; DRIBLE_O.y = curvaValor(C.y, s) * w;
+  DRIBLE_O.z = curvaValor(C.z, s) * w; DRIBLE_O.p = curvaValor(C.p, s) * w;
+  DRIBLE_O.e = C.e ? 1 + (curvaValor(C.e, s) - 1) * w : eG;
+  return DRIBLE_O;
+}
+
+// Tronco, cabeça e braços do drible por cima da corrida (peso R.w).
+function dribleCorpo(char, R){
+  const M = R.M, w = R.w, u = R.u, L = R.perna >= 0 ? R.lado : 1;
+  if(!(w > 0)) return;
+  const v = (k) => curvaValor(M.C[k], u);
+  let tz = -L * v("tz"), ty = L * v("ty");
+  if(M.balanco && char._passada){
+    // pedalada: o corpo cai para o lado do pé que está contornando a bola
+    let lado = 0;
+    for(let i = 0; i < 2; i++){
+      const s = char._passada.pernas[i].sBal;
+      if(s > 0) lado += (i === 0 ? -1 : 1) * Math.sin(Math.PI * clamp((s - 0.15) / 0.85, 0, 1));
+    }
+    tz -= M.balanco * lado; ty += M.giroT * lado;
+  }
+  const mix = (r, e, alvo, k) => { r[e] += (alvo - r[e]) * w * k; };
+  const Tr = char.torsoGroup.rotation, H = char.headGroup.rotation;
+  mix(Tr, "x", v("tx"), 1); mix(Tr, "y", ty, 0.75); mix(Tr, "z", tz, 1);
+  mix(H, "x", v("hx"), 1); mix(H, "y", L * v("hy"), 1);
+  const iT = L === 1 ? 1 : 0;
+  for(let i = 0; i < 2; i++){
+    const A = char.arms[i], lado = i === 0 ? -1 : 1, t = i === iT;
+    mix(A.shoulder.rotation, "x", v(t ? "bxT" : "bxO"), 0.85);
+    mix(A.shoulder.rotation, "z", lado * v(t ? "abT" : "abO"), 1);
+    mix(A.elbow.rotation, "x", v("cot"), 1);
+  }
+}
+
+/* ═══════════════ CARRINHO: DEITA DE LADO, DESLIZA, LEVANTA ═══════════════
+   O antigo baixava o quadril para 0,38 com o root inclinado para trás: o
+   corpo entrava no gramado (o pé mais baixo ficava 64 cm abaixo dele, medido),
+   e a levantada só começava aos 62% com amortecimentos atrasando cada fase.
+   Agora, no tempo do carrinho (u):
+     · 0 a 0,13: desce. Parte da pose em que estava (a corrida), sem salto;
+     · até 0,50: desliza. Quadril a 1/4 da perna do gramado, pelve para trás,
+       deitado do lado da perna de apoio (que dobra por baixo), a perna do
+       carrinho esticada rente ao chão, o braço de apoio atrás e o outro à
+       frente; a cabeça olha a bola;
+     · até 0,80: levanta para agachado (a física ainda desliza a ~3 m/s);
+     · até 1: fica de pé, com os pés no lugar de parado (a corrida segue dali).
+   As pernas saem da IK (alvo do tornozelo no gramado); joelhos e quadril nunca
+   passam abaixo do gramado: se passariam, o quadril sobe. Tronco, braços e
+   cabeça seguem chaves como as do chute (a primeira é a pose de agora). */
+const CARRINHO_FASE = { desce: 0.13, levanta: 0.50, ergue: 0.80 };
+const CARRINHO_TAB = (() => {
+  const desce = { tx: -0.30, ty: -0.10, tz: -0.14, bkx: -0.95, bkz: 0.55, bax: 0.75, baz: -0.55, hx: 0.55 };
+  const desliza = { tx: -0.26, ty: -0.08, tz: -0.12, bkx: -0.80, bkz: 0.60, bax: 0.70, baz: -0.55, hx: 0.50 };
+  const agacha = { tx: 0.42, ty: 0.02, tz: 0, bkx: -0.30, bkz: 0.30, bax: 0.10, baz: -0.30, hx: 0.08 };
+  const pe = { tx: 0.08, ty: 0, tz: 0, bkx: 0.0, bkz: 0.18, bax: 0.0, baz: -0.18, hx: 0.02 };
+  return [[0.13, desce], [0.50, desliza], [0.80, agacha], [1, pe]].map(([t, o]) => [t, chutePose(o)]);
+})();
+const _carQ = new THREE.Quaternion(), _carQ2 = new THREE.Quaternion(), _carE = new THREE.Euler();
+// Altura (chão do boneco, com a inclinação do root) do joelho da perna i
+function carrinhoJoelhoY(char, D, i){
+  const perna = char.legs[i], J = D.junta[i];
+  _qPassT.setFromEuler(perna.hipJoint.rotation);
+  _vPassFK.set(0, -D.coxa, 0).applyQuaternion(_qPassT);
+  _vPassFK.set(J[0] + _vPassFK.x, J[1] + _vPassFK.y, J[2] + _vPassFK.z).applyQuaternion(_qPassP.setFromEuler(char.hips.rotation));
+  const r = char.root.rotation.z;
+  return _vPassFK.x * Math.sin(r) + (_vPassFK.y + D.quadrilY + (char.hips.position.y - 1.05) * D.ganho) * Math.cos(r);
+}
+function carrinhoAnimar(char, dt, fs, legKick, legPlant, armKick, armPlant){
+  const D = char.pernaDims || PERNA_CRIA;
+  const iK = char.legs.indexOf(legKick), iP = 1 - iK;
+  const lk = iK === 0 ? -1 : 1, lp = -lk;
+  const dur = char.tackleAct || TACKLE.duration;
+  let K = char._carrinho;
+  if(!K) K = char._carrinho = { n: -9, actAnt: 0, S: new Float32Array(CHUTE_N), P: new Float32Array(CHUTE_N), T: [], V: [], M: [],
+    h0: 1.05, r0: 0, hx0: 0, hy0: 0, hz0: 0, a: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], q0: [new THREE.Quaternion(), new THREE.Quaternion()], cot: [0, 0] };
+  if(K.n !== char._animN - 1 || char.act > K.actAnt + 0.05){
+    // começo: guarda a pose de agora (de onde ele desce)
+    chuteLerPose(char, fs, legKick, legPlant, armKick, armPlant, K.S);
+    chuteMontar(K, CARRINHO_TAB);
+    K.h0 = char.hips.position.y; K.r0 = char.root.rotation.z;
+    K.hx0 = char.hips.rotation.x; K.hy0 = char.hips.rotation.y; K.hz0 = char.hips.rotation.z;
+    passadaQuadro(char, D);
+    for(let i = 0; i < 2; i++){
+      const f = passadaFK(char, D, i); K.a[i].x = f.x; K.a[i].y = f.y; K.a[i].z = f.z;
+      K.q0[i].copy(char.legs[i].footGroup.quaternion);
+    }
+    K.cot[0] = char.arms[0].elbow.rotation.x; K.cot[1] = char.arms[1].elbow.rotation.x;
+  }
+  K.n = char._animN; K.actAnt = char.act;
+  const u = clamp(1 - char.act / dur, 0, 1), F = CARRINHO_FASE;
+  const e = passadaSuave(u / F.desce), g = passadaSuave((u - F.levanta) / (F.ergue - F.levanta)), f = passadaSuave((u - F.ergue) / (1 - F.ergue));
+  const no = e * (1 - g);   // no chão
+
+  // tronco, braços, cabeça
+  for(let i = 0; i < CHUTE_N; i++) K.P[i] = chuteValor(K.T[i], K.V[i], K.M[i], u);
+  chuteEscreverPose(char, fs, legKick, legPlant, armKick, armPlant, K.P);
+  const cot = (i, alvo) => { const c0 = K.cot[i] + (alvo - K.cot[i]) * e; return c0 + (-0.40 - c0) * g; };
+  char.arms[iK].elbow.rotation.x = cot(iK, -0.75);
+  char.arms[iP].elbow.rotation.x = cot(iP, -0.20);
+
+  // pelve e corpo: para trás, a perna do carrinho à frente, deitado do lado do apoio
+  char.root.rotation.x = THREE.MathUtils.damp(char.root.rotation.x, 0, 16, dt);
+  char.root.rotation.z = K.r0 * (1 - e) - lp * 0.28 * no;
+  char.hips.rotation.x = K.hx0 * (1 - e) - (0.38 * e - 0.26 * g - 0.12 * f);
+  char.hips.rotation.y = K.hy0 * (1 - e) - lk * 0.22 * no;
+  char.hips.rotation.z = K.hz0 * (1 - e);
+  const L = D.coxa + D.canela, J = D.junta[iP];
+  const hJ0 = D.quadrilY + (K.h0 - 1.05) * D.ganho + J[1];
+  const hDes = 0.25 * L, hAg = 0.66 * L, hPe = D.quadrilY + (passadaAlturaParado(D) - 1.05) * D.ganho + J[1];
+  const H = hJ0 + (hDes - hJ0) * e + (hAg - hDes) * g + (hPe - hAg) * f;
+  char.hips.position.y = 1.05 + (H - J[1] - D.quadrilY) / D.ganho;
+
+  // alvos dos tornozelos (chão do boneco): começo -> deslize -> agachado -> de pé
+  const tg = D.tornozelo;
+  const alvo = (i, gx, gy, gz, cx, cy, cz) => {
+    const a = K.a[i], sx = passadaLugarX(D, i), sz = passadaLugarZ(D, i);
+    let x = a.x + (gx - a.x) * e, y = a.y + (gy - a.y) * e, z = a.z + (gz - a.z) * e;
+    x += (cx - gx) * g; y += (cy - gy) * g; z += (cz - gz) * g;
+    x += (sx - cx) * f; y += (tg - cy) * f; z += (sz - cz) * f;
+    return [x, y, z];
+  };
+  const alcance = Math.sqrt(Math.max(0, (0.99 * L) * (0.99 * L) - (hDes - tg - 0.05) * (hDes - tg - 0.05)));
+  const pk = alvo(iK, lk * (Math.abs(D.junta[iK][0]) + 0.05), tg + 0.05 + 0.06 * Math.sin(Math.PI * clamp(u / F.desce, 0, 1)), D.quadrilZ + alcance,
+                      lk * (Math.abs(D.junta[iK][0]) + 0.03), tg, 0.28);
+  // a de apoio dobrada com o joelho para cima e a sola no gramado, à frente
+  // do quadril (o joelho só dobra para trás: com o pé atrás ou embaixo do
+  // quadril ele furava o gramado e o chão erguia o corpo inteiro)
+  const pp = alvo(iP, lp * (Math.abs(J[0]) + 0.04), tg, 0.30,
+                      lp * (Math.abs(J[0]) + 0.06), tg, -0.06);
+  const pernas = () => {
+    passadaQuadro(char, D);
+    passadaAplicarIK(char, D, iK, pk[0], pk[1], pk[2]);
+    passadaAplicarIK(char, D, iP, pp[0], pp[1], pp[2]);
+  };
+  pernas();
+  // o chão manda: joelhos e quadril acima do gramado
+  const r = char.root.rotation.z, Yb = D.quadrilY + (char.hips.position.y - 1.05) * D.ganho;
+  let falta = 0;
+  for(let i = 0; i < 2; i++){
+    const Ji = D.junta[i];
+    falta = Math.max(falta, 0.07 - carrinhoJoelhoY(char, D, i), 0.10 - (Ji[0] * Math.sin(r) + (Yb + Ji[1]) * Math.cos(r)));
+  }
+  if(falta > 0){ char.hips.position.y += falta / (D.ganho * Math.max(0.8, Math.cos(r))); pernas(); }
+
+  // pés: a perna do carrinho com a sola para a bola; a de apoio estendida
+  // ao longo do gramado; levantando, as duas solas assentam no chão
+  passadaQuadro(char, D);
+  for(let i = 0; i < 2; i++){
+    const q = char.legs[i].footGroup.quaternion;
+    passadaPeNoChao(char, i, 0, 0);
+    _carQ2.copy(q);                                                     // sola no chão
+    if(i === iK) _carQ.setFromEuler(_carE.set(-0.10, 0, 0));            // no deslize: sola para a bola
+    else _carQ.copy(_carQ2);                                            // de apoio: sola no gramado
+    q.copy(K.q0[i]).slerp(_carQ, e).slerp(_carQ2, g);
+  }
+  if(no > 0.9 && typeof vfxSpawnTackleTrail === "function") vfxSpawnTackleTrail(char, fs);
+}
+
 function animateHumanoid(char, dt, isMoving){
   char._animN = (char._animN | 0) + 1;   // a locomoção sabe se o quadro anterior foi de uma ação
   // estado no quadro anterior: o chute sabe se veio da carga (perna já armada)
@@ -8907,7 +9310,11 @@ function animateHumanoid(char, dt, isMoving){
   const t = performance.now() / 1000;
   const speed = char.vel.length();
 
-  char.root.rotation.y = angleLerp(char.root.rotation.y, char.yaw, smooth(15, dt));
+  // o giro da roleta fica por cima do rumo do corpo (sai dele antes do lerp)
+  char.root.rotation.y = angleLerp(char.root.rotation.y - (char._dribGiro || 0), char.yaw, smooth(15, dt));
+  const DR = dribleQuadro(char, dt);
+  char._dribGiro = DR ? DR.giro : 0;
+  if(char._dribGiro) char.root.rotation.y += char._dribGiro;
 
   const [armL, armR] = char.arms;
   const [legL, legR] = char.legs;
@@ -8926,7 +9333,7 @@ function animateHumanoid(char, dt, isMoving){
   // da curva e o rumo do pé preso, que vêm da corrida, se desfazem aos poucos em
   // vez de ficarem congelados no chute, no passe, no drible ou na comemoração.
   const estadoAcao = char.state;
-  if(estadoAcao.startsWith("dance") || estadoAcao.startsWith("dribble_") || estadoAcao.startsWith("shot") || estadoAcao === "steal" ||
+  if(estadoAcao.startsWith("dance") || estadoAcao.startsWith("shot") || estadoAcao === "steal" ||
      estadoAcao === "jump" || (estadoAcao === "kick_charge" && !char._cargaCorre) || estadoAcao === "pass" || estadoAcao === "header"){
     char.root.rotation.z = THREE.MathUtils.damp(char.root.rotation.z, 0, 12, dt);
     for(let i = 0; i < 2; i++){
@@ -9073,126 +9480,7 @@ function animateHumanoid(char, dt, isMoving){
     }
   }
 
-  if(char.state.startsWith("dribble_")){
-    const prog = Math.min(1, Math.max(0, 1 - (char.act / (char.dribbleDuration || 0.65))));
-
-    if(char.state === "dribble_stepover"){
-      // ════════════ PEDALADA DO NEYMAR (4 PASSADAS RÁPIDAS POR CIMA DA BOLA) ════════════
-      char.hips.position.y = 1.02 - Math.abs(Math.sin(prog * Math.PI * 4)) * 0.05;
-      char.torsoGroup.rotation.z = Math.sin(prog * Math.PI * 4) * 0.28;
-      char.torsoGroup.rotation.y = Math.sin(prog * Math.PI * 4) * 0.32;
-      char.torsoGroup.rotation.x = 0.20;
-
-      legL.hipJoint.rotation.x = Math.sin(prog * Math.PI * 4) * 0.95;
-      legL.hipJoint.rotation.z = -0.25 + Math.cos(prog * Math.PI * 4) * 0.35;
-      legL.kneeJoint.rotation.x = Math.max(0.1, -Math.sin(prog * Math.PI * 4) * 1.35);
-
-      legR.hipJoint.rotation.x = -Math.sin(prog * Math.PI * 4) * 0.95;
-      legR.hipJoint.rotation.z = 0.25 - Math.cos(prog * Math.PI * 4) * 0.35;
-      legR.kneeJoint.rotation.x = Math.max(0.1, Math.sin(prog * Math.PI * 4) * 1.35);
-
-      armL.shoulder.rotation.x = -Math.sin(prog * Math.PI * 4) * 0.85;
-      armL.shoulder.rotation.z = -0.35;
-      armR.shoulder.rotation.x = Math.sin(prog * Math.PI * 4) * 0.85;
-      armR.shoulder.rotation.z = 0.35;
-    } else if(char.state === "dribble_elastico"){
-      // ════════════ ELÁSTICO DO BRUXO (TAPA FORA & PUXETA DENTRO, COM O PÉ DOMINANTE) ════════════
-      char.hips.position.y = 0.96;
-      char.torsoGroup.rotation.x = 0.25;
-
-      if(prog < 0.42){
-        char.torsoGroup.rotation.z = footSign * -0.28;
-        char.torsoGroup.rotation.y = footSign * -0.22;
-        legKick.hipJoint.rotation.x = 0.45;
-        legKick.hipJoint.rotation.z = footSign * 0.65;
-        legKick.kneeJoint.rotation.x = 0.35;
-        legPlant.hipJoint.rotation.z = footSign * -0.15;
-      } else {
-        char.torsoGroup.rotation.z = footSign * 0.32;
-        char.torsoGroup.rotation.y = footSign * 0.35;
-        legKick.hipJoint.rotation.x = 0.85;
-        legKick.hipJoint.rotation.z = footSign * -0.45;
-        legKick.kneeJoint.rotation.x = 0.75;
-        legPlant.hipJoint.rotation.z = footSign * 0.15;
-      }
-      armPlant.shoulder.rotation.x = -0.8; armKick.shoulder.rotation.x = 0.7;
-    } else if(char.state === "dribble_roulette"){
-      // ════════════ GIRO 360° / ROLETA ZIDANE ════════════
-      char.root.rotation.y = char.yaw + (prog * Math.PI * 2);
-      char.hips.position.y = 1.05 + Math.sin(prog * Math.PI) * 0.10;
-      char.torsoGroup.rotation.x = 0.15;
-
-      legR.hipJoint.rotation.x = Math.sin(prog * Math.PI * 2) * 0.85;
-      legR.kneeJoint.rotation.x = Math.max(0.1, -Math.sin(prog * Math.PI * 2) * 1.2);
-      legL.hipJoint.rotation.x = -Math.sin(prog * Math.PI * 2) * 0.85;
-      legL.kneeJoint.rotation.x = Math.max(0.1, Math.sin(prog * Math.PI * 2) * 1.2);
-
-      armL.shoulder.rotation.z = -0.45; armR.shoulder.rotation.z = 0.45;
-    } else if(char.state === "dribble_dragback"){
-      // ════════════ PUXADA COM A SOLA (PÉ DOMINANTE) ════════════
-      char.hips.position.y = 0.95;
-      char.torsoGroup.rotation.x = 0.32;
-      if(prog < 0.48){
-        legKick.hipJoint.rotation.x = -0.75;
-        legKick.kneeJoint.rotation.x = 1.15;
-        legKick.footGroup.rotation.x = -0.45;
-      } else {
-        legKick.hipJoint.rotation.x = 1.15;
-        legKick.kneeJoint.rotation.x = 0.25;
-        legKick.footGroup.rotation.x = 0.25;
-      }
-      legPlant.hipJoint.rotation.x = 0.15;
-      legPlant.kneeJoint.rotation.x = 0.55;
-    } else if(char.state === "dribble_rainbow"){
-      // ════════════ CHAPÉU / LAMBRETA (FLICK COM O PÉ DOMINANTE) ════════════
-      char.hips.position.y = 1.0 + Math.sin(prog * Math.PI) * 0.18;
-      char.torsoGroup.rotation.x = -0.15;
-
-      legPlant.hipJoint.rotation.x = -0.45; legPlant.kneeJoint.rotation.x = 0.65;
-      legKick.hipJoint.rotation.x = 1.55;  legKick.kneeJoint.rotation.x = 1.35;
-
-      armL.shoulder.rotation.x = -1.5; armR.shoulder.rotation.x = -1.5;
-    } else if(char.state === "dribble_carretilha"){
-      // ════════════ CARRETILHA DO REI (SOLA GIRA A BOLA E ENFIA NO MEIO DAS PERNAS) ════════════
-      // Movimento de combo (drible + chute juntos): pé dominante desenha um arco por
-      // cima da bola, rola a sola puxando-a de lado e depois estica flicando pra frente.
-      char.hips.position.y = 0.98;
-      char.torsoGroup.rotation.x = 0.22;
-      char.torsoGroup.rotation.y = footSign * Math.sin(prog * Math.PI) * 0.30;
-
-      if(prog < 0.35){
-        // Fase 1: Pé dominante sobe e gira por cima da bola
-        const fProg = prog / 0.35;
-        legKick.hipJoint.rotation.x = 0.55 + fProg * 0.30;
-        legKick.hipJoint.rotation.z = footSign * (0.30 + fProg * 0.35);
-        legKick.kneeJoint.rotation.x = 0.95 + fProg * 0.35;
-        legKick.footGroup.rotation.x = -0.30 - fProg * 0.30;
-        legPlant.hipJoint.rotation.x = -0.15;
-        legPlant.kneeJoint.rotation.x = 0.35;
-      } else if(prog < 0.60){
-        // Fase 2: Sola rola a bola puxando-a de lado
-        const rProg = (prog - 0.35) / 0.25;
-        legKick.hipJoint.rotation.x = 0.85 - rProg * 0.55;
-        legKick.hipJoint.rotation.z = footSign * (0.65 - rProg * 0.85);
-        legKick.kneeJoint.rotation.x = 1.30 - rProg * 0.55;
-        legKick.footGroup.rotation.x = -0.60 + rProg * 0.75;
-        legPlant.hipJoint.rotation.x = -0.20;
-        legPlant.kneeJoint.rotation.x = 0.45;
-      } else {
-        // Fase 3: Estica e flica a bola pra frente, no meio das pernas do marcador
-        const pProg = (prog - 0.60) / 0.40;
-        legKick.hipJoint.rotation.x = 0.30 + pProg * 0.65;
-        legKick.hipJoint.rotation.z = footSign * -0.20;
-        legKick.kneeJoint.rotation.x = Math.max(0.10, 0.75 - pProg * 0.65);
-        legKick.footGroup.rotation.x = 0.15;
-        legPlant.hipJoint.rotation.x = -0.35 + pProg * 0.20;
-        legPlant.kneeJoint.rotation.x = 0.55;
-      }
-      armPlant.shoulder.rotation.x = -0.6; armPlant.shoulder.rotation.z = footSign * -0.25;
-      armKick.shoulder.rotation.x = -0.9 + Math.sin(prog * Math.PI) * 0.5; armKick.shoulder.rotation.z = footSign * 0.4;
-    }
-    return;
-  }
+  // Drible: a locomoção (abaixo) faz as pernas, com o truque por cima (ver DRIBLES).
 
   if(char.state === "steal"){
     const prog = Math.min(1, Math.max(0, 1 - (char.act / 0.40)));
@@ -9228,116 +9516,7 @@ function animateHumanoid(char, dt, isMoving){
   }
 
   if(char.state === "tackle"){
-    const prog = Math.min(1, Math.max(0, 1 - (char.act / (char.tackleAct || TACKLE.duration))));
-    const roll = -footSign;
-    char.hips.rotation.y = 0; char.hips.rotation.z = 0;
-
-    if(prog < 0.20){
-      // ---- FASE 1: ENTRADA SUAVE NO DESLIZE (CORPO RECLINA PARA TRÁS/LADO E PROJETA OS PÉS PARA FRENTE) ----
-      const e = prog / 0.20;
-      const ease = e * e;
-      const bendEase = Math.sqrt(e);
-
-      char.hips.position.y = THREE.MathUtils.damp(char.hips.position.y, THREE.MathUtils.lerp(1.05, 0.38, ease), 22, dt);
-      char.root.rotation.z = THREE.MathUtils.damp(char.root.rotation.z, roll * 0.35 * ease, 20, dt);
-      char.root.rotation.x = THREE.MathUtils.damp(char.root.rotation.x, -0.38 * ease, 20, dt);
-      char.torsoGroup.rotation.x = -0.40 * ease;
-      char.torsoGroup.rotation.y = footSign * 0.20 * ease;
-      char.headGroup.rotation.x = -0.25 * ease;
-
-      // Quadril NEGATIVO estica a perna para FRENTE. Medido no proprio rig: com
-      // a coxa pendurada em -Y, girar +X leva o pe para -Z (para tras) — e o
-      // modelo encara +Z (olhos e biqueira em z positivo). O carrinho usava
-      // +1.35, entao a perna ficava cravada ATRAS o deslize inteiro enquanto o
-      // corpo viajava para frente: era o "carrinho ao contrario".
-      //   hip  0     -> pe a  +0.23 do corpo
-      //   hip -0.85  -> pe a  +0.87  (frente)
-      //   hip +1.35  -> pe a  -1.03  (atras)  <- o que estava aqui
-      // Perna atacante (de carrinho) se estica totalmente para frente como uma lâmina
-      legKick.hipJoint.rotation.x  = THREE.MathUtils.lerp(-0.3, -1.35, bendEase);
-      legKick.hipJoint.rotation.z  = footSign * -0.06 * bendEase;
-      legKick.kneeJoint.rotation.x = THREE.MathUtils.lerp(0.2, 0.04, bendEase);
-      legKick.footGroup.rotation.x = -0.15 * bendEase;
-
-      // Perna de apoio vem trazida para frente plana junto ao corpo, sem dobrar o joelho pra baixo
-      legPlant.hipJoint.rotation.x = THREE.MathUtils.lerp(0.0, -0.55, bendEase);
-      legPlant.hipJoint.rotation.z = -roll * THREE.MathUtils.lerp(0.0, 0.45, bendEase);
-      legPlant.kneeJoint.rotation.x = THREE.MathUtils.lerp(0.1, 0.65, bendEase);
-      legPlant.footGroup.rotation.x = 0;
-
-      // Braço de apoio auxilia no deslize lateral no gramado
-      armPlant.shoulder.rotation.x = THREE.MathUtils.lerp(-0.3, 0.55, bendEase);
-      armPlant.shoulder.rotation.z = -footSign * THREE.MathUtils.lerp(0.1, 0.40, bendEase);
-      armPlant.elbow.rotation.x = THREE.MathUtils.lerp(-0.8, -0.35, bendEase);
-
-      // Braço atacante esticado para equilíbrio
-      armKick.shoulder.rotation.x = THREE.MathUtils.lerp(-0.3, -0.65, bendEase);
-      armKick.shoulder.rotation.z = footSign * THREE.MathUtils.lerp(0.1, 0.35, bendEase);
-
-    } else if(prog < TACKLE.glideEnd){
-      // ---- FASE 2: DESLIZE PERFEITO COM OS PÉS PARA FRENTE (CARRINHO CLÁSSICO DE FUTEBOL) ----
-      const g = (prog - 0.20) / (TACKLE.glideEnd - 0.20);
-      const sway = Math.sin(g * Math.PI);
-
-      char.hips.position.y = THREE.MathUtils.damp(char.hips.position.y, 0.38, 20, dt);
-      char.root.rotation.z = THREE.MathUtils.damp(char.root.rotation.z, roll * (0.35 + sway * 0.04), 18, dt);
-      char.root.rotation.x = THREE.MathUtils.damp(char.root.rotation.x, -0.38, 18, dt);
-      char.torsoGroup.rotation.x = -0.40 + g * 0.05;
-      char.torsoGroup.rotation.y = footSign * (0.20 + sway * 0.06);
-      char.headGroup.rotation.x = -0.25;
-
-      // Perna atacante esticada para frente desarmando a bola
-      legKick.hipJoint.rotation.x  = -1.35 - g * 0.08;
-      legKick.hipJoint.rotation.z  = footSign * -0.06;
-      legKick.kneeJoint.rotation.x = 0.04;
-      legKick.footGroup.rotation.x = -0.15;
-
-      // Perna de apoio recolhida suavemente deitada paralela ao chão (zero contato vertical de joelho)
-      legPlant.hipJoint.rotation.x = -0.55;
-      legPlant.hipJoint.rotation.z = -roll * 0.45;
-      legPlant.kneeJoint.rotation.x = 0.65;
-      legPlant.footGroup.rotation.x = 0;
-
-      armPlant.shoulder.rotation.x = 0.55 - sway * 0.08;
-      armPlant.shoulder.rotation.z = -footSign * 0.40;
-      armPlant.elbow.rotation.x = -0.35;
-
-      armKick.shoulder.rotation.x = -0.65 + sway * 0.10;
-      armKick.shoulder.rotation.z = footSign * 0.35;
-
-      // Spawna efeitos de rastro no gramado e faíscas nos pés
-      if(typeof vfxSpawnTackleTrail === "function"){
-        vfxSpawnTackleTrail(char, footSign);
-      }
-
-    } else {
-      // ---- FASE 3: RECUPERAÇÃO NATURAL E LEVANTADA FLUÍDA ----
-      const u = (prog - TACKLE.glideEnd) / (1 - TACKLE.glideEnd);
-      const riseEase = u * (2 - u);
-      const unfoldEase = u * u;
-
-      char.hips.position.y = THREE.MathUtils.damp(char.hips.position.y, THREE.MathUtils.lerp(0.38, 1.05, riseEase), 18, dt);
-      char.root.rotation.z = THREE.MathUtils.damp(char.root.rotation.z, 0, 16, dt);
-      char.root.rotation.x = THREE.MathUtils.damp(char.root.rotation.x, 0, 16, dt);
-      char.torsoGroup.rotation.x = THREE.MathUtils.lerp(-0.35, 0.10, riseEase);
-      char.torsoGroup.rotation.y = (1 - riseEase) * footSign * 0.15;
-      char.headGroup.rotation.x = THREE.MathUtils.damp(char.headGroup.rotation.x, 0, 16, dt);
-
-      legKick.hipJoint.rotation.x  = THREE.MathUtils.lerp(-1.43, 0.10, unfoldEase);
-      legKick.hipJoint.rotation.z  = 0;
-      legKick.kneeJoint.rotation.x = THREE.MathUtils.lerp(0.04, 0.08, unfoldEase);
-      legKick.footGroup.rotation.x = (1 - unfoldEase) * -0.15;
-
-      legPlant.hipJoint.rotation.x = THREE.MathUtils.lerp(-0.55, 0.05, unfoldEase);
-      legPlant.hipJoint.rotation.z = THREE.MathUtils.lerp(-roll * 0.45, 0, unfoldEase);
-      legPlant.kneeJoint.rotation.x = THREE.MathUtils.lerp(0.65, 0.08, unfoldEase);
-      legPlant.footGroup.rotation.x = 0;
-
-      armPlant.shoulder.rotation.x = THREE.MathUtils.lerp(0.55, -0.3, riseEase);
-      armPlant.shoulder.rotation.z = -footSign * THREE.MathUtils.lerp(0.40, 0.2, riseEase);
-      armKick.shoulder.rotation.x = THREE.MathUtils.lerp(-0.65, -0.3, riseEase);
-      armKick.shoulder.rotation.z = footSign * THREE.MathUtils.lerp(0.35, 0.2, riseEase);
-    }
+    carrinhoAnimar(char, dt, footSign, legKick, legPlant, armKick, armPlant);
     return;
   }
 
@@ -9754,6 +9933,9 @@ function animateHumanoid(char, dt, isMoving){
     mix(char.headGroup.rotation, "x", 0.06);
   }
 
+  // Drible: tronco, cabeça e braços dele por cima da corrida
+  if(DR && DR.w > 0) dribleCorpo(char, DR);
+
   // Saída de uma ação: mistura com a pose em que ela terminou (SAIDA_ACAO).
   if(char._saidaT < SAIDA_ACAO){
     char._saidaW = passadaSuave(char._saidaT / SAIDA_ACAO);
@@ -9940,6 +10122,18 @@ function alvoDaMarcacao(){
   }
   if(!owner || owner === player || owner.team === player.team) return null;
   return owner;
+}
+
+// Bola SOLTA a menos de r metros: é a única situação em que, sem a bola no pé,
+// os botões viram o toque de primeira (chute, passe, drible). Antes bastava a
+// bola estar perto: com o adversário conduzindo a 3 m, o CARRINHO virava carga
+// de passe (offline tirava a bola do pé dele com um passe; online não fazia
+// nada), o DESARME virava chute e o PULO virava drible. Ou seja, justamente
+// colado no adversário, que é quando se marca, o botão não fazia o que o rótulo
+// dizia.
+function bolaSoltaPerto(r){
+  if(gameMode === "multiplayer") return !mp.ownerId && mpDistBola() < r;
+  return !owner && flat(player.root.position, ball.position) < r;
 }
 const tDir = new THREE.Vector3(), dribbleSideVec = new THREE.Vector3(), mpBallVel = new THREE.Vector3();
 
@@ -10298,7 +10492,9 @@ function updatePlayer(dt){
     }
   }
 
-  const isMoving = (mag > 0.14) && !player.state.startsWith("dribble_") && player.state !== "tackle" && player.state !== "dance" && player.state !== "steal";
+  // No drible o corpo anda sozinho (arrancada): as pernas seguem a velocidade, não o analógico.
+  const isMoving = player.state.startsWith("dribble_") ? Math.hypot(player.vel.x, player.vel.z) > 0.5
+    : (mag > 0.14) && player.state !== "tackle" && player.state !== "dance" && player.state !== "steal";
   animateHumanoid(player, dt, isMoving);
 
   ring.position.set(player.root.position.x, 0.04, player.root.position.z);
@@ -10853,8 +11049,10 @@ function doSteal(){
 }
 
 function doTackle(){
-  // Não permite dar carrinho se estiver com a bola em sua posse
-  if(owner === player || (flat(player.root.position, ball.position) < 1.35 && ball.position.y < 1.0)) return;
+  // Não dá carrinho com a bola no pé nem numa bola solta colada nele (ela é
+  // dele no próximo quadro). Bola no pé do ADVERSÁRIO a 1 m é justamente o
+  // carrinho que mais importa: antes era recusado em silêncio.
+  if(owner === player || (!owner && flat(player.root.position, ball.position) < 1.35 && ball.position.y < 1.0)) return;
   if(player.cool > 0 || player.act > 0 || player.root.position.y > 0.08) return;
 
   facing(tA);
@@ -11257,7 +11455,9 @@ function addSuperShotEnergy(amount, reason = ""){
   if(prev < 100 && superShotEnergy >= 100){
     sfx.playSuperShotReady();
     shake = 0.25;
-    flash("SUPER CHUTE CARREGADO!", "#ffd700", `Aperte [${(userKeyBindings.superShot || "X").toUpperCase()}] com a bola para ativar a Câmera Lenta!`);
+    flash("SUPER CHUTE CARREGADO!", "#ffd700", EH_CELULAR
+      ? "Toque em SUPER com a bola para ativar a Câmera Lenta!"
+      : `Aperte [${(userKeyBindings.superShot || "X").toUpperCase()}] com a bola para ativar a Câmera Lenta!`);
   }
 }
 
@@ -11877,9 +12077,9 @@ function renderMatchSetupShowcase() {
   if(aCard) aCard.classList.toggle("activeTarget", setupTargetSide === "away");
 
   if(gridTitle) {
-    gridTitle.textContent = setupTargetSide === "home" 
-      ? "CLIQUE NO TIME PARA DEFINIR O SEU TIME (CASA):"
-      : "CLIQUE NO TIME PARA DEFINIR O RIVAL (VISITANTE):";
+    gridTitle.textContent = (EH_CELULAR ? "TOQUE" : "CLIQUE") + (setupTargetSide === "home"
+      ? " NO TIME PARA DEFINIR O SEU TIME (CASA):"
+      : " NO TIME PARA DEFINIR O RIVAL (VISITANTE):");
   }
 
   renderMatchSetupGrid();
@@ -15708,8 +15908,14 @@ let erroDeQuadroAvisado = false;
    vez de continuar nítido e engasgar bem na hora do chute.
 
    A janela é longa (30 quadros) e o passo é pequeno de propósito — resolução
-   pulando a cada quadro é mais incômoda do que 3fps a menos. */
-const fpsHist = { soma: 0, n: 0, ultimoAjuste: 0 };
+   pulando a cada quadro é mais incômoda do que 3fps a menos.
+
+   Toda descida é posta à prova: se na janela seguinte o fps não subiu pelo
+   menos 5%, a resolução não era o gargalo (CPU, VSync de emulador, aparelho
+   esquentando) e a imagem ficou pior à toa. A descida é desfeita e o governador
+   não tenta descer de novo por 25 s. No BlueStacks o quadro levava 17–18 ms em
+   qualquer resolução, e o jogo ia parar no mínimo, borrado, sem ganhar nada. */
+const fpsHist = { soma: 0, n: 0, ultimoAjuste: 0, teste: null, inutilAte: 0, desfeitas: 0 };
 let fpsMedido = 60;
 
 // requestAnimationFrame já é limitado pelo monitor: num painel de 144Hz o quadro
@@ -15755,11 +15961,25 @@ function governadorDeQuadro(now, realDt){
   // Só desce quando falta fôlego de verdade (abaixo de 92% do alvo) e só sobe
   // quando sobra (acima de 99%), com 1,2s de espera entre ajustes. Essa folga é
   // o que impede a resolução de ficar pulando na cara do jogador.
-  if(gfxTravada || now - fpsHist.ultimoAjuste < 1200) return;
+  if(gfxTravada){ fpsHist.teste = null; return; }
+  if(now - fpsHist.ultimoAjuste < 1200) return;
+  if(fpsHist.teste){
+    const t = fpsHist.teste;
+    fpsHist.teste = null;
+    if(fpsMedido < t.fps * 1.05){
+      fpsHist.ultimoAjuste = now;
+      fpsHist.inutilAte = now + 25000;
+      fpsHist.desfeitas++;
+      gfxAplicarEscala(t.escala);
+      return;
+    }
+  }
   const razao = fpsMedido / GFX_FPS_ALVO;
-  if(razao < 0.92 && gfxScale > GFX.minScale){
+  if(razao < 0.92 && gfxScale > gfxEscalaMin() + 0.001 && now >= fpsHist.inutilAte){
     fpsHist.ultimoAjuste = now;
+    fpsHist.teste = { fps: fpsMedido, escala: gfxScale };
     gfxAplicarEscala(gfxScale - 0.08);
+    if(gfxScale === fpsHist.teste.escala) fpsHist.teste = null;   // já estava no piso
   } else if(razao > 0.99 && gfxScale < 1){
     fpsHist.ultimoAjuste = now;
     gfxAplicarEscala(gfxScale + 0.05);
@@ -16570,10 +16790,33 @@ const sprintBtn = $("#sprintBtn");
 
 let lastHasBallUI = null, lastGkUI = null;
 
+// Histerese da posse no HUD. A posse "pisca" por instantes que não são perda
+// de bola: o toque do drible empurra a bola um palmo além da zona de controle
+// por um ou dois quadros, e a predição online às vezes larga a bola um tick
+// antes de o servidor confirmar que ela continua no pé. Cada piscada trocava os
+// três botões entre CHUTE/PASSE/DRIBLE e DESARME/CARRINHO/PULO. Agora ganhar a
+// bola troca na hora. Perder só troca na hora quando é perda de verdade (outro
+// jogador está com ela, ou o próprio boneco acabou de chutar ou passar); fora
+// disso, a perda tem de durar HUD_PERDA s.
+const HUD_PERDA = 0.22;
+let hudPerdaDesde = 0;
+function hudPosseFirme(cru){
+  if(cru || lastHasBallUI === null){ hudPerdaDesde = 0; return cru; }
+  if(!lastHasBallUI) return false;
+  const online = gameMode === "multiplayer";
+  const outro = online ? (mp.ownerId && mp.ownerId !== mp.entId) : (owner && owner !== player);
+  const st = online ? (MP_STATE_NAME[mp.P.state] || "") : (player.state || "");
+  if(outro || st === "pass" || st.startsWith("shot_") || st === "dance"){ hudPerdaDesde = 0; return false; }
+  const agora = performance.now();
+  if(!hudPerdaDesde) hudPerdaDesde = agora;
+  if(agora - hudPerdaDesde >= HUD_PERDA * 1000){ hudPerdaDesde = 0; return false; }
+  return true;
+}
+
 // `comBola` chega preenchido pelo multiplayer, onde a posse é do servidor e não
 // do objeto `player` local (que fica estacionado fora de campo na partida online).
 function updateMobileControlsUI(comBola){
-  const hasBall = comBola !== undefined ? comBola : (owner === player);
+  const hasBall = hudPosseFirme(comBola !== undefined ? comBola : (owner === player));
   // No gol os mesmos botões significam outra coisa. Trocar só o rótulo (e não o
   // botão) mantém o dedo no lugar de sempre.
   const noGol = (gameMode === "multiplayer") ? souGoleiro() : (player && player.role === "keeper");
@@ -16583,6 +16826,7 @@ function updateMobileControlsUI(comBola){
     // Celular com a bola no pé: o botão vermelho é onde o arraste do chute começa
     const gestoNoBotao = EH_CELULAR && hasBall && !noGol;
     if(mainBtn) mainBtn.classList.toggle("gesto", gestoNoBotao);
+    if(EH_CELULAR && crosshairWrap) crosshairWrap.classList.toggle("semMira", !noGol);
     if(gestoNoBotao){
       if(mainLbl) mainLbl.textContent = "ARRASTE\nE CHUTA";
     }
@@ -16724,7 +16968,7 @@ if(mainBtn){
         else { mpSegurando.steal = true; mainBtn.classList.add("activeKey"); }
         return;
       }
-      if(mpComBola() || mpDistBola() < 3.2){ startCharge(); }
+      if(mpComBola() || bolaSoltaPerto(3.2)){ startCharge(); }
       else { mpMarcarToque("steal"); marcandoSegurado = true; mainBtn.classList.add("activeKey"); }
       return;
     }
@@ -16734,8 +16978,7 @@ if(mainBtn){
       else { gkSeguraEncaixe = true; mainBtn.classList.add("activeKey"); }
       return;
     }
-    const dToBall = flat(player.root.position, ball.position);
-    if(owner === player || dToBall < 3.2){
+    if(owner === player || bolaSoltaPerto(3.2)){
       if(!registerKickPress()){ startCharge(); }
     } else {
       doSteal();
@@ -16777,7 +17020,7 @@ if(passTackleBtn){
         else { mpMarcarToque("tackle"); passTackleBtn.classList.add("activeKey"); }
         return;
       }
-      if(mpComBola() || mpDistBola() < 3.5){ startPassCharge(); }
+      if(mpComBola() || bolaSoltaPerto(3.5)){ startPassCharge(); }
       else { mpMarcarToque("tackle"); passTackleBtn.classList.add("activeKey"); }
       return;
     }
@@ -16786,8 +17029,7 @@ if(passTackleBtn){
       else { goleiroSocar(); passTackleBtn.classList.add("activeKey"); }
       return;
     }
-    const dToBall = flat(player.root.position, ball.position);
-    if(owner === player || dToBall < 3.5){
+    if(owner === player || bolaSoltaPerto(3.5)){
       startPassCharge();
     } else {
       doTackle();
@@ -16822,7 +17064,7 @@ if(skillBtn){
       // de campo e portanto nunca fazia nada.
       const d = mpDistBola();
       const noAlto = ball.position.y > 1.15 && ball.position.y < 3.4 && d < 2.6;
-      mpMarcarToque(noAlto || d > 3.2 ? "jump" : "dribble");
+      mpMarcarToque(noAlto || !(mpComBola() || bolaSoltaPerto(3.2)) ? "jump" : "dribble");
       return;
     }
     if(player.role === "keeper"){ goleiroMergulhar(); return; }
@@ -16830,7 +17072,7 @@ if(skillBtn){
     const ballAirborneNearby = ball.position.y > 1.15 && ball.position.y < 3.4 && dToBall < 2.6;
     if(ballAirborneNearby){
       doHeader();
-    } else if(owner === player || dToBall < 3.0){
+    } else if(owner === player || bolaSoltaPerto(3.0)){
       if(!registerDribblePress()){ doDribble(); }
     } else {
       if(player.vel.lengthSq() > 0.4 || player.state === "run" || player.state === "sprint" || input.sprint){
@@ -17270,7 +17512,22 @@ if(btnClosePicker) btnClosePicker.addEventListener("click", closeTeamPicker);
 initSavedMatchTeams();
 
 const voiceBtn = $("#voiceBtn");
-if(voiceBtn) voiceBtn.addEventListener("click", (e)=>{ e.stopPropagation(); voiceToggleMute(); });
+if(voiceBtn && EH_CELULAR){
+  // Celular não tem tecla de falar: no modo "apertar para falar" é SEGURAR
+  // este botão (antes o modo padrão deixava o celular sem jeito de falar). No
+  // modo "sempre aberto" o toque muta e desmuta, como no PC.
+  const soltar = ()=>{ if(voice.held){ voice.held = false; voiceApply(); } };
+  voiceBtn.addEventListener("pointerdown", (e)=>{
+    e.preventDefault(); e.stopPropagation();
+    if(voicePrefs.mode === "open") return;
+    if(voicePrefs.muted){ voicePrefs.muted = false; voiceSavePrefs(); }
+    voice.held = true; voiceApply();
+    try { voiceBtn.setPointerCapture(e.pointerId); } catch(_){}
+  });
+  voiceBtn.addEventListener("pointerup", soltar);
+  voiceBtn.addEventListener("pointercancel", soltar);
+  voiceBtn.addEventListener("click", (e)=>{ e.stopPropagation(); if(voicePrefs.mode === "open") voiceToggleMute(); });
+} else if(voiceBtn) voiceBtn.addEventListener("click", (e)=>{ e.stopPropagation(); voiceToggleMute(); });
 document.querySelectorAll(".voiceModeBtn").forEach(b => {
   b.addEventListener("click", ()=> voiceSetMode(b.dataset.voicemode));
 });
@@ -18333,7 +18590,7 @@ const mp = {
   recursos: [],
   // Bola do meu chute desenhada pela predição até o servidor confirmar
   bolaMinha: { ativa: false, t: 0, viu: false, mistura: 0 },
-  animActAnt: 0
+  animActAnt: 0, animSt: ""
 };
 
 // Posição escolhida no lobby ("field" ou "keeper"). Viaja no HELLO: é o servidor
@@ -18370,6 +18627,52 @@ function souGoleiro(){
 // mesmo colchão de antes por bem menos atraso.
 const MP_INTERP_MIN = 0.075, MP_INTERP_MAX = 0.26;
 let mpInterpAtual = 0.085;
+
+/* Linha do tempo pelo TICK do servidor, não pela hora de chegada.
+   Cada snapshot traz o número do tick (k): o instante dele na simulação é
+   k/30 s, sem o jitter da rede. Carimbar pela chegada fazia a oscilação da rede
+   virar tranco: um pacote 20 ms atrasado esticava um intervalo e encolhia o
+   seguinte, e os outros jogadores e a bola andavam aos solavancos.
+
+   `off` = chegada − instante do tick, o menor já visto (o pacote mais rápido),
+   com uma subida lenta para seguir a rede se ela mudar de rota. O "atraso" de
+   cada pacote é quanto ele chegou depois desse mais rápido. A folga do buffer é
+   o pior atraso dos últimos 2 s + um intervalo de snapshot: o pacote seguinte
+   sempre chega antes de ser preciso. Rede limpa: ~45 ms (era 75–85 ms);
+   rede ruim: a folga cresce sozinha até MP_INTERP_MAX. */
+const MP_INTERP_MIN_TICK = 0.045;
+// Só para comparar em teste: ?relogio=chegada volta ao carimbo pela chegada.
+const MP_RELOGIO_CHEGADA = (() => { try { return new URLSearchParams(location.search).get("relogio") === "chegada"; } catch(e){ return false; } })();
+const mpRelogio = { off: null, ultimoTs: -1, atrasos: new Float32Array(60), n: 0, i: 0, pior: 0, usaTick: false,
+  hist: new Float64Array(1200), hi: 0 };   // hist: (chegada, tick) dos últimos 600 pacotes, para cfRede
+function mpRelogioZerar(){
+  mpRelogio.off = null; mpRelogio.ultimoTs = -1; mpRelogio.n = 0; mpRelogio.i = 0; mpRelogio.pior = 0;
+}
+// Devolve o carimbo do snapshot na linha do tempo do servidor (s).
+function mpRelogioAmostra(d, now){
+  const R = mpRelogio;
+  if(typeof d.k !== "number" || MP_RELOGIO_CHEGADA){ R.usaTick = false; return now; }   // servidor antigo: hora de chegada
+  R.usaTick = true;
+  const ts = d.k * MP_TICK;
+  const amostra = now - ts;
+  // Começo, partida nova (o tick voltou mais de 1 s), buraco grande no tick, ou
+  // o relógio do servidor parado um tempo (revanche, servidor engasgado):
+  // recomeça a linha. Um tick que volta pouco é só um pacote fora de ordem.
+  if(R.off === null || ts < R.ultimoTs - 1 || ts - R.ultimoTs > 3 || amostra - R.off > 1){
+    if(R.off !== null) mp.snaps.length = 0;
+    R.off = amostra; R.n = 0; R.i = 0; R.pior = 0;
+  } else if(amostra < R.off) R.off = amostra;
+  else R.off += (amostra - R.off) * 0.01;
+  if(ts > R.ultimoTs) R.ultimoTs = ts;
+  R.hist[R.hi * 2] = now; R.hist[R.hi * 2 + 1] = ts; R.hi = (R.hi + 1) % 600;
+  R.atrasos[R.i] = amostra - R.off;
+  R.i = (R.i + 1) % R.atrasos.length;
+  if(R.n < R.atrasos.length) R.n++;
+  let pior = 0;
+  for(let j = 0; j < R.n; j++) if(R.atrasos[j] > pior) pior = R.atrasos[j];
+  R.pior = pior;
+  return ts;
+}
 const MP_MAX_SNAP = 24, MP_ACC_NUM = 1/30;
 const MP_MAX_RETRIES = 12;   // ~48s de tentativas: cobre o cold start do Render free
 
@@ -18781,8 +19084,9 @@ function mpClearRoster(){
   mp.corr.x = mp.corr.y = mp.corr.z = 0;
   mp.ritmo = mpRitmoCriar();
   mp.bolaMinha.ativa = false;
-  mp.animActAnt = 0; mp.chuteVelho = 0;
+  mp.animActAnt = 0; mp.animSt = ""; mp.chuteVelho = 0;
   mp.ultimoSnapT = 0; mp.piorGap = 0; mpInterpAtual = 0.085;
+  mpRelogioZerar();
   mpSegurando.steal = false;
   lastHasBallUI = null; lastGkUI = null;   // força os rótulos a se refazerem no novo modo
   for(let i = 0; i < MP_TOQUES.length; i++) mpToque[MP_TOQUES[i]] = false;
@@ -18966,7 +19270,12 @@ function mpOnSnapshot(d){
   // varia com o jitter. Guardamos o pior espaçamento recente e mantemos ~2,2
   // pacotes de folga — sobe rápido quando a rede piora, desce devagar quando
   // melhora, para o atraso não ficar oscilando na cara do jogador.
-  if(mp.ultimoSnapT){
+  const ts = mpRelogioAmostra(d, now);
+  if(mpRelogio.usaTick){
+    // Ver mpRelogio: pior atraso recente + um intervalo de snapshot + 8 ms
+    const alvo = clamp(mpRelogio.pior + MP_TICK + 0.008, MP_INTERP_MIN_TICK, MP_INTERP_MAX);
+    mpInterpAtual += (alvo - mpInterpAtual) * (alvo > mpInterpAtual ? 0.5 : 0.03);
+  } else if(mp.ultimoSnapT){
     const gap = now - mp.ultimoSnapT;
     mp.piorGap = Math.max(gap, (mp.piorGap || 0) * 0.94);
     const alvo = clamp(mp.piorGap * 2.2, MP_INTERP_MIN, MP_INTERP_MAX);
@@ -18974,7 +19283,10 @@ function mpOnSnapshot(d){
   }
   mp.ultimoSnapT = now;
 
-  mp.snaps.push({ time: now, data: d });
+  // Em ordem de tempo (um pacote fora de ordem entra no lugar dele)
+  let pos = mp.snaps.length;
+  while(pos > 0 && mp.snaps[pos - 1].time > ts) pos--;
+  mp.snaps.splice(pos, 0, { time: ts, data: d });
   if(mp.snaps.length > MP_MAX_SNAP) mp.snaps.shift();
   mp.score = d.s || [0,0];
   mp.timeLeft = d.t;
@@ -19181,7 +19493,12 @@ function mpAnimarMeuBoneco(c){
   const st = MP_STATE_NAME[P.state] || "idle";
   const loco = st === "idle" || st === "run" || st === "sprint" || st === "kick_charge";
   if(!loco && P.act > 0){
-    const nova = st !== c.state || P.act > mp.animActAnt + 0.07;
+    // Compara com o estado que a PREDIÇÃO tinha no quadro anterior, não com
+    // c.state: quando o relógio local da animação zerava um quadro antes do da
+    // predição, animateHumanoid já tinha posto o boneco em "idle" e a ação
+    // recomeçava com um resto de tempo minúsculo (pulo de volta à pose inicial
+    // do carrinho ou do drible por um instante).
+    const nova = st !== mp.animSt || P.act > mp.animActAnt + 0.07;
     if(nova){
       const dur = (st.startsWith("dribble_") && P.dribDur) ? P.dribDur : (MP_STATE_DUR[st] || P.act);
       c.state = st;
@@ -19193,6 +19510,7 @@ function mpAnimarMeuBoneco(c){
       if(st === "dance") c.danceTime = 0;
     } else if(Math.abs(c.act - P.act) > 0.12){
       c.act = P.act;   // a reconciliação mexeu no relógio da ação
+      c.state = st;    // (e o boneco pode já ter voltado a "idle" no relógio local)
     }
   } else {
     if(c.act > 0) c.act = 0;   // terminou (ou o servidor recusou): não fica preso no gesto
@@ -19202,6 +19520,7 @@ function mpAnimarMeuBoneco(c){
     c.lastState = c.state;
   }
   mp.animActAnt = P.act;
+  mp.animSt = (!loco && P.act > 0) ? st : "";
 }
 
 // Reusados entre frames. mpInterpolate roda a 60+ fps e antes alocava um Map,
@@ -19210,6 +19529,17 @@ function mpAnimarMeuBoneco(c){
 // exatamente o tipo de coisa que vira engasgo na hora do gol.
 const mpWorld = { ents: new Map(), ball: null, dono: 0 };
 const mpBallOut = { x: 0, y: 0.28, z: 0, vx: 0, vz: 0 };
+// Console e testes de rede: só leitura do que a interpolação está fazendo.
+window.cfRede = {
+  get interp(){ return mpInterpAtual; },
+  get relogio(){ return { off: mpRelogio.off, pior: mpRelogio.pior, usaTick: mpRelogio.usaTick }; },
+  get mundo(){ return mpWorld; },
+  get snaps(){ return mp.snaps.length; },
+  get entId(){ return mp.entId; },
+  get ping(){ return mp.ping || 0; },
+  // [chegada s, instante do tick s] dos últimos pacotes, do mais velho ao mais novo
+  historico(){ const R = mpRelogio, out = []; for(let j = 0; j < 600; j++){ const k = (R.hi + j) % 600; if(R.hist[k * 2] > 0) out.push([R.hist[k * 2], R.hist[k * 2 + 1]]); } return out; },
+};
 
 // A ordem das entidades no snapshot e sempre a mesma (o servidor percorre
 // w.ents na ordem), entao o par quase sempre esta no mesmo indice. So cai na
@@ -19244,7 +19574,9 @@ function hermite1D(p0, v0, p1, v1, dt, t){
 }
 
 function mpInterpolate(){
-  const renderTime = performance.now()/1000 - mpInterpAtual;
+  // Na linha do tempo do servidor (ver mpRelogio) quando ele manda o tick.
+  const agora = performance.now()/1000;
+  const renderTime = (mpRelogio.usaTick && mpRelogio.off !== null ? agora - mpRelogio.off : agora) - mpInterpAtual;
   const out = mpWorld;
   out.ball = null;
   if(!mp.snaps.length){ out.ents.clear(); return out; }
@@ -19587,8 +19919,17 @@ function mpUpdate(dt){
     } else {
       // Para jogadores remotos:
       if(!isLocomotion){
-        // Dispara ação autoritativa sempre que mudou ou quando a anterior concluiu
-        if(newSt !== c.lastState || c.act <= 0){
+        // Dispara ação autoritativa quando o estado muda. Gestos de um tiro só
+        // (carrinho, roubo, passe, chute, drible, cabeceio, pulo) tocam uma vez
+        // por entrada no estado: antes, se o relógio local acabava um quadro
+        // antes de o snapshot trocar de estado (tick de 30 Hz + atraso da
+        // interpolação), a ação recomeçava do zero e o carrinho de 0,85 s
+        // virava quase 1,7 s, o "carrinho lento". Os estados que seguram pose
+        // (queda, defesa, segurar a bola, dança) seguem repetindo como antes.
+        const umTiro = newSt === "tackle" || newSt === "steal" || newSt === "pass" ||
+                       newSt === "header" || newSt === "jump" ||
+                       newSt.startsWith("dribble_") || newSt.startsWith("shot_");
+        if(newSt !== c.lastState || (!umTiro && c.act <= 0)){
           c.lastState = newSt;
           const d = MP_STATE_DUR[newSt] || 0.5;
           c.act = d;
@@ -19611,8 +19952,11 @@ function mpUpdate(dt){
           if(newSt === "dance") c.danceTime = 0;
         }
       } else {
+        // O servidor já saiu da ação: anota mesmo com o gesto local ainda
+        // terminando, para que a próxima ação igual (dois carrinhos seguidos)
+        // seja reconhecida como nova.
+        c.lastState = newSt;
         if(c.act <= 0){
-          c.lastState = newSt;
           if(newSt === "kick_charge"){
             c.state = "kick_charge";
           } else if(c.speed > 0.4){
@@ -19748,10 +20092,10 @@ function voiceUpdateHud(){
   let text;
   if(voice.status)                    text = voice.status;
   else if(voice.connecting)           text = "Conectando voz...";
-  else if(voice.blocked)              text = "Clique para ouvir o time";
+  else if(voice.blocked)              text = EH_CELULAR ? "Toque para ouvir o time" : "Clique para ouvir o time";
   else if(voicePrefs.muted)           text = "Mudo";
   else if(voicePrefs.mode === "open") text = "Mic aberto";
-  else                                text = voice.open ? "Falando" : "Segure " + voiceKeyLabel();
+  else                                text = voice.open ? "Falando" : (EH_CELULAR ? "Segure o microfone" : "Segure " + voiceKeyLabel());
   if(label) label.textContent = text;
   if(peers) peers.textContent = voice.speaking.length ? "FALANDO: " + voice.speaking.join(", ") : "";
 
@@ -19761,7 +20105,7 @@ function voiceUpdateHud(){
     const ic = btn.querySelector(".voiceBtnIcon");
     const tx = btn.querySelector(".voiceBtnLabel");
     if(ic) ic.innerHTML = voicePrefs.muted ? ICONES.micMudo : ICONES.mic;
-    if(tx) tx.textContent = voicePrefs.muted ? "MUDO" : (voicePrefs.mode === "open" ? "ABERTO" : voiceKeyLabel());
+    if(tx) tx.textContent = voicePrefs.muted ? "MUDO" : (voicePrefs.mode === "open" ? "ABERTO" : (EH_CELULAR ? "FALAR" : voiceKeyLabel()));
   }
 }
 
@@ -19901,8 +20245,11 @@ function voiceRenderVoiceSettings(){
   if(hint){
     hint.innerHTML = voicePrefs.mode === "open"
       ? "Microfone ligado o tempo todo. Use o botão da partida para mutar."
+      : EH_CELULAR ? "Só transmite enquanto você segura o botão do microfone na partida."
       : "Só transmite enquanto você segura <b>" + voiceKeyLabel() + "</b> (remapeável na lista acima).";
   }
+  const tecla = document.querySelector("#mpMicTecla");
+  if(tecla) tecla.textContent = voiceKeyLabel();
 }
 
 function voiceStop(){
@@ -20781,7 +21128,7 @@ async function arrancar(){
       if(kit && VIS.modulo){
         try {
           VIS.api = VIS.modulo.aplicarVisual(kit, {
-            renderer, scene, camera, gfx: GFX_NOME,
+            renderer, scene, camera, gfx: GFX_NOME, direto: RENDER_DIRETO,
             luzes: { hemi: hemiLight, sol: sun, lobby: lobbyKeyLight }
           });
           VIS.api.prepararBola(ball);
@@ -20789,6 +21136,9 @@ async function arrancar(){
         } catch(e){
           console.warn("[visual] a arena completa não montou — seguindo na leve:", e);
           VIS.api = null;
+          // o visual pode ter trocado o tone mapping antes de falhar
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.25;
         }
       }
       if(!VIS.api){

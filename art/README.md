@@ -59,10 +59,9 @@ Os lances são deduzidos do movimento da bola, então funcionam igual no
 single-player e no online, sem mudar o servidor. O super chute só existe no
 offline (o servidor não tem super chute).
 
-**Trocar de visual:** *SISTEMA & CONTROLES → VISUAL DO JOGO* (fica salvo no
-`localStorage`, chave `fut_cria_visual`), ou pela URL: `?visual=leve` /
-`?visual=futurista`. Se a arena não carregar em 60 s, o jogo entra no visual
-leve sozinho (quadra de resina neon com skyline, feita para não travar).
+**Visual único:** desde 2026-12-21 o jogo só tem este visual (o "leve" saiu).
+O arranque espera a arena e os atletas, com três tentativas por carga; se a
+rede parar, a tela de carga mostra "Tentar de novo", que recarrega a página.
 
 **Qualidade:** a tecla `F4` gira os presets do jogo, e o visual acompanha:
 

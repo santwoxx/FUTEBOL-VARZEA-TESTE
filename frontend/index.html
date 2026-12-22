@@ -211,6 +211,14 @@ canvas{display:block;width:100%;height:100%}
   font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;
   color:rgba(170,220,255,0.55);min-height:16px;
 }
+/* arena ou atletas não vieram: a mensagem e o botão que recarrega */
+.bootErro{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:min(86vw,420px);text-align:center}
+.bootErro[hidden]{display:none}
+.bootErro p{margin:0;font-size:13px;line-height:1.5;color:#dff9ff}
+.bootErro button{
+  padding:10px 22px;border-radius:10px;border:1px solid rgba(0,229,255,.6);background:rgba(0,229,255,.14);
+  color:#dff9ff;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:2px;cursor:pointer;
+}
 /* carregou e há trailer: "pressione qualquer tecla" no lugar da barra */
 .bootPronto{
   position:absolute;left:0;right:0;bottom:max(40px, 9vh);
@@ -1044,11 +1052,9 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
 .lobbyMenuItem:active{transform:translateY(0)}
 /* Foco de teclado tem que aparecer sem depender de cor de fundo. */
 .lobbyMenuItem:focus-visible,
-.customTabBtn:focus-visible,
 .choiceBtn:focus-visible,
 .lobbyRoleBtn:focus-visible,
-.saveBtn:focus-visible,
-.randomBtn:focus-visible{
+.saveBtn:focus-visible{
   outline:2px solid var(--menu-acc);outline-offset:2px;
 }
 .lobbyMenuItem.primaryHighlight{
@@ -1183,28 +1189,6 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
 }
 .closeCustomBtn:hover{background:rgba(255,59,48,0.5);border-color:#ef4444;color:#fff;transform:scale(1.08)}
 
-/* Grade de Abas 3x3 */
-.customTabs{
-  display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:14px;
-}
-.customTabBtn{
-  padding:9px 6px;background:rgba(255,255,255,0.05);border:1px solid var(--menu-linha);
-  border-radius:10px;color:rgba(255,255,255,0.82);font-family:'Outfit',sans-serif;font-weight:800;
-  font-size:11.5px;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease;
-  display:flex;align-items:center;justify-content:center;text-align:center;
-  /* Sem nowrap: "Comemoração" nao cabia em 1/3 da coluna nos telefones estreitos
-     e vazava por baixo do vizinho em vez de quebrar. */
-  min-height:34px;line-height:1.15;hyphens:auto;
-}
-.customTabBtn:hover{
-  background:rgba(255,255,255,0.11);color:#fff;border-color:var(--menu-linha-f);
-}
-/* Aba ativa: preenchimento sólido, sem gradiente e sem halo. O contraste do
-   dourado com o texto escuro já é o suficiente para dizer "é esta". */
-.customTabBtn.active{
-  background:var(--menu-sel);color:#241a00;border-color:var(--menu-sel);font-weight:900;
-}
-
 /* O padding-bottom é a altura do rodapé fixo. O rodapé é `position:sticky`
    DENTRO da área que rola, então o conteúdo passa por baixo dele: sem essa
    folga, a última fileira de opções ficava permanentemente meio escondida
@@ -1225,19 +1209,6 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
   margin-bottom:8px;text-transform:uppercase;
 }
 
-.swatchesRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.swatch{
-  width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,0.22);cursor:pointer;
-  transition:transform .12s,border-color .12s,outline-color .12s;
-  outline:2px solid transparent;outline-offset:2px;
-}
-.swatch:hover{border-color:rgba(255,255,255,0.7)}
-/* O selecionado ganha um anel POR FORA, não um brilho. Com box-shadow colorido
-   as cores de pele vizinhas ficavam lavadas de amarelo e era difícil comparar
-   os tons — que é a única coisa que se faz nessa fileira. */
-.swatch.selected{
-  border-color:#fff;outline-color:var(--menu-sel);transform:none;
-}
 
 .choiceGrid{display:grid;grid-template-columns:repeat(2, 1fr);gap:6px}
 .choiceGrid.threeCol{grid-template-columns:repeat(3, 1fr)}
@@ -1279,24 +1250,7 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
   color:#fff;border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac);
   background:linear-gradient(160deg, color-mix(in srgb, var(--ac) 32%, transparent), rgba(255,255,255,0.06) 72%);
 }
-.atletaGrid .atletaClassico{grid-column:span 2;min-height:60px}
-.atletaClassico i{color:rgba(255,255,255,0.7)}
-.atletaFicha p{margin:0;font-size:12.5px;line-height:1.5;color:rgba(255,255,255,0.78)}
-.atletaFicha .atletaAviso{margin-top:8px;color:#ffd27a;font-weight:700}
-/* Com um atleta do elenco, rosto, cabelo, manga, estampa e tatuagem não se aplicam. */
-#customizerModal.atletaAnime .customTabBtn[data-tab="tabFace"],
-#customizerModal.atletaAnime .customTabBtn[data-tab="tabPixel"],
-#customizerModal.atletaAnime .soClassico{display:none}
 
-.sliderRow{display:flex;align-items:center;gap:12px}
-.sliderRow input[type="range"]{flex:1;accent-color:#ffd700}
-
-/* Editor de Pixels / Tatuagem & Estampa */
-.pixelEditorWrap{display:flex;flex-direction:column;align-items:center;gap:10px}
-#pixelCanvas{border:2px solid rgba(255,215,0,0.5);border-radius:10px;background:#18181b;cursor:crosshair;image-rendering:pixelated}
-.pixelPalette{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.pixelColorBtn{width:24px;height:24px;border-radius:6px;border:1.5px solid rgba(255,255,255,0.4);cursor:pointer}
-.pixelColorBtn.selected{transform:scale(1.2);border-color:#fff;box-shadow:0 0 8px #fff}
 
 /* Rodapé OPACO. Ele era translúcido e grudado no fim da rolagem: a última
    fileira de opções ficava meio aparecendo por trás, dando cara de lista
@@ -1315,13 +1269,6 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
   letter-spacing:.5px;cursor:pointer;transition:background .15s,border-color .15s;
 }
 .saveBtn:hover{background:#0ae6b8;border-color:rgba(255,255,255,0.32)}
-.randomBtn{
-  padding:13px 16px;background:rgba(255,255,255,0.07);border:1px solid var(--menu-linha);
-  border-radius:var(--menu-r);
-  color:var(--menu-txt);font-family:'Outfit',sans-serif;font-weight:800;font-size:13px;
-  cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap;
-}
-.randomBtn:hover{background:rgba(255,255,255,0.13);border-color:var(--menu-linha-f)}
 
 @media (max-width: 768px) {
   #customizerModal{
@@ -1342,15 +1289,9 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
     box-shadow:0 -10px 40px rgba(0,0,0,0.85);
   }
   .customHeader h2{font-size:24px}
-  .customTabs{grid-template-columns:repeat(3, 1fr);gap:5px;margin-bottom:10px}
-  .customTabBtn{padding:7px 4px;font-size:10.5px;min-height:32px}
   .choiceGrid{grid-template-columns:repeat(2, 1fr);gap:5px}
   .choiceBtn{padding:7px 8px;font-size:10.5px;min-height:36px}
   .customSection{padding:10px 12px}
-  /* Alvo de toque: no celular a fileira de tons de pele tinha circulos de 32px
-     colados, e errar o tom vizinho era regra. */
-  .swatch{width:36px;height:36px}
-  .swatchesRow{gap:10px}
 }
 
 /* Telefone deitado: a folha de baixo nao cabe, entao ela volta a ser painel
@@ -1364,8 +1305,6 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
   }
   .customHeader{padding-bottom:8px;margin-bottom:8px}
   .customHeader h2{font-size:20px}
-  .customTabs{gap:4px;margin-bottom:8px}
-  .customTabBtn{padding:6px 4px;font-size:10px;min-height:28px}
 }
 
 /* ═══════════ MODAL DE LOBBY MULTIPLAYER ONLINE (GLASSMORPHISM) ═══════════ */
@@ -1540,16 +1479,14 @@ html.cfMovel #joy.flutuando{transition:border-color .15s,box-shadow .15s}
 .mpEmpty{color:rgba(255,255,255,0.5);font-size:12px;text-align:center;padding:14px;border:1px dashed rgba(255,255,255,0.15);border-radius:13px}
 .mpFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px}
 .voiceModeRow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 8px; }
-.voiceModeBtn, .visualModeBtn {
+.voiceModeBtn {
   padding:11px 8px; border-radius:12px; cursor:pointer; font-family:"Outfit",sans-serif;
   font-weight:900; font-size:12px; letter-spacing:.6px; text-transform:uppercase;
   border:1.5px solid rgba(255,255,255,0.18); background:rgba(255,255,255,0.06); color:rgba(255,255,255,0.7);
   transition:border-color .2s, background .2s, color .2s;
 }
-.voiceModeBtn:hover, .visualModeBtn:hover { background:rgba(255,255,255,0.1) }
-.voiceModeBtn.selected, .visualModeBtn.selected { border-color:rgba(0,240,184,0.7); background:rgba(0,240,184,0.12); color:#8ef0c8 }
-#visualModeHint { font-size:11px; line-height:1.5; color:rgba(255,255,255,0.5) }
-#visualModeHint b { color:#ffd700 }
+.voiceModeBtn:hover { background:rgba(255,255,255,0.1) }
+.voiceModeBtn.selected { border-color:rgba(0,240,184,0.7); background:rgba(0,240,184,0.12); color:#8ef0c8 }
 #voiceModeHint { font-size:11px; line-height:1.5; color:rgba(255,255,255,0.5) }
 #voiceModeHint b { color:#ffd700 }
 .keybindGrid { display: flex; flex-direction: column; gap: 8px; max-height: 45vh; overflow-y: auto; padding-right: 8px; }
@@ -3556,6 +3493,7 @@ html.cfMovel #voiceBtn.muted{border-color:rgba(255,84,104,0.8); color:#ffb3bd}
   <div class="bootRodape">
     <div class="bootBarraFora indeterminada"><div class="bootBarra" id="bootBarra"></div></div>
     <div class="bootTexto" id="bootTexto">Montando o campo…</div>
+    <div class="bootErro" id="bootErro" hidden><p></p><button type="button" id="bootTentar">TENTAR DE NOVO</button></div>
   </div>
 </div>
 
@@ -3723,18 +3661,6 @@ html.cfMovel #voiceBtn.muted{border-color:rgba(255,84,104,0.8); color:#ffb3bd}
         <button class="voiceModeBtn" data-voicemode="ptt" type="button">Apertar para falar</button>
         <button class="voiceModeBtn" data-voicemode="open" type="button">Sempre aberto</button>
       </div>
-    </div>
-
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12)">
-      <div style="font-family:'Teko',sans-serif;font-size:22px;color:#ffd700;letter-spacing:1px">VISUAL DO JOGO</div>
-      <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px">
-        Só a aparência muda: a jogabilidade é a mesma nos dois. O leve é para PC ou celular mais fraco.
-      </div>
-      <div class="voiceModeRow">
-        <button class="visualModeBtn" data-visualmode="futurista" type="button">Completo · Arena 2077</button>
-        <button class="visualModeBtn" data-visualmode="leve" type="button">Leve · Desempenho</button>
-      </div>
-      <div id="visualModeHint">Trocar recarrega a página.<span class="soPC"> A qualidade gráfica (Ultra / Alto / Médio / Baixo) continua no <b>F4</b>.</span><span class="soCel"> A resolução se ajusta sozinha ao aparelho.</span></div>
     </div>
 
     <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.12)">
@@ -4004,25 +3930,12 @@ html.cfMovel #voiceBtn.muted{border-color:rgba(255,84,104,0.8); color:#ffb3bd}
 <div id="customizerModal">
   <div class="customizerSidebar">
     <div class="customHeader">
-      <h2>VESTIÁRIO 3D</h2>
+      <h2>ESCOLHA SEU ATLETA</h2>
       <button class="closeCustomBtn" id="btnCloseCustomizer">✕</button>
     </div>
 
-    <div class="customTabs">
-      <button class="customTabBtn active" data-tab="tabAtleta">Atleta</button>
-      <button class="customTabBtn" data-tab="tabFace">Rosto</button>
-      <button class="customTabBtn" data-tab="tabJersey">Camisa</button>
-      <button class="customTabBtn" data-tab="tabShorts">Shorts</button>
-      <button class="customTabBtn" data-tab="tabCleats">Chuteiras</button>
-      <button class="customTabBtn" data-tab="tabBody">Físico</button>
-      <button class="customTabBtn" data-tab="tabPixel">Tatuagem</button>
-      <button class="customTabBtn" data-tab="tabCelebrations">Comemoração</button>
-    </div>
-
-    <!-- Aba 0: Atleta do elenco. Os quatro do elenco vestem o seu uniforme
-         (camisa, detalhes, shorts, meião, chuteira); rosto, cabelo, manga,
-         estampa e tatuagem são do Clássico, por isso essas opções somem
-         enquanto um deles estiver escolhido (classe .atletaAnime). -->
+    <!-- Os quatro atletas do jogo, cada um com o visual e as cores dele. Não há
+         personalização: escolher o atleta é a única escolha daqui. -->
     <div class="tabPanel active" id="tabAtleta">
       <div class="customSection">
         <label>Escolha o seu atleta</label>
@@ -4031,223 +3944,16 @@ html.cfMovel #voiceBtn.muted{border-color:rgba(255,84,104,0.8); color:#ffb3bd}
           <button class="choiceBtn atletaBtn" data-personagem="yuna" style="--ac:#ff4fd1" data-bio="Rabo de cavalo prateado e pernas biônicas de cerâmica. Drible que corta como lâmina."><b>YUNA</b><i>A Lâmina</i><small>Meia</small></button>
           <button class="choiceBtn atletaBtn" data-personagem="ryo" style="--ac:#ff3b2f" data-bio="Meia máscara de titânio e olho óptico vermelho. Braço direito hidráulico: ninguém passa."><b>RYO</b><i>O Forjado</i><small>Zagueiro</small></button>
           <button class="choiceBtn atletaBtn" data-personagem="mika" style="--ac:#47f0ff" data-bio="Androide de porcelana com olhos de varredura. Antebraços mecânicos que leem a bola antes do chute."><b>MIKA</b><i>A Androide</i><small>Goleira</small></button>
-          <button class="choiceBtn atletaBtn atletaClassico" data-personagem="classico" style="--ac:#ffd700" data-bio="O boneco original do jogo. Rosto, cabelo, acessórios, manga, estampa e tatuagem voltam para as outras abas."><b>CLÁSSICO</b><i>Monte do zero: rosto, cabelo, tatuagem</i></button>
         </div>
       </div>
       <div class="customSection atletaFicha" id="atletaFicha">
         <label id="atletaFichaNome">KAITO · O RELÂMPAGO</label>
         <p id="atletaFichaBio"></p>
-        <p class="atletaAviso" id="atletaAviso" hidden></p>
-      </div>
-    </div>
-
-    <!-- Aba 1: Rosto & Cabelo -->
-    <div class="tabPanel" id="tabFace">
-      <div class="customSection">
-        <label>Tom de Pele</label>
-        <div class="swatchesRow" id="skinToneSwatches"></div>
-      </div>
-      <div class="customSection">
-        <label>Acessórios, Cabeças & Máscaras</label>
-        <div class="choiceGrid" id="accessoryChoices">
-          <button class="choiceBtn selected" data-acc="0">Nenhum</button>
-          <button class="choiceBtn" data-acc="4">Máscara Caveira</button>
-          <button class="choiceBtn" data-acc="5">Balaclava Ghost</button>
-          <button class="choiceBtn" data-acc="1">Máscara Ninja</button>
-          <button class="choiceBtn" data-acc="2">Máscara Zorro</button>
-          <button class="choiceBtn" data-acc="3">Óculos Juliet</button>
-          <button class="choiceBtn" data-acc="6">Coroa de Campeão</button>
-          <button class="choiceBtn" data-acc="7">Boné Aba Reta</button>
-          <button class="choiceBtn" data-acc="8">Fone / Headset</button>
-          <button class="choiceBtn" data-acc="9">Faixa Neon</button>
-          <button class="choiceBtn" data-acc="10">Visor Cyberpunk</button>
-          <button class="choiceBtn" data-acc="11">Bigode Clássico</button>
-        </div>
-      </div>
-      <div class="customSection">
-        <label>Corte de Cabelo</label>
-        <div class="choiceGrid" id="hairStyleChoices">
-          <button class="choiceBtn selected" data-hair="fade">Degradê / Fade</button>
-          <button class="choiceBtn" data-hair="buzz">Corte Americano</button>
-          <button class="choiceBtn" data-hair="blackpower">Black Power</button>
-          <button class="choiceBtn" data-hair="mohawk">Moicano</button>
-          <button class="choiceBtn" data-hair="bald">Calvo / Careca</button>
-          <button class="choiceBtn" data-hair="ponytail">Rabo de Cavalo</button>
-          <button class="choiceBtn" data-hair="dreads">Dreads / Tranças</button>
-          <button class="choiceBtn" data-hair="curly">Cacheado / Ninho</button>
-          <button class="choiceBtn" data-hair="spiky">Espetado</button>
-          <button class="choiceBtn" data-hair="braids">Tranças Nagô</button>
-        </div>
-      </div>
-      <div class="customSection">
-        <label>Cor do Cabelo</label>
-        <div class="swatchesRow" id="hairColorSwatches"></div>
-      </div>
-      <div class="customSection">
-        <label>Formato do Rosto</label>
-        <div class="choiceGrid" id="faceShapeChoices">
-          <button class="choiceBtn selected" data-face="oval">Oval / Clássico</button>
-          <button class="choiceBtn" data-face="angular">Angular / Marcado</button>
-          <button class="choiceBtn" data-face="round">Redondo</button>
-          <button class="choiceBtn" data-face="jaw">Maxilar Forte</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Aba 2: Camisa & Tatuagens -->
-    <div class="tabPanel" id="tabJersey">
-      <div class="customSection soClassico">
-        <label>Tipo de Peça / Manga</label>
-        <div class="choiceGrid" id="sleeveTypeChoices">
-          <button class="choiceBtn selected" data-sleeve="short">Manga Curta</button>
-          <button class="choiceBtn" data-sleeve="long">Manga Longa</button>
-          <button class="choiceBtn" data-sleeve="sleeveless">Regata</button>
-          <button class="choiceBtn" data-sleeve="shirtless">Sem Camisa</button>
-          <button class="choiceBtn" data-sleeve="thermal" style="grid-column: span 2">Térmica Manga Longa</button>
-        </div>
-      </div>
-
-      <div class="customSection soClassico">
-        <label>Tatuagens no Corpo</label>
-        <div class="choiceGrid" id="tattooStyleChoices">
-          <button class="choiceBtn selected" data-tattoo="none">Nenhuma</button>
-          <button class="choiceBtn" data-tattoo="sleeve_left">Fechamento Esq.</button>
-          <button class="choiceBtn" data-tattoo="sleeve_right">Fechamento Dir.</button>
-          <button class="choiceBtn" data-tattoo="sleeves_both">2 Braços Fechados</button>
-          <button class="choiceBtn" data-tattoo="chest_wings">Asas no Peito</button>
-          <button class="choiceBtn" data-tattoo="chest_cross">Cruz & Fé Peito</button>
-          <button class="choiceBtn" data-tattoo="full_cria" style="grid-column: span 2">Tatuagem Completa</button>
-        </div>
-      </div>
-
-      <div class="customSection soClassico">
-        <label>Estilo do Uniforme</label>
-        <div class="choiceGrid" id="jerseyStyleChoices">
-          <button class="choiceBtn selected" data-style="solid">Lisa Clássica</button>
-          <button class="choiceBtn" data-style="stripes">Listras Vert.</button>
-          <button class="choiceBtn" data-style="sash">Faixa Diagonal</button>
-          <button class="choiceBtn" data-style="gradient">Degradê</button>
-          <button class="choiceBtn" data-style="checkered">Quadriculado</button>
-          <button class="choiceBtn" data-style="halves">Meio a Meio</button>
-          <button class="choiceBtn" data-style="hoops">Listras Horiz.</button>
-          <button class="choiceBtn" data-style="camo">Camuflado Urb.</button>
-          <button class="choiceBtn" data-style="flames">Chamas</button>
-          <button class="choiceBtn" data-style="lightning">Raios Neon</button>
-          <button class="choiceBtn" data-style="pinstripes" style="grid-column: span 2">Retrô Gola V</button>
-        </div>
-      </div>
-
-      <div class="customSection">
-        <label>Cor Principal da Camisa</label>
-        <div class="swatchesRow" id="jerseyColorSwatches"></div>
-      </div>
-
-      <div class="customSection">
-        <label>Cor dos Detalhes / Listras</label>
-        <div class="swatchesRow" id="jerseySecSwatches"></div>
-      </div>
-    </div>
-
-    <!-- Aba 3: Shorts & Meião -->
-    <div class="tabPanel" id="tabShorts">
-      <div class="customSection">
-        <label>Cor do Shorts</label>
-        <div class="swatchesRow" id="shortsColorSwatches"></div>
-      </div>
-      <div class="customSection">
-        <label>Cor do Meião</label>
-        <div class="swatchesRow" id="sockColorSwatches"></div>
-      </div>
-    </div>
-
-    <!-- Aba 4: Chuteiras -->
-    <div class="tabPanel" id="tabCleats">
-      <div class="customSection soClassico">
-        <label>Modelo & Estilo da Chuteira</label>
-        <div class="choiceGrid" id="cleatStyleChoices">
-          <button class="choiceBtn selected" data-cleat="mercurial">Mercurial Speed</button>
-          <button class="choiceBtn" data-cleat="predator">Predator Control</button>
-          <button class="choiceBtn" data-cleat="copa">Copa Couro Clássica</button>
-          <button class="choiceBtn" data-cleat="gold_r10">Chuteira de Ouro R10</button>
-          <button class="choiceBtn" data-cleat="future">Future Cyberpunk</button>
-          <button class="choiceBtn" data-cleat="futsal_gum">Futsal / Calçadão</button>
-          <button class="choiceBtn" data-cleat="phantom">Phantom Blackout</button>
-          <button class="choiceBtn" data-cleat="hypervenom">Hypervenom Chamas</button>
-        </div>
-      </div>
-
-      <div class="customSection">
-        <label>Cor Principal da Chuteira</label>
-        <div class="swatchesRow" id="cleatColorSwatches"></div>
-      </div>
-
-      <div class="customSection soClassico">
-        <label>Cor dos Detalhes / Travas</label>
-        <div class="swatchesRow" id="cleatSecSwatches"></div>
-      </div>
-    </div>
-
-    <!-- Aba 5: Corpo & Físico -->
-    <div class="tabPanel" id="tabBody">
-      <div class="customSection">
-        <label>Altura do Jogador</label>
-        <div class="sliderRow">
-          <input type="range" id="heightSlider" min="1.05" max="1.35" step="0.02" value="1.22">
-          <span id="heightVal">1.22x</span>
-        </div>
-      </div>
-      <div class="customSection soClassico">
-        <label>Porte Físico</label>
-        <div class="choiceGrid threeCol" id="bodyTypeChoices">
-          <button class="choiceBtn selected" data-body="athletic">Atlético</button>
-          <button class="choiceBtn" data-body="muscular">Musculoso</button>
-          <button class="choiceBtn" data-body="slim">Ágil / Esgio</button>
-        </div>
-      </div>
-      <div class="customSection">
-        <label>Perna Dominante</label>
-        <div class="choiceGrid" id="footChoices">
-          <button class="choiceBtn selected" data-foot="1">Destro</button>
-          <button class="choiceBtn" data-foot="-1">Canhoto</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Aba 6: Pixel Art / Tatuagem & Estampa -->
-    <div class="tabPanel" id="tabPixel">
-      <div class="customSection">
-        <label>Editor de Pixels (Tatuagem / Estampa 16x16)</label>
-        <div class="pixelEditorWrap">
-          <canvas id="pixelCanvas" width="160" height="160"></canvas>
-          <div class="pixelPalette" id="pixelPalette"></div>
-          <button class="choiceBtn" id="btnClearPixels" style="width:100%">Limpar Desenho</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Aba 7: Comemorações -->
-    <div class="tabPanel" id="tabCelebrations">
-      <div class="customSection">
-        <label>Comemoração Padrão ao Fazer Gol</label>
-        <div class="choiceGrid" id="customCelebrationChoices" style="grid-template-columns:1fr;gap:9px">
-          <button class="choiceBtn selected" data-celebration="0">1. Braços Abertos (Estátua / Bellingham)</button>
-          <button class="choiceBtn" data-celebration="1">2. Ginga Robótica (Dança)</button>
-          <button class="choiceBtn" data-celebration="2">3. SIUUU! (Pulo, Giro 180° & Land)</button>
-          <button class="choiceBtn" data-celebration="3">4. Coração na Torcida & Fé no Céu</button>
-          <button class="choiceBtn" data-celebration="4">5. Deslize de Joelhos (Knee Slide)</button>
-        </div>
-      </div>
-      <div class="customSection">
-        <label>Dica em Campo</label>
-        <div style="font-size:12px;line-height:1.5;color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.05);padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.1)">
-          Em campo, <span class="soPC">aperte <b>[ V ]</b> ou </span>toque no botão de comemoração para abrir a roda rápida ou trocar sua comemoração a qualquer momento!
-        </div>
       </div>
     </div>
 
     <div class="customFooter">
-      <button class="randomBtn" id="btnRandomCustom">Aleatório</button>
-      <button class="saveBtn" id="btnSaveCustom">SALVAR & JOGAR</button>
+      <button class="saveBtn" id="btnSaveCustom">CONFIRMAR ATLETA</button>
     </div>
   </div>
 </div>
@@ -4873,7 +4579,8 @@ async function loadFirebaseConfig() {
     if (docSnap.exists()) {
       const data = docSnap.data();
       if (data && data.customConfig) {
-        Object.assign(playerCustomConfig, data.customConfig);
+        // Da nuvem só vale o atleta: o resto do perfil sai dele (perfilDoAtleta).
+        escolherAtleta(data.customConfig.personagem);
         try {
           localStorage.setItem("fut_cria_custom_v1", JSON.stringify(playerCustomConfig));
         } catch(e){}
@@ -4916,9 +4623,7 @@ window.saveFirebaseStats = saveFirebaseStats;
 function loadLocalConfig() {
   try {
     const saved = localStorage.getItem("fut_cria_custom_v1");
-    if(saved){
-      Object.assign(playerCustomConfig, JSON.parse(saved));
-    }
+    if(saved) escolherAtleta((JSON.parse(saved) || {}).personagem);
     loadLocalStats();
   } catch(e){}
   if(typeof setupCustomizerUI === "function") setupCustomizerUI();
@@ -5866,22 +5571,15 @@ let GFX_GPU = "";
 // persegue o refresh do monitor até 144 e só desce a resolução se não alcançar.
 let GFX_FPS_ALVO = 0;   // 0 = detecta no primeiro segundo de jogo
 
-/* ═══════════════ VISUAL: ARENA 2077 COMPLETA OU LEVE ═══════════════
-   O completo ("futurista") traz o estádio do Blender, pós-processamento, bola e
-   os efeitos de poder. O leve é a mesma ideia em ~10 draw calls, para aparelho
-   fraco. Jogabilidade, personagens e personalização são os mesmos nos dois. A
-   escolha fica salva (SISTEMA & CONTROLES) e `?visual=leve` força na URL. Se a
-   arena completa não carregar, o jogo cai sozinho no leve — o visual nunca
-   pode ser o motivo de o jogo não abrir. */
-const VIS = { modo: "futurista", api: null, kit: null, progresso: 0, falhou: false };
-try {
-  const pedido = new URLSearchParams(location.search).get("visual") || localStorage.getItem("fut_cria_visual");
-  if(pedido === "classico" || pedido === "leve") VIS.modo = "leve";   // "classico" é o nome antigo
-  else if(pedido === "futurista") VIS.modo = pedido;
-} catch(e){}
-const VISUAL_FUTURISTA = VIS.modo === "futurista";
+/* ═══════════════ VISUAL: ARENA 2077 ═══════════════
+   O único visual do jogo: o estádio do Blender, pós-processamento, bola e os
+   efeitos de poder (visual/jogo.js). O antigo modo leve saiu; a escolha que
+   ficou salva dele é apagada aqui. Se a arena não chegar, o arranque tenta de
+   novo e, no fim, mostra a tela de erro com "Tentar de novo" (ver arrancar). */
+const VIS = { api: null, kit: null, modulo: null, carga: null, progresso: 0 };
+try { localStorage.removeItem("fut_cria_visual"); } catch(e){}
 window.cfVisual = VIS;   // inspeção pelo console (só leitura do estado do visual)
-/* Celular no visual completo: a cena vai direto para a tela, sem o composer
+/* Celular: a cena vai direto para a tela, sem o composer
    (bloom + FXAA + passada final), com o MSAA do próprio canvas. Numa GPU de
    celular cada passada de tela cheia custa caro e o FXAA borra; o MSAA resolve
    dentro do bloco da GPU, quase de graça. Ver createPostDireto (visual/post.js).
@@ -5889,10 +5587,10 @@ window.cfVisual = VIS;   // inspeção pelo console (só leitura do estado do vi
 const RENDER_DIRETO = (() => {
   try {
     const q = new URLSearchParams(location.search).get("direto");
-    if(q === "1") return VISUAL_FUTURISTA;
+    if(q === "1") return true;
     if(q === "0") return false;
   } catch(e){}
-  return EH_CELULAR && VISUAL_FUTURISTA;
+  return EH_CELULAR;
 })();
 /* Piso de resolução do 3D no celular, em pixels por pixel CSS. Abaixo de 1 a
    imagem é esticada na tela e borra; antes de chegar nele o jogo corta efeitos. */
@@ -5913,10 +5611,10 @@ scene.fog = new THREE.FogExp2(0x0b1028, 0.005);
 
 const camera = new THREE.PerspectiveCamera(54, innerWidth/innerHeight, .1, 450);
 const renderer = new THREE.WebGLRenderer({
-  // No futurista do PC a cena vai para um composer e o antisserrilhado é
-  // SMAA/FXAA no fim da cadeia: o MSAA do canvas seria memória paga e nunca
-  // vista. No desenho direto (celular) o MSAA do canvas É o antisserrilhado.
-  antialias: RENDER_DIRETO ? (new URLSearchParams(location.search).get("aa") !== "0") : (GFX.aa && !VISUAL_FUTURISTA),
+  // No PC a cena vai para um composer e o antisserrilhado é SMAA/FXAA no fim
+  // da cadeia: o MSAA do canvas seria memória paga e nunca vista. No desenho
+  // direto (celular) o MSAA do canvas É o antisserrilhado.
+  antialias: RENDER_DIRETO ? (new URLSearchParams(location.search).get("aa") !== "0") : false,
   powerPreference: "high-performance",
   stencil: false,               // nada no jogo usa stencil: economiza banda de framebuffer
   depth: true
@@ -6041,138 +5739,6 @@ window.cfGfx = {
   get lobby(){ return { ativo: LOBBY_NITIDO.ativo, pr: LOBBY_NITIDO.pr, modo: gameMode, intro: INTRO.ativa, coberto: menuCobrindo }; },
 };
 
-/* ═══════════════ AGRUPADOR DE GEOMETRIA ESTÁTICA (STATIC BATCHING) ═══════════════
-   Cenário feito de muitas peças (placas, torres, traves) seria um objeto por
-   peça na cena: um draw call e uma matriz recalculada TODO quadro para cada
-   uma, só para desenhar algo que nunca se mexe — e o custo aparece como
-   engasgo, não como "jogo bonito".
-
-   Aqui as peças são coletadas, transformadas para o espaço do mundo e fundidas
-   numa geometria por material. O resultado é o MESMO pixel na tela com ~15
-   draw calls, e a cena para de percorrer milhares de nós por quadro. */
-const staticBatch = {
-  pendentes: [],
-  add(obj){ this.pendentes.push(obj); return obj; }
-};
-
-// Funde geometrias indexadas que compartilham o mesmo conjunto de atributos.
-// Só usamos position/normal/uv no cenário, então a checagem é direta.
-function fundirGeometrias(pecas){
-  let totalVerts = 0, totalIdx = 0;
-  for(const p of pecas){
-    const g = p.geometry;
-    totalVerts += g.attributes.position.count;
-    totalIdx += g.index ? g.index.count : g.attributes.position.count;
-  }
-  const pos = new Float32Array(totalVerts * 3);
-  const nor = new Float32Array(totalVerts * 3);
-  const uv  = new Float32Array(totalVerts * 2);
-  const idx = totalVerts > 65535 ? new Uint32Array(totalIdx) : new Uint16Array(totalIdx);
-
-  const normalMat = new THREE.Matrix3();
-  const v = new THREE.Vector3();
-  let vOff = 0, iOff = 0;
-
-  for(const p of pecas){
-    const g = p.geometry;
-    const m = p.matrixWorld;
-    normalMat.getNormalMatrix(m);
-    const gp = g.attributes.position, gn = g.attributes.normal, gu = g.attributes.uv;
-    const n = gp.count;
-
-    for(let i = 0; i < n; i++){
-      v.set(gp.getX(i), gp.getY(i), gp.getZ(i)).applyMatrix4(m);
-      pos[(vOff + i) * 3]     = v.x;
-      pos[(vOff + i) * 3 + 1] = v.y;
-      pos[(vOff + i) * 3 + 2] = v.z;
-      if(gn){
-        v.set(gn.getX(i), gn.getY(i), gn.getZ(i)).applyMatrix3(normalMat).normalize();
-        nor[(vOff + i) * 3]     = v.x;
-        nor[(vOff + i) * 3 + 1] = v.y;
-        nor[(vOff + i) * 3 + 2] = v.z;
-      }
-      if(gu){
-        uv[(vOff + i) * 2]     = gu.getX(i);
-        uv[(vOff + i) * 2 + 1] = gu.getY(i);
-      }
-    }
-
-    if(g.index){
-      const gi = g.index;
-      for(let i = 0; i < gi.count; i++) idx[iOff + i] = gi.getX(i) + vOff;
-      iOff += gi.count;
-    } else {
-      for(let i = 0; i < n; i++) idx[iOff + i] = i + vOff;
-      iOff += n;
-    }
-    vOff += n;
-  }
-
-  const out = new THREE.BufferGeometry();
-  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
-  out.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  out.setIndex(new THREE.BufferAttribute(idx, 1));
-  out.computeBoundingSphere();
-  return out;
-}
-
-// Junta tudo o que foi coletado e devolve à cena um punhado de meshes fundidos.
-// Chamado uma vez, no fim da construção do mapa.
-// Lado da célula espacial do lote. Fundir o cenário inteiro num objeto só daria
-// menos draw calls, mas mataria o descarte por frustum: o que está atrás da
-// câmera seria desenhado do mesmo jeito, inclusive no mapa de sombra. Fatiando
-// em quadras de 64m, o que está fora de vista volta a ser descartado de graça.
-const BATCH_CELULA = 64;
-
-function staticBatchFlush(){
-  const grupos = new Map();   // chave (material+célula) -> { mat, pecas, castShadow, receiveShadow }
-  const pos = new THREE.Vector3();
-
-  for(const raiz of staticBatch.pendentes){
-    raiz.updateMatrixWorld(true);
-    raiz.traverse((o) => {
-      if(!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
-      if(Array.isArray(o.material)) return;         // multi-material: fora do lote
-      pos.setFromMatrixPosition(o.matrixWorld);
-      const cx = Math.floor(pos.x / BATCH_CELULA), cz = Math.floor(pos.z / BATCH_CELULA);
-      const chave = `${o.material.uuid}|${cx},${cz}`;
-      let g = grupos.get(chave);
-      if(!g){ g = { mat: o.material, pecas: [], castShadow: false, receiveShadow: false }; grupos.set(chave, g); }
-      g.pecas.push(o);
-      g.castShadow = g.castShadow || o.castShadow;
-      g.receiveShadow = g.receiveShadow || o.receiveShadow;
-    });
-  }
-
-  let antes = 0;
-  const jaSoltas = new Set();
-  for(const g of grupos.values()){
-    const mat = g.mat;
-    antes += g.pecas.length;
-    const geo = fundirGeometrias(g.pecas);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = g.castShadow;
-    mesh.receiveShadow = g.receiveShadow;
-    // O cenário não anda: tirar a matriz do ciclo automático poupa uma
-    // multiplicação de matriz por quadro em cada lote.
-    mesh.matrixAutoUpdate = false;
-    mesh.updateMatrix();
-    scene.add(mesh);
-    // As geometrias originais já viraram vértices no lote: soltar os buffers
-    // devolve dezenas de MB de RAM/VRAM. Várias peças compartilham a mesma
-    // geometria (os 60 mourões, por exemplo), então cada uma é solta uma vez.
-    for(const p of g.pecas){
-      if(jaSoltas.has(p.geometry)) continue;
-      jaSoltas.add(p.geometry);
-      p.geometry.dispose();
-    }
-  }
-
-  console.log(`[gfx] cenário fundido: ${antes} objetos → ${grupos.size} draw calls`);
-  staticBatch.pendentes.length = 0;
-}
-
 const hemiLight = new THREE.HemisphereLight(0xffdfba, 0x221328, 1.35);
 scene.add(hemiLight);
 
@@ -6193,25 +5759,39 @@ const lobbyKeyLight = new THREE.DirectionalLight(0xffeedd, 1.4);
 lobbyKeyLight.position.set(1.5, 3.5, 4.0);
 scene.add(lobbyKeyLight);
 
-// A arena futurista começa a baixar já (GLB, gramado, torcida e HDR, ~5 MB)
-// enquanto o resto do jogo monta. Aqui é só rede: nada entra na cena antes do
-// arranque decidir que chegou a tempo (ver arrancar()).
-if(VISUAL_FUTURISTA){
-  VIS.carga = import("./visual/jogo.js")
-    .then(m => { VIS.modulo = m; return m.carregarVisual({ aoProgresso: (f) => { VIS.progresso = f; } }); })
-    .then(kit => (VIS.kit = kit))
-    .catch(e => { console.warn("[visual] arena completa não carregou — seguindo na leve:", e); return null; });
+// Uma carga com novas tentativas: rede de celular perde pedido no meio do
+// caminho, e uma segunda chance resolve quase sempre. O módulo (import) só é
+// pedido uma vez — o navegador guarda o módulo que falhou e devolveria o mesmo
+// erro —; o que se repete é o download do conteúdo dele.
+async function cargaComTentativas(nome, modulo, baixar, tentativas = 3){
+  let erro = null;
+  for(let i = 0; i < tentativas; i++){
+    try { return await baixar(await modulo); }
+    catch(e){
+      erro = e;
+      console.warn(`[${nome}] tentativa ${i + 1} de ${tentativas} falhou:`, e);
+      if(i < tentativas - 1) await new Promise(r => setTimeout(r, 800 * (i + 1)));
+    }
+  }
+  throw erro;
 }
 
-// Elenco anime (KAITO, YUNA, RYO e MIKA). Baixa junto com a arena, nos DOIS
-// visuais: os personagens são os mesmos no leve e no completo. Se não chegar,
-// o jogo segue com o boneco clássico e veste o elenco na próxima volta ao lobby.
-// estado: "carregando" | "pronto" (chegou; pode ainda estar esperando o lobby em `tarde`) | "falhou"
-const ELENCO = { api: null, carga: null, progresso: 0, tarde: null, estado: "carregando" };
-ELENCO.carga = import("./visual/elenco.js")
-  .then(m => m.carregarElenco({ aoProgresso: (f) => { ELENCO.progresso = f; } }))
-  .then(el => { ELENCO.estado = "pronto"; return el; })
-  .catch(e => { ELENCO.estado = "falhou"; console.warn("[elenco] personagens não carregaram — seguindo com o boneco clássico:", e); return null; });
+// A arena (GLB, gramado, torcida e HDR, ~5 MB) começa a baixar já, enquanto o
+// resto do jogo monta. Aqui é só rede: nada entra na cena antes do arranque.
+const moduloVisual = import("./visual/jogo.js");
+VIS.carga = cargaComTentativas("visual", moduloVisual,
+  m => { VIS.modulo = m; return m.carregarVisual({ aoProgresso: (f) => { VIS.progresso = f; } }); })
+  .then(kit => (VIS.kit = kit));
+
+// Elenco (KAITO, YUNA, RYO e MIKA): os únicos atletas do jogo. Baixa junto com
+// a arena; o jogo só abre com os dois prontos (ver arrancar).
+const ELENCO = { api: null, carga: null, progresso: 0 };
+const moduloElenco = import("./visual/elenco.js");
+ELENCO.carga = cargaComTentativas("elenco", moduloElenco,
+  m => m.carregarElenco({ aoProgresso: (f) => { ELENCO.progresso = f; } }));
+// Sem isto um erro de rede antes do arranque chegar a esperar viraria
+// "unhandled rejection" no console; quem trata é o arranque.
+VIS.carga.catch(() => {}); ELENCO.carga.catch(() => {});
 window.cfElenco = ELENCO;   // inspeção pelo console, como window.cfVisual
 ELENCO.bonecos = () => ({ player, mateA, mateB, gkOwn, foeA, foeB, foeC, gkFoe });
 ELENCO.foto = (cfg) => getAvatarSnapshot(Object.assign({}, playerCustomConfig, cfg), true);
@@ -6237,323 +5817,7 @@ function addFloodlight(x, y, z, tx, tz, color=0xffeedd){
   scene.add(light, light.target);
 }
 
-/* ═══════════════ TEXTURAS PROCEDURAIS ULTRA-DETALHADAS ═══════════════ */
-/* ═══════════════ TEXTURAS PROCEDURAIS HIPER-REALISTAS ═══════════════ */
-
-// 1. Piso da quadra (arena leve): resina azul-petróleo com grade técnica e
-//    linhas neon. Devolve duas texturas: a cor e só as linhas, que entram como
-//    emissivo para acenderem até na sombra.
-function makeCourtTexture(){
-  const cw = 2048, ch = Math.round(cw * TH / TW);
-  const c = document.createElement("canvas"); c.width = cw; c.height = ch;
-  const g = c.getContext("2d");
-  const L = document.createElement("canvas"); L.width = cw; L.height = ch;
-  const gl = L.getContext("2d");
-  const S = u => u * (cw / TW);
-  const X = x => (x + TW / 2) * (cw / TW);
-  const Z = z => (z + TH / 2) * (cw / TW);
-
-  // Fora do campo: concreto polido escuro
-  g.fillStyle = "#070a12";
-  g.fillRect(0, 0, cw, ch);
-
-  // Campo: resina com faixas de corte alternadas
-  const qx1 = X(-HW), qz1 = Z(-HH), qw = X(HW) - X(-HW), qh = Z(HH) - Z(-HH);
-  const grad = g.createLinearGradient(qx1, qz1, qx1, qz1 + qh);
-  grad.addColorStop(0, "#0b2131"); grad.addColorStop(0.5, "#0f2b3e"); grad.addColorStop(1, "#0b2131");
-  g.fillStyle = grad;
-  g.fillRect(qx1, qz1, qw, qh);
-  g.fillStyle = "rgba(255,255,255,0.028)";
-  for(let i = 0; i < 12; i += 2) g.fillRect(qx1, qz1 + qh * i / 12, qw, qh / 12);
-
-  // Grade técnica fina a cada 2 m
-  g.strokeStyle = "rgba(90,200,255,0.07)";
-  g.lineWidth = S(0.04);
-  for(let x = -HW + 2; x < HW; x += 2){ g.beginPath(); g.moveTo(X(x), qz1); g.lineTo(X(x), qz1 + qh); g.stroke(); }
-  for(let z = -HH + 2; z < HH; z += 2){ g.beginPath(); g.moveTo(qx1, Z(z)); g.lineTo(qx1 + qw, Z(z)); g.stroke(); }
-
-  // Demarcação regulamentar, desenhada nas duas telas (cor e emissivo)
-  gl.fillStyle = "#000";
-  gl.fillRect(0, 0, cw, ch);
-  for(const k of [g, gl]){
-    k.strokeStyle = "#c4f4ff"; k.fillStyle = "#c4f4ff";
-    k.lineWidth = S(0.2); k.lineJoin = "round";
-    const rect = (x, z, w, h) => k.strokeRect(X(x), Z(z), S(w), S(h));
-    rect(-HW, -HH, CFG.W, CFG.H);
-    k.beginPath(); k.moveTo(X(-HW), Z(0)); k.lineTo(X(HW), Z(0)); k.stroke();
-    k.beginPath(); k.arc(X(0), Z(0), S(8.0), 0, Math.PI*2); k.stroke();
-    k.beginPath(); k.arc(X(0), Z(0), S(0.40), 0, Math.PI*2); k.fill();
-    for(const s of [-1, 1]){
-      rect(-13.0, s > 0 ? HH - 11.5 : -HH, 26, 11.5);
-      rect(-9.0,  s > 0 ? HH - 4.6  : -HH, 18, 4.6);
-      k.beginPath(); k.arc(X(0), Z(s * (HH - 8.5)), S(0.38), 0, Math.PI*2); k.fill();
-      k.beginPath();
-      k.arc(X(0), Z(s * (HH - 8.5)), S(7.2), s > 0 ? Math.PI : 0, s > 0 ? Math.PI*2 : Math.PI);
-      k.stroke();
-    }
-    // hexágono no círculo central: a marca da arena
-    k.lineWidth = S(0.08); k.strokeStyle = "rgba(120,220,255,0.6)";
-    k.beginPath();
-    for(let i = 0; i <= 6; i++){
-      const a = Math.PI/6 + i * Math.PI/3;
-      const px = X(Math.cos(a) * 4.2), pz = Z(Math.sin(a) * 4.2);
-      if(i) k.lineTo(px, pz); else k.moveTo(px, pz);
-    }
-    k.stroke();
-  }
-
-  const tex = (cv) => {
-    const t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = gfxAniso();
-    return t;
-  };
-  return { map: tex(c), lines: tex(L) };
-}
-
-// 2. Normal Map Dedicado da Quadra (Micro-relevo do cimento e juntas de dilatação)
-function makeCourtNormalMap(){
-  const cw = 512, ch = Math.round(cw * TH / TW);
-  const c = document.createElement("canvas"); c.width = cw; c.height = ch;
-  const g = c.getContext("2d");
-  const X = x => (x + TW / 2) * (cw / TW);
-  const Z = z => (z + TH / 2) * (cw / TW);
-
-  g.fillStyle = "rgb(128,128,255)";
-  g.fillRect(0, 0, cw, ch);
-
-  // Micro-aspereza do cimento
-  for(let y=0; y<ch; y+=4){
-    for(let x=0; x<cw; x+=4){
-      const noise = ((x^y)&7) ? 14 : -14;
-      g.fillStyle = `rgb(${128+noise},${128+noise},255)`;
-      g.fillRect(x, y, 2, 2);
-    }
-  }
-
-  // Ranhuras de juntas de dilatação
-  g.strokeStyle = "rgb(95,95,255)";
-  g.lineWidth = 2;
-  for(let x = -HW + 5; x < HW; x += 5){
-    g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), ch); g.stroke();
-  }
-  for(let z = -HH + 5; z < HH; z += 5){
-    g.beginPath(); g.moveTo(0, Z(z)); g.lineTo(cw, Z(z)); g.stroke();
-  }
-
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  return t;
-}
-
-function makeFabricNormalMap(){
-  const c = document.createElement("canvas"); c.width = 128; c.height = 128;
-  const g = c.getContext("2d");
-  g.fillStyle = "rgb(128,128,255)"; g.fillRect(0,0,128,128);
-  for(let y=0; y<128; y+=4){
-    for(let x=0; x<128; x+=4){
-      const noise = ((x^y)&4) ? 22 : -22;
-      g.fillStyle = `rgb(${128+noise},${128+noise},255)`;
-      g.fillRect(x,y,2,2);
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(8, 8);
-  return t;
-}
-
-function makeSkinNormalMap(){
-  const c = document.createElement("canvas"); c.width = 256; c.height = 256;
-  const g = c.getContext("2d");
-  g.fillStyle = "rgb(128,128,255)"; g.fillRect(0,0,256,256);
-  // Pectoral cleft & abs grooves
-  g.strokeStyle = "rgb(105,105,255)"; g.lineWidth = 4;
-  g.beginPath(); g.moveTo(128, 40); g.lineTo(128, 220); g.stroke();
-  [100, 145, 190].forEach(y=>{
-    g.beginPath(); g.moveTo(70, y); g.lineTo(186, y); g.stroke();
-  });
-  const t = new THREE.CanvasTexture(c);
-  return t;
-}
-
-const fabricNormalMap = makeFabricNormalMap();
-const skinNormalMap = makeSkinNormalMap();
-
-function makeHairFadeTexture(){
-  const c = document.createElement("canvas"); c.width = 256; c.height = 256;
-  const g = c.getContext("2d");
-  const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, "#f0f0f2"); // Platina nevou no topo
-  grad.addColorStop(0.65, "#252528");
-  grad.addColorStop(1, "rgba(20,20,24,0.1)"); // Fade disfarçado nas laterais
-  g.fillStyle = grad;
-  g.fillRect(0,0,256,256);
-
-  // Textura de ondas / sponge curls
-  g.strokeStyle = "rgba(0,0,0,0.18)"; g.lineWidth = 3;
-  for(let y=10; y<180; y+=12){
-    g.beginPath();
-    for(let x=0; x<256; x+=16){
-      g.quadraticCurveTo(x+8, y-6, x+16, y);
-    }
-    g.stroke();
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-function makeFaceTexture(baseSkinHex = "#b07550"){
-  const c = document.createElement("canvas"); c.width = 512; c.height = 512;
-  const g = c.getContext("2d");
-
-  // Base da pele com gradiente de oclusão ambiental e tons quentes
-  g.fillStyle = baseSkinHex;
-  g.fillRect(0, 0, 512, 512);
-
-  // Blush/subsurface scattering sutil nas bochechas e nariz
-  const cheekGrad = g.createRadialGradient(256, 260, 40, 256, 260, 200);
-  cheekGrad.addColorStop(0, "rgba(220, 90, 70, 0.22)");
-  cheekGrad.addColorStop(0.6, "rgba(200, 70, 50, 0.08)");
-  cheekGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-  g.fillStyle = cheekGrad;
-  g.fillRect(0, 0, 512, 512);
-
-  // Sobrancelhas esportivas esculpidas com traço afiado
-  g.fillStyle = "#1a120c";
-  // Sobrancelha Esquerda (com risco)
-  g.beginPath();
-  g.moveTo(140, 185); g.quadraticCurveTo(195, 168, 235, 182);
-  g.lineTo(230, 192); g.quadraticCurveTo(195, 180, 145, 195);
-  g.closePath(); g.fill();
-  // Risco na sobrancelha esquerda
-  g.fillStyle = baseSkinHex;
-  g.fillRect(178, 170, 6, 25);
-
-  // Sobrancelha Direita
-  g.fillStyle = "#1a120c";
-  g.beginPath();
-  g.moveTo(372, 185); g.quadraticCurveTo(317, 168, 277, 182);
-  g.lineTo(282, 192); g.quadraticCurveTo(317, 180, 367, 195);
-  g.closePath(); g.fill();
-
-  // Olhos expressivos com esclera, íris e brilho
-  [-1, 1].forEach(side => {
-    const cx = side === -1 ? 190 : 322;
-    const cy = 215;
-
-    // Sombra da pálpebra superior
-    g.strokeStyle = "rgba(20, 12, 8, 0.65)";
-    g.lineWidth = 4;
-    g.beginPath();
-    g.arc(cx, cy - 4, 32, Math.PI * 0.15, Math.PI * 0.85);
-    g.stroke();
-
-    // Esclera branca
-    g.fillStyle = "#f6f6fa";
-    g.beginPath();
-    g.ellipse(cx, cy, 28, 16, 0, 0, Math.PI * 2);
-    g.fill();
-
-    // Íris castanho-escura profunda com anel límbico
-    g.fillStyle = "#1a0f08";
-    g.beginPath();
-    g.arc(cx, cy, 14, 0, Math.PI * 2);
-    g.fill();
-
-    // Miolo da íris castanho quente
-    g.fillStyle = "#5c2e14";
-    g.beginPath();
-    g.arc(cx, cy, 10, 0, Math.PI * 2);
-    g.fill();
-
-    // Pupila preta
-    g.fillStyle = "#0a0604";
-    g.beginPath();
-    g.arc(cx, cy, 6, 0, Math.PI * 2);
-    g.fill();
-
-    // Brilho de reflexo de luz nos olhos (Catchlight)
-    g.fillStyle = "#ffffff";
-    g.beginPath();
-    g.arc(cx + 4, cy - 4, 3.5, 0, Math.PI * 2);
-    g.fill();
-  });
-
-  // Nariz: Sombreamento das narinas e asa nasal
-  g.fillStyle = "rgba(40, 20, 10, 0.4)";
-  g.beginPath(); g.ellipse(238, 288, 7, 5, 0.3, 0, Math.PI*2); g.fill();
-  g.beginPath(); g.ellipse(274, 288, 7, 5, -0.3, 0, Math.PI*2); g.fill();
-  // Brilho no topo do nariz
-  g.fillStyle = "rgba(255, 255, 255, 0.15)";
-  g.beginPath(); g.arc(256, 275, 6, 0, Math.PI*2); g.fill();
-
-  // Lábios atléticos definidos com arco do cupido
-  const lipGrad = g.createLinearGradient(256, 335, 256, 375);
-  lipGrad.addColorStop(0, "#8a4534");
-  lipGrad.addColorStop(0.5, "#a85642");
-  lipGrad.addColorStop(1, "#703527");
-  g.fillStyle = lipGrad;
-  g.beginPath();
-  g.moveTo(215, 350);
-  g.quadraticCurveTo(240, 338, 256, 344);
-  g.quadraticCurveTo(272, 338, 297, 350);
-  g.quadraticCurveTo(256, 375, 215, 350);
-  g.closePath();
-  g.fill();
-
-  // Linha central da boca
-  g.strokeStyle = "rgba(35, 12, 8, 0.85)";
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(220, 350);
-  g.quadraticCurveTo(256, 354, 292, 350);
-  g.stroke();
-
-  // Barba na régua / Cavanhaque (stipple texture)
-  g.fillStyle = "rgba(20, 15, 12, 0.55)";
-  for(let x = 200; x <= 312; x += 4){
-    for(let y = 370; y <= 450; y += 4){
-      const dx = (x - 256) / 56;
-      const dy = (y - 410) / 40;
-      if(dx*dx + dy*dy <= 1.0 && Math.random() > 0.35){
-        g.fillRect(x + (Math.random()-0.5)*2, y + (Math.random()-0.5)*2, 2, 2);
-      }
-    }
-  }
-
-  // Linha do cabelo fade na testa (Hairline na régua)
-  g.fillStyle = "#181410";
-  g.beginPath();
-  g.moveTo(120, 110);
-  g.lineTo(170, 95);
-  g.lineTo(256, 90);
-  g.lineTo(342, 95);
-  g.lineTo(392, 110);
-  g.lineTo(410, 40);
-  g.lineTo(102, 40);
-  g.closePath();
-  g.fill();
-
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-function makeSneakerTexture(colorHex="#ff3b4e"){
-  const c = document.createElement("canvas"); c.width = 256; c.height = 256;
-  const g = c.getContext("2d");
-  g.fillStyle = "#1a1a20"; g.fillRect(0,0,256,256);
-  g.fillStyle = colorHex;
-  g.fillRect(20, 40, 216, 60);
-  g.fillStyle = "#ffffff";
-  for(let i=0; i<5; i++){
-    g.fillRect(80, 110 + i*24, 96, 6);
-  }
-  g.fillStyle = "#ffd700";
-  g.fillRect(30, 210, 196, 30);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
+// Textura da bola até o visual trocar o material dela (VIS.api.prepararBola).
 function makeBallTexture(){
   const c = document.createElement("canvas"); c.width = 512; c.height = 512;
   const g = c.getContext("2d");
@@ -6582,704 +5846,68 @@ function makeBallTexture(){
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-/* ═══════════════ ARENA LEVE (MODO DESEMPENHO) ═══════════════
-   O cenário mínimo, no mesmo estilo da Arena 2077: quadra escura com linhas
-   neon, céu noturno com o horizonte da cidade, placas de LED na beira do
-   campo, torres de luz e as traves. Tudo é procedural (nenhuma imagem baixada)
-   e vira ~10 draw calls depois da fusão. É o modo para aparelho fraco e também
-   o plano B: se a arena completa não carregar, o arranque chama esta função e
-   o jogo segue igual. */
-let arenaLevePronta = false;
-function construirArenaLeve(){
-  if(arenaLevePronta) return;
-  arenaLevePronta = true;
 
-  // Noite de estádio: luz fria e névoa azul-escura que some com o horizonte
-  const corNevoa = 0x0b1028;
-  scene.fog = new THREE.FogExp2(corNevoa, 0.005);
-  hemiLight.color.set(0xc2d6ff); hemiLight.groundColor.set(0x0a0c18); hemiLight.intensity = 1.3;
-  sun.color.set(0xe6eeff); sun.intensity = 2.4;
-
-  const piso = makeCourtTexture();
-  const pitch = new THREE.Mesh(
-    new THREE.PlaneGeometry(TW, TH),
-    new THREE.MeshStandardMaterial({
-      map: piso.map, emissive: 0xffffff, emissiveMap: piso.lines, emissiveIntensity: 0.45,
-      normalMap: makeCourtNormalMap(), normalScale: new THREE.Vector2(0.25, 0.25),
-      roughness: 0.62, metalness: 0.08
-    })
-  );
-  pitch.rotation.x = -Math.PI/2;
-  pitch.receiveShadow = true;
-  scene.add(pitch);
-
-  // Chão em volta até quase o céu: a névoa apaga a borda
-  const chao = new THREE.Mesh(new THREE.CircleGeometry(380, 48), new THREE.MeshLambertMaterial({ color: 0x05070d }));
-  chao.rotation.x = -Math.PI/2;
-  chao.position.y = -0.04;
-  chao.receiveShadow = true;
-  scene.add(chao);
-
-  // Céu noturno: degradê, estrelas e o horizonte de torres da cidade
-  const ceu = document.createElement("canvas"); ceu.width = 2048; ceu.height = 1024;
-  {
-    const g = ceu.getContext("2d");
-    const gr = g.createLinearGradient(0, 0, 0, 1024);
-    gr.addColorStop(0.00, "#010209"); gr.addColorStop(0.30, "#030818");
-    gr.addColorStop(0.43, "#08122e"); gr.addColorStop(0.475, "#1a1a48");
-    gr.addColorStop(0.50, "#0b1028"); gr.addColorStop(1.00, "#0b1028");
-    g.fillStyle = gr; g.fillRect(0, 0, 2048, 1024);
-    for(let i = 0; i < 900; i++){                 // 1 px do céu ≈ 3 px de tela: estrela pequena e redonda
-      const y = Math.random() * 440;
-      g.globalAlpha = (0.15 + Math.random() * 0.75) * Math.min(1, y / 60 + 0.3);
-      g.fillStyle = Math.random() < 0.15 ? "#9fd8ff" : "#e8f0ff";
-      g.beginPath(); g.arc(Math.random() * 2048, y, Math.random() < 0.08 ? 0.9 : 0.5, 0, Math.PI * 2); g.fill();
-    }
-    g.globalAlpha = 1;
-    for(let x = 0; x < 2048; ){
-      const w = 10 + Math.random() * 46, h = 8 + Math.pow(Math.random(), 2.2) * 110;
-      g.fillStyle = "#05070f"; g.fillRect(x, 514 - h, w, h + 6);
-      for(let wy = 514 - h + 4; wy < 510; wy += 5)
-        for(let wx = x + 2; wx < x + w - 2; wx += 4)
-          if(Math.random() < 0.16){
-            g.fillStyle = Math.random() < 0.7 ? "rgba(120,200,255,0.75)" : "rgba(255,90,190,0.7)";
-            g.fillRect(wx, wy, 1.6, 1.6);
-          }
-      if(h > 60){ g.fillStyle = "#ff3355"; g.fillRect(x + w/2 - 1, 514 - h - 3, 2, 2); }
-      x += w + Math.random() * 6;
-    }
-  }
-  const ceuTex = new THREE.CanvasTexture(ceu);
-  ceuTex.colorSpace = THREE.SRGBColorSpace;
-  const ceuMesh = new THREE.Mesh(new THREE.SphereGeometry(390, 40, 20),
-    new THREE.MeshBasicMaterial({ map: ceuTex, side: THREE.BackSide, depthWrite: false, fog: false }));
-  scene.add(ceuMesh);
-
-  // Placas de LED na beira do campo (uma textura só, repetida pelo UV)
-  const led = document.createElement("canvas"); led.width = 1024; led.height = 64;
-  {
-    const g = led.getContext("2d");
-    g.fillStyle = "#02060e"; g.fillRect(0, 0, 1024, 64);
-    g.font = "900 italic 36px 'Outfit', system-ui, sans-serif"; g.textBaseline = "middle";
-    g.shadowBlur = 12;
-    g.shadowColor = "#00d5ff"; g.fillStyle = "#d8f6ff"; g.fillText("CREATIVE FOOTBALL", 28, 34);
-    g.shadowColor = "#ff2d95"; g.fillStyle = "#ffd0ea"; g.fillText("COPA 2077", 600, 34);
-    g.shadowBlur = 0; g.fillStyle = "#00d5ff";
-    for(let i = 0; i < 4; i++){
-      const x0 = 420 + i * 34;
-      g.beginPath(); g.moveTo(x0, 16); g.lineTo(x0 + 16, 32); g.lineTo(x0, 48); g.lineTo(x0 + 9, 48); g.lineTo(x0 + 25, 32); g.lineTo(x0 + 9, 16); g.closePath(); g.fill();
-    }
-    g.fillRect(0, 0, 1024, 3); g.fillRect(0, 61, 1024, 3);
-  }
-  const ledTex = new THREE.CanvasTexture(led);
-  ledTex.colorSpace = THREE.SRGBColorSpace; ledTex.wrapS = THREE.RepeatWrapping; ledTex.anisotropy = gfxAniso();
-  const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false });
-  const caixaMat = new THREE.MeshStandardMaterial({ color: 0x0b0f1a, roughness: 0.6, metalness: 0.4 });
-  const placa = (cx, cz, len, giro) => {
-    const geo = new THREE.PlaneGeometry(len, 0.84);
-    const uv = geo.attributes.uv;
-    for(let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / 14);   // 14 m por volta da textura
-    const tela = new THREE.Mesh(geo, ledMat);
-    tela.position.set(cx, 0.52, cz); tela.rotation.y = giro;
-    staticBatch.add(tela);
-    const caixa = new THREE.Mesh(new THREE.BoxGeometry(len + 0.2, 1.04, 0.26), caixaMat);
-    caixa.position.set(cx, 0.52, cz); caixa.rotation.y = giro;
-    caixa.translateZ(-0.14);
-    caixa.castShadow = true;
-    staticBatch.add(caixa);
-  };
-  placa(-(HW + 2.2), 0, CFG.H, Math.PI/2);
-  placa( (HW + 2.2), 0, CFG.H, -Math.PI/2);
-  const lado = HW - GHW - 2, meio = GHW + 2 + lado/2;
-  for(const s of [-1, 1]){
-    const z = s * (HH + 2.6), giro = s > 0 ? Math.PI : 0;
-    placa(-meio, z, lado, giro);
-    placa( meio, z, lado, giro);
-    placa(0, s * (HH + CFG.GOAL_D + 1.6), 2*GHW + 4, giro);
-  }
-
-  // Torres de luz nos cantos: o painel aceso é material sem luz (não custa
-  // nada por pixel); quem ilumina a quadra continua sendo o sol direcional.
-  const torreMat = new THREE.MeshStandardMaterial({ color: 0x1a2030, roughness: 0.5, metalness: 0.7 });
-  const painelMat = new THREE.MeshBasicMaterial({ color: 0xeaf6ff, toneMapped: false });
-  const posteGeo = new THREE.CylinderGeometry(0.22, 0.34, 20, 8);
-  for(const sx of [-1, 1]) for(const sz of [-1, 1]){
-    const x = sx * (HW + 6), z = sz * (HH + 6);
-    const poste = new THREE.Mesh(posteGeo, torreMat);
-    poste.position.set(x, 10, z);
-    poste.castShadow = true;
-    staticBatch.add(poste);
-    const cabeca = new THREE.Group();
-    cabeca.position.set(x, 20.2, z);
-    cabeca.rotation.order = "YXZ";
-    cabeca.rotation.set(0.38, Math.atan2(-x, -z), 0);
-    const corpo = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.7, 0.34), torreMat);
-    const luz = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.35), painelMat);
-    luz.position.z = 0.18;
-    cabeca.add(corpo, luz);
-    staticBatch.add(cabeca);
-  }
-
-  /* ═══════════════ GOLS ═══════════════ */
-  const postMat = new THREE.MeshStandardMaterial({color:0xf4f8ff, roughness:0.3, metalness:0.45});
-  const netMat = new THREE.LineBasicMaterial({color:0x8fe6ff, transparent:true, opacity:0.42});
-  function buildGoal(sign){
-    const zL = sign*HH, D = CFG.GOAL_D, Hg = CFG.GOAL_H, r = 0.15;
-    const postGeo = new THREE.CylinderGeometry(r, r, Hg, 10);
-    for(const sx of [-1, 1]){
-      const p = new THREE.Mesh(postGeo, postMat);
-      p.position.set(sx*GHW, Hg/2, zL);
-      p.castShadow = true;
-      staticBatch.add(p);
-      const back = new THREE.Mesh(postGeo, postMat);
-      back.position.set(sx*GHW, Hg/2*0.86, zL + sign*D);
-      back.scale.y = 0.86;
-      staticBatch.add(back);
-    }
-    const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(r, r, CFG.GOAL_W + r*2, 10), postMat);
-    crossbar.rotation.z = Math.PI/2;
-    crossbar.position.set(0, Hg, zL);
-    crossbar.castShadow = true;
-    staticBatch.add(crossbar);
-
-    const v = [];
-    const push = (a,b,c,d,e,f)=>v.push(a,b,c,d,e,f);
-    for(let x=-GHW; x<=GHW+0.01; x+=0.8) push(x,0,zL+sign*D, x,Hg*0.86,zL+sign*D);
-    for(let y=0.3; y<=Hg*0.86; y+=0.6) push(-GHW,y,zL+sign*D, GHW,y,zL+sign*D);
-    for(const sx of [-1,1]){
-      for(let z=0; z<=D+0.01; z+=0.75) push(sx*GHW,0,zL+sign*z, sx*GHW,Hg-(z/D)*(Hg*0.14),zL+sign*z);
-      for(let y=0.4; y<=Hg; y+=0.65) push(sx*GHW,y,zL, sx*GHW,Math.min(y,Hg*0.86),zL+sign*D);
-    }
-    for(let x=-GHW; x<=GHW+0.01; x+=0.95) push(x,Hg,zL, x,Hg*0.86,zL+sign*D);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
-    scene.add(new THREE.LineSegments(geo, netMat));
-  }
-  buildGoal(-1); buildGoal(1);
-
-  // Placas, torres e traves viram um punhado de meshes fundidos.
-  staticBatchFlush();
-}   // fim de construirArenaLeve()
-if(!VISUAL_FUTURISTA) construirArenaLeve();
-
-/* ═══════════════ TEXTURAS DE UNIFORME COM CACHE ═══════════════
-   Camisa, chuteira, peito e braço tatuados são desenhados em canvas. O
-   vestiário refazia os quatro a cada clique (canvas novo, upload novo para a
-   GPU) e a cópia anterior ficava presa na memória de vídeo para sempre; no
-   celular isso era o engasgo de cada toque numa cor. Agora a mesma combinação
-   devolve a mesma textura, e o jogo inteiro (os bots com o uniforme do clube,
-   a foto da carta) divide as cópias. O que sai do fim da fila é solto — se
-   alguém ainda usar, o three manda de novo para a GPU na próxima vez. */
-const TEX_UNIFORME = new Map();
-const TEX_UNIFORME_MAX = 40;
-function texUniforme(chave, criar){
-  let t = TEX_UNIFORME.get(chave);
-  if(t !== undefined){
-    TEX_UNIFORME.delete(chave); TEX_UNIFORME.set(chave, t);      // mais recente vai para o fim
-    return t;
-  }
-  t = criar() || null;
-  if(t) t.userData.cfCompartilhada = true;                      // mpDescartarRecursos não solta
-  TEX_UNIFORME.set(chave, t);
-  while(TEX_UNIFORME.size > TEX_UNIFORME_MAX){
-    const [k0, t0] = TEX_UNIFORME.entries().next().value;
-    TEX_UNIFORME.delete(k0);
-    if(t0){ t0.userData.cfCompartilhada = false; t0.dispose(); }
-  }
-  return t;
-}
-const chavePixel = (p) => Array.isArray(p) ? p.join(",") : "";
-const texCamisa = (c1, c2, estilo) => (!estilo || estilo === "solid") ? null
-  : texUniforme(`camisa|${c1}|${c2}|${estilo}`, () => makeCustomJerseyTexture(c1, c2, estilo));
-const texChuteira = (c1, c2, estilo) =>
-  texUniforme(`chuteira|${c1}|${c2}|${estilo}`, () => makeCleatTexture(c1, c2, estilo));
-const texPeito = (pele, tat, pix) =>
-  texUniforme(`peito|${pele}|${tat}|${chavePixel(pix)}`, () => makeTattooChestTexture(pele, tat, pix, true));
-const texBraco = (pele, lado, tat, pix) =>
-  texUniforme(`braco|${pele}|${lado}|${tat}|${chavePixel(pix)}`, () => makeTattooArmTexture(pele, lado, tat, pix));
-
-// Esvazia um grupo de peças montadas na hora (cabelo, acessório) soltando a
-// geometria de cada uma; os materiais são do boneco e continuam em uso.
-function soltarPecas(grupo){
-  while(grupo.children.length > 0){
-    const o = grupo.children[0];
-    grupo.remove(o);
-    o.traverse((x) => { if(x.geometry) x.geometry.dispose(); });
-  }
-}
-
-/* ═══════════════ MODELAGEM HUMANOIDE SÊNIOR HIPER-ORGÂNICA ═══════════════ */
-function makeCleatTexture(colorHex="#ef4444", secColorHex="#ffffff", style="mercurial"){
-  const c = document.createElement("canvas"); c.width = 512; c.height = 512;
-  const g = c.getContext("2d");
-
-  if(style === "gold_r10"){
-    // Ouro maciço reluzente com reflexos metálicos (Estilo R10 / Chuteira de Ouro)
-    const grad = g.createLinearGradient(0, 0, 512, 512);
-    grad.addColorStop(0, "#ffd700");
-    grad.addColorStop(0.25, "#fff8db");
-    grad.addColorStop(0.55, "#d4af37");
-    grad.addColorStop(0.80, "#facc15");
-    grad.addColorStop(1, "#b48a14");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 512, 512);
-
-    // Detalhes brancos / assinatura R10
-    g.fillStyle = secColorHex || "#ffffff";
-    g.beginPath();
-    g.moveTo(60, 200); g.quadraticCurveTo(250, 160, 460, 180); g.lineTo(440, 230); g.quadraticCurveTo(240, 200, 50, 240);
-    g.closePath(); g.fill();
-
-    g.fillStyle = "#18181b";
-    g.font = "900 32px Outfit, sans-serif";
-    g.fillText("10", 240, 218);
-
-  } else if(style === "copa"){
-    // Couro legítimo clássico preto com costuras acolchoadas
-    g.fillStyle = colorHex || "#18181b";
-    g.fillRect(0, 0, 512, 512);
-
-    // Costuras acolchoadas em diamante
-    g.strokeStyle = "rgba(255, 255, 255, 0.20)";
-    g.lineWidth = 3;
-    for(let i=-256; i<512; i+=48){
-      g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 512, 512); g.stroke();
-      g.beginPath(); g.moveTo(i + 512, 0); g.lineTo(i, 512); g.stroke();
-    }
-
-    // Três listras clássicas
-    g.fillStyle = secColorHex || "#ffffff";
-    for(let s=0; s<3; s++){
-      g.beginPath();
-      g.moveTo(140 + s*42, 60); g.lineTo(210 + s*42, 60);
-      g.lineTo(130 + s*42, 340); g.lineTo(60 + s*42, 340);
-      g.closePath(); g.fill();
-    }
-
-    // Lingueta dobrada branca
-    g.fillStyle = secColorHex || "#ffffff";
-    g.fillRect(160, 20, 140, 45);
-
-  } else if(style === "predator"){
-    // Borracha com escamas de controle 3D
-    g.fillStyle = colorHex || "#18181b";
-    g.fillRect(0, 0, 512, 512);
-
-    // Escamas / Spikes de controle
-    g.fillStyle = secColorHex || "#ef4444";
-    for(let py=80; py<420; py+=36){
-      for(let px=40; px<460; px+=36){
-        g.beginPath();
-        g.moveTo(px, py); g.lineTo(px + 18, py - 12); g.lineTo(px + 24, py + 12);
-        g.closePath(); g.fill();
-      }
-    }
-
-    // Faixas de agressividade predator
-    g.fillStyle = secColorHex || "#ef4444";
-    g.beginPath();
-    g.moveTo(40, 120); g.lineTo(460, 220); g.lineTo(440, 280); g.lineTo(30, 180);
-    g.closePath(); g.fill();
-
-  } else if(style === "future"){
-    // Cyberpunk futurista com malha tecnológica neon
-    const grad = g.createLinearGradient(0, 0, 512, 512);
-    grad.addColorStop(0, colorHex || "#00f0ff");
-    grad.addColorStop(1, secColorHex || "#a855f7");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 512, 512);
-
-    g.strokeStyle = "rgba(255, 255, 255, 0.4)";
-    g.lineWidth = 2.5;
-    for(let y=0; y<512; y+=32){
-      g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke();
-    }
-    for(let x=0; x<512; x+=32){
-      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke();
-    }
-
-  } else if(style === "futsal_gum"){
-    // Camurça com solado de borracha âmbar (Gum Sole)
-    g.fillStyle = colorHex || "#3b82f6";
-    g.fillRect(0, 0, 512, 370);
-    g.fillStyle = "#c8853a";
-    g.fillRect(0, 370, 512, 142);
-
-    g.fillStyle = secColorHex || "#ffffff";
-    g.beginPath();
-    g.moveTo(40, 160); g.lineTo(480, 190); g.lineTo(470, 240); g.lineTo(30, 210);
-    g.closePath(); g.fill();
-
-  } else if(style === "phantom"){
-    // Blackout Stealth Furtivo
-    g.fillStyle = "#121216";
-    g.fillRect(0, 0, 512, 512);
-    g.strokeStyle = "rgba(255, 255, 255, 0.08)";
-    g.lineWidth = 2;
-    for(let y=0; y<512; y+=16){
-      for(let x=0; x<512; x+=16){
-        g.strokeRect(x, y, 12, 12);
-      }
-    }
-    g.fillStyle = colorHex || "#00f0ff";
-    g.fillRect(40, 200, 160, 6);
-
-  } else if(style === "hypervenom"){
-    // Chamas / Dentes de tubarão
-    g.fillStyle = colorHex || "#18181b";
-    g.fillRect(0, 0, 512, 512);
-
-    g.fillStyle = secColorHex || "#ff6b00";
-    for(let fx=20; fx<480; fx+=48){
-      g.beginPath();
-      g.moveTo(fx, 400); g.lineTo(fx + 24, 120); g.lineTo(fx + 48, 400);
-      g.closePath(); g.fill();
-    }
-
-  } else {
-    // Default: Mercurial Speed (Fibra de carbono com Speedlines)
-    g.fillStyle = "#0c0c10"; g.fillRect(0,0,512,512);
-    for(let y=0; y<512; y+=8){
-      for(let x=0; x<512; x+=8){
-        if((x+y)%16 === 0){
-          g.fillStyle = "#181822";
-          g.fillRect(x, y, 6, 6);
-        }
-      }
-    }
-
-    const grad = g.createLinearGradient(0, 80, 512, 320);
-    grad.addColorStop(0, colorHex || "#ef4444");
-    grad.addColorStop(0.5, secColorHex || "#ffd700");
-    grad.addColorStop(1, "#00ffcc");
-    g.fillStyle = grad;
-    g.beginPath();
-    g.moveTo(30, 90); g.lineTo(480, 140); g.lineTo(450, 280); g.lineTo(20, 240);
-    g.closePath(); g.fill();
-
-    g.fillStyle = "#ffffff";
-    g.beginPath();
-    g.moveTo(80, 200); g.quadraticCurveTo(280, 220, 440, 150);
-    g.quadraticCurveTo(260, 260, 80, 200);
-    g.fill();
-
-    g.strokeStyle = "#ffffff"; g.lineWidth = 6;
-    for(let i=0; i<6; i++){
-      g.beginPath();
-      g.moveTo(160, 280 + i*28);
-      g.lineTo(320, 280 + i*28);
-      g.stroke();
-    }
-  }
-
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-const hairFadeTexture = makeHairFadeTexture();
-const hairMat = new THREE.MeshStandardMaterial({map:hairFadeTexture, roughness:0.82});
-const wristbandMat = new THREE.MeshStandardMaterial({color:0xffffff, normalMap:fabricNormalMap, roughness:0.75});
-
-const skinTones = [0xb07550, 0x864f30, 0xd49673, 0x543018, 0xc0815a, 0xe2e8f0, 0xd4af37];
-const skinTonesHex = ["#b07550", "#864f30", "#d49673", "#543018", "#c0815a", "#ffe0bd", "#2c1810", "#e2e8f0", "#d4af37", "#1a0f0a"];
-
-const defaultCustomConfig = {
-  skinColor: "#864f30",
-  hairStyle: "fade", // "fade", "buzz", "blackpower", "mohawk", "bald", "ponytail", "dreads", "curly", "spiky", "braids"
-  hairColor: "#18181b",
-  faceShape: "oval", // "oval", "angular", "round", "jaw"
-  accessory: 0, // 0=None, 1=Ninja, 2=Zorro, 3=Juliet, 4=Skull (Caveira), 5=Ghost, 6=Crown, 7=Cap, 8=Headset, 9=Headband, 10=CyberVisor, 11=Mustache
-  sleeveType: "short", // "short", "long", "sleeveless", "shirtless", "thermal"
-  tattooStyle: "none", // "none", "sleeve_left", "sleeve_right", "sleeves_both", "chest_wings", "chest_cross", "full_cria"
-  jerseyColor: "#18181b",
-  jerseyStyle: "solid", // "solid", "stripes", "sash", "gradient", "checkered", "halves", "hoops", "camo", "flames", "lightning", "pinstripes"
-  jerseySecColor: "#ef4444",
-  shortsColor: "#f4f4f5",
-  sockColor: "#18181b",
-  cleatStyle: "mercurial", // "mercurial", "predator", "copa", "gold_r10", "future", "futsal_gum", "phantom", "hypervenom"
-  cleatColor: "#ef4444",
-  cleatSecColor: "#ffffff",
-  heightScale: 1.22,
-  bodyType: "athletic", // "athletic", "muscular", "slim"
-  foot: 1, // 1 = Destro, -1 = Canhoto
-  pixelTattoo: null,
-  // Atleta: um dos quatro do elenco anime (visual/elenco.js) ou "classico", o
-  // boneco montado em peças (aí valem Rosto, Físico e Tatuagem).
-  personagem: "kaito"
-};
+/* ═══════════════ ELENCO: OS QUATRO ATLETAS DO JOGO ═══════════════
+   KAITO, YUNA, RYO e MIKA são os únicos atletas. Cada um tem o visual e as
+   cores dele (visual/elenco.js + assets/visual/anime/chars.json) e o uniforme
+   de assinatura abaixo, nas cores do personagem. Não há personalização: o
+   jogador só escolhe qual dos quatro é ele. Em campo, os bots do seu time e do
+   rival vestem o uniforme do clube (applyTeamUniformToHumanoid); você e quem
+   joga online vestem o uniforme do próprio atleta. */
 const PERSONAGENS = ["kaito", "yuna", "ryo", "mika"];
-const personagemValido = (id) => (PERSONAGENS.includes(id) || id === "classico") ? id : null;
+const personagemValido = (id) => PERSONAGENS.includes(id) ? id : null;
+const UNIFORME_DO_ATLETA = {
+  // azul-marinho com raio ciano
+  kaito: { jerseyColor: "#16306e", jerseySecColor: "#2ad4ff", shortsColor: "#0b1530", sockColor: "#16306e", cleatColor: "#2ad4ff" },
+  // violeta com rosa-neon
+  yuna:  { jerseyColor: "#3b1d5e", jerseySecColor: "#ff4fd1", shortsColor: "#1d0f30", sockColor: "#3b1d5e", cleatColor: "#ff4fd1" },
+  // grafite forjado com brasa vermelha
+  ryo:   { jerseyColor: "#1b1b20", jerseySecColor: "#ff3b2f", shortsColor: "#7d1220", sockColor: "#1b1b20", cleatColor: "#ff5a3a" },
+  // porcelana com ciano de varredura
+  mika:  { jerseyColor: "#e4edf7", jerseySecColor: "#47f0ff", shortsColor: "#22303f", sockColor: "#e4edf7", cleatColor: "#47f0ff" },
+};
+// O perfil inteiro sai do atleta. Os campos de cor seguem os nomes antigos do
+// customConfig: o servidor e as versões anteriores do jogo os leem assim.
+function perfilDoAtleta(id){
+  const p = personagemValido(id) || "kaito";
+  return Object.assign({ personagem: p, foot: 1, heightScale: 1.22 }, UNIFORME_DO_ATLETA[p]);
+}
+// Uniforme de quem não tem atleta próprio (bots, antes do uniforme do clube).
+function uniformePadrao(team, role){
+  if(role === "keeper") return team === 0
+    ? { jerseyColor: "#10b981", jerseySecColor: "#e8edf5", shortsColor: "#18181b", sockColor: "#10b981", cleatColor: "#ef4444" }
+    : { jerseyColor: "#facc15", jerseySecColor: "#e8edf5", shortsColor: "#18181b", sockColor: "#facc15", cleatColor: "#06b6d4" };
+  return team === 0
+    ? { jerseyColor: "#18181b", jerseySecColor: "#e8edf5", shortsColor: "#f4f4f5", sockColor: "#18181b", cleatColor: "#ef4444" }
+    : { jerseyColor: "#f4f4f5", jerseySecColor: "#e8edf5", shortsColor: "#18181b", sockColor: "#f4f4f5", cleatColor: "#06b6d4" };
+}
 
-let playerCustomConfig = Object.assign({}, defaultCustomConfig);
+// Perfil salvo: só o atleta conta. O que sobrou da personalização antiga (cores,
+// cabelo, tatuagem, o boneco "clássico") é descartado e o perfil é regravado já
+// enxuto — ele viaja no HELLO de toda partida online.
+let playerCustomConfig = perfilDoAtleta("kaito");
 try {
   const saved = localStorage.getItem("fut_cria_custom_v1");
   if(saved){
-    playerCustomConfig = Object.assign({}, defaultCustomConfig, JSON.parse(saved));
+    const lido = JSON.parse(saved) || {};
+    playerCustomConfig = perfilDoAtleta(lido.personagem);
+    if(JSON.stringify(lido) !== JSON.stringify(playerCustomConfig))
+      localStorage.setItem("fut_cria_custom_v1", JSON.stringify(playerCustomConfig));
   }
 } catch(e){}
-if(!personagemValido(playerCustomConfig.personagem)) playerCustomConfig.personagem = defaultCustomConfig.personagem;
-
-function makeCustomJerseyTexture(color1, color2, style="solid"){
-  if(style === "solid") return null;
-  const c = document.createElement("canvas"); c.width = 256; c.height = 256;
-  const g = c.getContext("2d");
-  g.fillStyle = color1; g.fillRect(0,0,256,256);
-  if(style === "stripes"){
-    g.fillStyle = color2;
-    for(let x=0; x<256; x+=64){
-      g.fillRect(x, 0, 32, 256);
-    }
-  } else if(style === "hoops"){
-    g.fillStyle = color2;
-    for(let y=0; y<256; y+=64){
-      g.fillRect(0, y, 256, 32);
-    }
-  } else if(style === "sash"){
-    g.fillStyle = color2;
-    g.beginPath();
-    g.moveTo(0, 0); g.lineTo(64, 0); g.lineTo(256, 192); g.lineTo(256, 256); g.lineTo(192, 256); g.lineTo(0, 64);
-    g.closePath(); g.fill();
-  } else if(style === "gradient"){
-    const grad = g.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0, color1);
-    grad.addColorStop(1, color2);
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 256, 256);
-  } else if(style === "checkered"){
-    g.fillStyle = color2;
-    const sz = 32;
-    for(let y=0; y<256; y+=sz){
-      for(let x=0; x<256; x+=sz){
-        if(((x/sz) + (y/sz)) % 2 === 0){
-          g.fillRect(x, y, sz, sz);
-        }
-      }
-    }
-  } else if(style === "halves"){
-    g.fillStyle = color2;
-    g.fillRect(128, 0, 128, 256);
-  } else if(style === "camo"){
-    g.fillStyle = color2;
-    for(let i=0; i<40; i++){
-      const rx = ((i * 47) % 240);
-      const ry = ((i * 73) % 240);
-      const rw = 28 + ((i * 11) % 28);
-      const rh = 20 + ((i * 17) % 24);
-      g.fillRect(rx, ry, rw, rh);
-    }
-  } else if(style === "flames"){
-    // Chamas subindo da barra da camisa
-    g.fillStyle = color2;
-    for(let fx = 0; fx < 256; fx += 32){
-      g.beginPath();
-      g.moveTo(fx, 256);
-      g.lineTo(fx + 16, 75 + ((fx * 13) % 55));
-      g.lineTo(fx + 32, 256);
-      g.closePath();
-      g.fill();
-    }
-    g.fillStyle = color1;
-    for(let fx = 0; fx < 256; fx += 32){
-      g.beginPath();
-      g.moveTo(fx + 6, 256);
-      g.lineTo(fx + 16, 140 + ((fx * 13) % 40));
-      g.lineTo(fx + 26, 256);
-      g.closePath();
-      g.fill();
-    }
-  } else if(style === "lightning"){
-    // Raios neon eletrizantes
-    g.fillStyle = color2;
-    g.beginPath();
-    g.moveTo(40, 0); g.lineTo(90, 90); g.lineTo(60, 90); g.lineTo(110, 180); g.lineTo(75, 180); g.lineTo(140, 256);
-    g.lineTo(120, 256); g.lineTo(60, 160); g.lineTo(90, 160); g.lineTo(40, 70); g.lineTo(70, 70);
-    g.closePath();
-    g.fill();
-    g.beginPath();
-    g.moveTo(170, 0); g.lineTo(220, 90); g.lineTo(190, 90); g.lineTo(240, 180); g.lineTo(205, 180); g.lineTo(256, 256);
-    g.lineTo(236, 256); g.lineTo(180, 160); g.lineTo(210, 160); g.lineTo(160, 70); g.lineTo(190, 70);
-    g.closePath();
-    g.fill();
-  } else if(style === "pinstripes"){
-    // Listras finas elegantes retrô
-    g.fillStyle = color2;
-    for(let x=12; x<256; x+=24){
-      g.fillRect(x, 0, 3, 256);
-    }
-    g.beginPath();
-    g.moveTo(128, 90); g.lineTo(80, 0); g.lineTo(176, 0);
-    g.closePath();
-    g.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+function escolherAtleta(id){
+  Object.assign(playerCustomConfig, perfilDoAtleta(id));
 }
 
-function makeTattooChestTexture(skinHex, tattooStyle="none", pixelTattoo=null, isShirtless=false){
-  const c = document.createElement("canvas"); c.width = 256; c.height = 256;
-  const g = c.getContext("2d");
-  g.fillStyle = skinHex;
-  g.fillRect(0, 0, 256, 256);
-
-  if(isShirtless){
-    // Definição muscular anatômica sutil
-    g.strokeStyle = "rgba(0, 0, 0, 0.16)";
-    g.lineWidth = 4;
-    // Peitorais
-    g.beginPath();
-    g.arc(80, 80, 36, 0.1, Math.PI * 0.9);
-    g.stroke();
-    g.beginPath();
-    g.arc(176, 80, 36, 0.1, Math.PI * 0.9);
-    g.stroke();
-    // Abdômen (Linha alba e gominhos)
-    g.beginPath();
-    g.moveTo(128, 70); g.lineTo(128, 220);
-    g.moveTo(96, 130); g.lineTo(160, 130);
-    g.moveTo(96, 170); g.lineTo(160, 170);
-    g.stroke();
-  }
-
-  // Tatuagens no peitoral
-  const ink = "rgba(18, 18, 24, 0.88)";
-  g.fillStyle = ink;
-  g.strokeStyle = ink;
-  g.lineWidth = 3;
-
-  if(tattooStyle === "chest_cross" || tattooStyle === "full_cria"){
-    g.fillRect(123, 35, 10, 65);
-    g.fillRect(108, 50, 40, 10);
-    g.beginPath();
-    g.arc(128, 65, 22, 0, Math.PI*2);
-    g.stroke();
-    g.font = "900 16px Outfit, sans-serif";
-    g.textAlign = "center";
-    g.fillText("FÉ 10", 128, 120);
-  }
-
-  if(tattooStyle === "chest_wings" || tattooStyle === "full_cria"){
-    g.beginPath();
-    g.moveTo(128, 55);
-    g.quadraticCurveTo(70, 15, 20, 45);
-    g.lineTo(40, 75);
-    g.lineTo(70, 70);
-    g.lineTo(95, 90);
-    g.lineTo(128, 75);
-    g.quadraticCurveTo(186, 90, 161, 70);
-    g.lineTo(186, 75);
-    g.lineTo(236, 45);
-    g.quadraticCurveTo(186, 15, 128, 55);
-    g.fill();
-  }
-
-  if(pixelTattoo && Array.isArray(pixelTattoo)){
-    const sz = 4;
-    const startX = 128 - (8 * sz);
-    const startY = 135;
-    for(let y=0; y<16; y++){
-      for(let x=0; x<16; x++){
-        const col = pixelTattoo[y*16 + x];
-        if(col && col !== "transparent"){
-          g.fillStyle = col;
-          g.fillRect(startX + x*sz, startY + y*sz, sz, sz);
-        }
-      }
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makeTattooArmTexture(skinHex, side, tattooStyle="none", pixelTattoo=null){
-  const hasArmTat = (tattooStyle === "full_cria" || tattooStyle === "sleeves_both" ||
-                    (tattooStyle === "sleeve_left" && side === -1) ||
-                    (tattooStyle === "sleeve_right" && side === 1));
-
-  if(!hasArmTat && (!pixelTattoo || side !== 1)) return null;
-
-  const c = document.createElement("canvas"); c.width = 128; c.height = 256;
-  const g = c.getContext("2d");
-  g.fillStyle = skinHex;
-  g.fillRect(0, 0, 128, 256);
-
-  if(hasArmTat){
-    const ink = "rgba(18, 18, 24, 0.90)";
-    g.fillStyle = ink;
-    g.strokeStyle = ink;
-    g.lineWidth = 2.5;
-
-    for(let y=20; y<240; y+=28){
-      g.beginPath();
-      g.moveTo(0, y);
-      g.lineTo(64, y + 14);
-      g.lineTo(128, y);
-      g.lineTo(64, y - 14);
-      g.closePath();
-      g.stroke();
-
-      g.fillRect(16, y - 4, 32, 8);
-      g.fillRect(80, y - 4, 32, 8);
-    }
-    g.fillRect(0, 80, 128, 12);
-    g.fillRect(0, 180, 128, 10);
-  }
-
-  if(side === 1 && pixelTattoo && Array.isArray(pixelTattoo)){
-    const sz = 3;
-    const startX = 64 - (8 * sz);
-    const startY = 120;
-    for(let y=0; y<16; y++){
-      for(let x=0; x<16; x++){
-        const col = pixelTattoo[y*16 + x];
-        if(col && col !== "transparent"){
-          g.fillStyle = col;
-          g.fillRect(startX + x*sz, startY + y*sz, sz, sz);
-        }
-      }
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function makePixelTattooTexture(pixelMatrix){
-  if(!pixelMatrix || !Array.isArray(pixelMatrix) || pixelMatrix.length !== 256) return null;
-  const c = document.createElement("canvas"); c.width = 16; c.height = 16;
-  const g = c.getContext("2d");
-  let hasPixel = false;
-  for(let y=0; y<16; y++){
-    for(let x=0; x<16; x++){
-      const col = pixelMatrix[y*16 + x];
-      if(col && col !== "transparent"){
-        g.fillStyle = col;
-        g.fillRect(x, y, 1, 1);
-        hasPixel = true;
-      }
-    }
-  }
-  if(!hasPixel) return null;
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  return tex;
-}
-
-// Molde de uma sobrancelha: cabeça grossa perto do nariz, arco no meio e cauda
-// afinando para fora. É o formato que faz o traço ler como sobrancelha — o rosto
-// não tem olhos, e um bloco reto ali parecia fenda de olho. O lado -1 é o molde
-// espelhado. Só serve para fundir as duas numa malha por boneco (nunca vai à cena).
-function moldeSobrancelha(lado){
-  const pts = [[-0.036, -0.012], [-0.036, 0.014], [0.006, 0.017], [0.038, 0.003], [0.010, -0.006]];
-  const forma = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * lado, y)));
-  return new THREE.ExtrudeGeometry(forma, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011);
-}
-const SOBRANCELHA_GEO = new Map([[-1, moldeSobrancelha(-1)], [1, moldeSobrancelha(1)]]);
-
+/* ═══════════════ ESQUELETO DO ATLETA ═══════════════
+   O corpo de cada atleta é o personagem do elenco (visual/elenco.js), pendurado
+   neste esqueleto: física, IA, rede e animação (animateHumanoid, PASSADA,
+   moves.js) mexem só nas juntas daqui, e o personagem copia a pose a cada
+   quadro. Por isso as juntas são grupos vazios, sem malha nem material: as
+   ~70 peças do antigo boneco de peças não são mais montadas — eram 8 bonecos
+   escondidos, com dezenas de materiais que o arranque ainda compilava. As
+   posições e rotações de repouso são as mesmas de sempre (a animação e o IK da
+   corrida contam com elas). */
 function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
   const root = new THREE.Group();
   // Ordem YXZ, e nao a padrao XYZ. Com XYZ o Three aplica o X POR ULTIMO, ou
@@ -7293,817 +5921,46 @@ function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
   // Vale tambem para o tombo (fall) e a falta (foul), que usam o mesmo eixo.
   root.rotation.order = "YXZ";
   const cfg = (team === 0 && role === "player") ? (customConfig || playerCustomConfig) : customConfig;
-  
-  // ════════════ MATERIAIS CONFIGURÁVEIS ════════════
-  const skinColorVal = cfg ? cfg.skinColor : skinTones[skinIdx % skinTones.length];
-  const skinMat = new THREE.MeshStandardMaterial({
-    color: skinColorVal,
-    roughness: 0.65,
-    metalness: 0.04,
-    flatShading: true
-  });
 
-  const hairColorVal = cfg ? cfg.hairColor : (skinIdx === 0 ? 0x221a14 : (skinIdx === 1 ? 0x141414 : 0x5a3825));
-  const hairLowPolyMat = new THREE.MeshStandardMaterial({
-    color: hairColorVal,
-    roughness: 0.80,
-    flatShading: true
-  });
+  const junta = (nome, pai, x, y, z) => {
+    const g = new THREE.Group();
+    g.name = nome;
+    g.position.set(x, y, z);
+    pai.add(g);
+    return g;
+  };
+  const hips  = junta("Hips", root, 0, 1.05, 0);
+  const spine = junta("Spine", hips, 0, 0.12, 0);
+  const chest = junta("Chest", spine, 0, 0.18, 0);
+  const neck  = junta("Neck", chest, 0, 0.39, 0);
+  const head  = junta("Head", neck, 0, 0.17, 0);
 
-  const solidBlackMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.70, flatShading: true });
-  const solidWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.70, flatShading: true });
-  const redCleatMat   = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.40, metalness: 0.15, flatShading: true });
-  const cyanCleatMat  = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.40, metalness: 0.15, flatShading: true });
-  const darkSoleMat   = new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.80, flatShading: true });
-  const goldMat       = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85, flatShading: true });
-  const silverMat     = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, roughness: 0.20, metalness: 0.85, flatShading: true });
-  const rubyMat       = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.15, metalness: 0.30, flatShading: true });
-  const emeraldMat    = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.15, metalness: 0.30, flatShading: true });
-  const boneMat       = new THREE.MeshStandardMaterial({ color: 0xf4f4f5, roughness: 0.55, flatShading: true });
-  const lensRubyMat   = new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.10, metalness: 0.90, flatShading: true });
-  const cyanNeonMat   = new THREE.MeshStandardMaterial({ color: 0x00f0ff, roughness: 0.20, emissive: 0x00a2c7, emissiveIntensity: 0.7, flatShading: true });
-
-  const keeperGreenMat  = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.65, flatShading: true });
-  const keeperYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.65, flatShading: true });
-
-  let jerseyMat, shortsMat, sockMat, cleatMat;
-
-  if(cfg){
-    const jTex = texCamisa(cfg.jerseyColor, cfg.jerseySecColor, cfg.jerseyStyle);
-    jerseyMat = new THREE.MeshStandardMaterial({
-      color: jTex ? 0xffffff : cfg.jerseyColor,
-      map: jTex || null,
-      roughness: 0.68,
-      flatShading: !jTex
-    });
-    shortsMat = new THREE.MeshStandardMaterial({ color: cfg.shortsColor, roughness: 0.70, flatShading: true });
-    sockMat   = new THREE.MeshStandardMaterial({ color: cfg.sockColor, roughness: 0.70, flatShading: true });
-    cleatMat  = new THREE.MeshStandardMaterial({ color: cfg.cleatColor, roughness: 0.40, metalness: 0.15, flatShading: true });
-  } else if(role === "keeper"){
-    if(team === 0){
-      jerseyMat = keeperGreenMat; shortsMat = solidBlackMat; sockMat = keeperGreenMat; cleatMat = redCleatMat;
-    } else {
-      jerseyMat = keeperYellowMat; shortsMat = solidBlackMat; sockMat = keeperYellowMat; cleatMat = cyanCleatMat;
-    }
-  } else {
-    if(team === 0){
-      jerseyMat = solidBlackMat; shortsMat = solidWhiteMat; sockMat = solidBlackMat; cleatMat = redCleatMat;
-    } else {
-      jerseyMat = solidWhiteMat; shortsMat = solidBlackMat; sockMat = solidWhiteMat; cleatMat = cyanCleatMat;
-    }
-  }
-
-  // ════════════ HIERARQUIA DE RIGGING HUMANOIDE ════════════
-  // 1. Hips (Pélvis / Calção)
-  const hips = new THREE.Group();
-  hips.name = "Hips";
-  hips.position.set(0, 1.05, 0);
-  root.add(hips);
-
-  const pelvisMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.20, 0.22, 7), shortsMat);
-  pelvisMesh.scale.set(1.0, 1.0, 0.78);
-  pelvisMesh.position.y = -0.02;
-  pelvisMesh.castShadow = true;
-  hips.add(pelvisMesh);
-
-  // 2. Spine (Cintura)
-  const spine = new THREE.Group();
-  spine.name = "Spine";
-  spine.position.set(0, 0.12, 0);
-  hips.add(spine);
-
-  const waistMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.22, 0.20, 7), jerseyMat);
-  waistMesh.position.y = 0.06;
-  waistMesh.scale.set(1.0, 1.0, 0.78);
-  waistMesh.castShadow = true;
-  spine.add(waistMesh);
-
-  // 3. Chest (Peito / Tronco)
-  const chest = new THREE.Group();
-  chest.name = "Chest";
-  chest.position.set(0, 0.18, 0);
-  spine.add(chest);
-
-  const chestScaleX = (cfg && cfg.bodyType === "muscular") ? 1.18 : ((cfg && cfg.bodyType === "slim") ? 0.94 : 1.04);
-  const chestMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.42, 8), jerseyMat);
-  chestMesh.position.y = 0.17;
-  chestMesh.scale.set(chestScaleX, 1.0, 0.75);
-  chestMesh.castShadow = true;
-  chest.add(chestMesh);
-
-  // 4. Neck & Head
-  const neck = new THREE.Group();
-  neck.name = "Neck";
-  neck.position.set(0, 0.39, 0);
-  chest.add(neck);
-
-  const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.080, 0.18, 6), skinMat);
-  neckMesh.position.y = 0.06;
-  neckMesh.castShadow = true;
-  neck.add(neckMesh);
-
-  const head = new THREE.Group();
-  head.name = "Head";
-  head.position.set(0, 0.17, 0);
-  neck.add(head);
-
-  // Formato do Rosto
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), skinMat);
-  const faceShape = (cfg && cfg.faceShape) ? cfg.faceShape : "oval";
-  if(faceShape === "angular") headMesh.scale.set(0.98, 1.10, 0.94);
-  else if(faceShape === "round") headMesh.scale.set(1.06, 1.05, 1.02);
-  else if(faceShape === "jaw") headMesh.scale.set(1.02, 1.18, 0.90);
-  else headMesh.scale.set(0.92, 1.15, 1.0); // oval
-  headMesh.castShadow = true;
-  head.add(headMesh);
-
-  // ════════════ SOBRANCELHAS GROSSAS ════════════
-  // Só de rosto limpo: qualquer item de "Acessórios, Cabeças & Máscaras" as
-  // esconde (ver rebuildAccessoryMeshes). Usam o material do cabelo para seguir
-  // a cor escolhida, e as duas vão fundidas numa malha só — são 10 bonecos em
-  // campo, e cada malha a mais é um draw call a mais por quadro.
-  const browMesh = new THREE.Mesh(new THREE.BufferGeometry(), hairLowPolyMat);
-  browMesh.name = "Brows";
-  head.add(browMesh);
-
-  // A cabeça é uma esfera low-poly esticada pelo formato do rosto: a frente é
-  // facetada e a profundidade muda de um formato para outro. Em vez de chutar
-  // um z, um raio acha a superfície de verdade e cada sobrancelha assenta rente
-  // à faceta, com a mesma inclinação dela. Roda de novo quando o formato muda.
-  function ajustarSobrancelhas(){
-    const sonda = new THREE.Mesh(headMesh.geometry, headMesh.material);
-    sonda.position.copy(headMesh.position);
-    sonda.scale.copy(headMesh.scale);
-    sonda.updateMatrixWorld(true);
-    const normalMat = new THREE.Matrix3().getNormalMatrix(sonda.matrixWorld);
-    const raio = new THREE.Raycaster();
-    const y = 0.05 * headMesh.scale.y;    // altura da testa acompanha o rosto
-    const pecas = [-1, 1].map(lado => {
-      const peca = new THREE.Mesh(SOBRANCELHA_GEO.get(lado), hairLowPolyMat);
-      peca.rotation.order = "YXZ";
-      raio.set(new THREE.Vector3(lado * 0.062, y, 1), new THREE.Vector3(0, 0, -1));
-      const hit = raio.intersectObject(sonda)[0];
-      if(hit){
-        const n = hit.face.normal.clone().applyMatrix3(normalMat).normalize();
-        peca.position.copy(hit.point).addScaledVector(n, 0.004);
-        peca.rotation.y = Math.atan2(n.x, n.z);
-        peca.rotation.x = -Math.asin(n.y);
-      } else {
-        peca.position.set(lado * 0.062, y, 0.16);
-      }
-      // Ponta de dentro mais baixa que a de fora: cara de concentração.
-      peca.rotation.z = lado * 0.12;
-      peca.updateMatrixWorld(true);
-      return peca;
-    });
-    // Junta as duas peças numa geometria só. A junção é local de propósito: a
-    // cópia do app (mobile-app/www) não tem o fundirGeometrias do cenário, e
-    // depender dele quebrava a criação de todo boneco lá.
-    const partes = pecas.map(p => p.geometry.clone().applyMatrix4(p.matrixWorld));
-    const geo = new THREE.BufferGeometry();
-    for(const [nome, k] of [["position", 3], ["normal", 3], ["uv", 2]]){
-      geo.setAttribute(nome, new THREE.BufferAttribute(new Float32Array(partes.flatMap(g => Array.from(g.attributes[nome].array))), k));
-    }
-    partes.forEach(g => g.dispose());
-    browMesh.geometry.dispose();
-    browMesh.geometry = geo;
-  }
-  ajustarSobrancelhas();
-
-  // Cabelo / Penteados
-  const hairGroup = new THREE.Group();
-  hairGroup.name = "HairGroup";
-  head.add(hairGroup);
-
-  function rebuildHairMeshes(style){
-    soltarPecas(hairGroup);
-    if(style === "bald") return;
-
-    if(style === "blackpower"){
-      const afro = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), hairLowPolyMat);
-      afro.position.set(0, 0.10, -0.02);
-      afro.castShadow = true;
-      hairGroup.add(afro);
-    } else if(style === "mohawk"){
-      const moh = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.14, 0.32), hairLowPolyMat);
-      moh.position.set(0, 0.16, -0.01);
-      moh.castShadow = true;
-      hairGroup.add(moh);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.185, 7, 5, 0, Math.PI*2, 0, Math.PI*0.40), hairLowPolyMat);
-      cap.position.set(0, 0.05, -0.01);
-      hairGroup.add(cap);
-    } else if(style === "buzz"){
-      const buzzCap = new THREE.Mesh(new THREE.SphereGeometry(0.186, 7, 5, 0, Math.PI*2, 0, Math.PI*0.42), hairLowPolyMat);
-      buzzCap.position.set(0, 0.06, -0.01);
-      buzzCap.scale.set(0.95, 1.08, 1.02);
-      hairGroup.add(buzzCap);
-    } else if(style === "ponytail"){
-      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 7, 5, 0, Math.PI*2, 0, Math.PI*0.48), hairLowPolyMat);
-      hairCap.position.set(0, 0.07, -0.01);
-      hairCap.scale.set(0.96, 1.10, 1.04);
-      hairGroup.add(hairCap);
-      const pony = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.08, 0.16, 5), hairLowPolyMat);
-      pony.position.set(0, -0.05, -0.16);
-      pony.rotation.x = -0.70;
-      pony.castShadow = true;
-      hairGroup.add(pony);
-    } else if(style === "dreads"){
-      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 7, 5, 0, Math.PI*2, 0, Math.PI*0.46), hairLowPolyMat);
-      hairCap.position.set(0, 0.07, -0.01);
-      hairCap.scale.set(0.96, 1.10, 1.04);
-      hairGroup.add(hairCap);
-      const dreadOffsets = [
-        [-0.14, 0.02, 0.04, 0.2, 0, 0.4],
-        [-0.15, -0.02, -0.04, 0.1, 0, 0.3],
-        [-0.12, -0.04, -0.12, -0.2, 0, 0.2],
-        [0.14, 0.02, 0.04, 0.2, 0, -0.4],
-        [0.15, -0.02, -0.04, 0.1, 0, -0.3],
-        [0.12, -0.04, -0.12, -0.2, 0, -0.2],
-        [0, -0.05, -0.16, -0.4, 0, 0],
-        [-0.06, -0.06, -0.15, -0.35, 0, 0.1],
-        [0.06, -0.06, -0.15, -0.35, 0, -0.1]
-      ];
-      dreadOffsets.forEach(([dx, dy, dz, rx, ry, rz]) => {
-        const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.22, 5), hairLowPolyMat);
-        dr.position.set(dx, dy, dz);
-        dr.rotation.set(rx, ry, rz);
-        dr.castShadow = true;
-        hairGroup.add(dr);
-      });
-    } else if(style === "curly"){
-      const baseCap = new THREE.Mesh(new THREE.SphereGeometry(0.192, 8, 6), hairLowPolyMat);
-      baseCap.position.set(0, 0.08, -0.01);
-      baseCap.scale.set(1.02, 1.12, 1.05);
-      hairGroup.add(baseCap);
-      const curlPos = [
-        [0, 0.19, 0.04, 0.07], [-0.08, 0.17, 0.08, 0.065], [0.08, 0.17, 0.08, 0.065],
-        [-0.13, 0.12, 0.02, 0.06], [0.13, 0.12, 0.02, 0.06], [0, 0.18, -0.08, 0.075],
-        [-0.09, 0.14, -0.10, 0.065], [0.09, 0.14, -0.10, 0.065], [-0.14, 0.05, -0.06, 0.055], [0.14, 0.05, -0.06, 0.055]
-      ];
-      curlPos.forEach(([cx, cy, cz, cr]) => {
-        const sp = new THREE.Mesh(new THREE.SphereGeometry(cr, 6, 5), hairLowPolyMat);
-        sp.position.set(cx, cy, cz);
-        hairGroup.add(sp);
-      });
-    } else if(style === "spiky"){
-      const spikeCap = new THREE.Mesh(new THREE.SphereGeometry(0.188, 7, 5, 0, Math.PI*2, 0, Math.PI*0.44), hairLowPolyMat);
-      spikeCap.position.set(0, 0.06, -0.01);
-      hairGroup.add(spikeCap);
-      const spikes = [
-        [0, 0.20, 0.02, 0.045, 0.16, 0.2, 0, 0],
-        [-0.07, 0.19, 0.05, 0.04, 0.14, 0.25, 0, 0.2],
-        [0.07, 0.19, 0.05, 0.04, 0.14, 0.25, 0, -0.2],
-        [-0.08, 0.18, -0.05, 0.04, 0.13, -0.2, 0, 0.2],
-        [0.08, 0.18, -0.05, 0.04, 0.13, -0.2, 0, -0.2],
-        [0, 0.18, -0.10, 0.04, 0.13, -0.3, 0, 0]
-      ];
-      spikes.forEach(([sx, sy, sz, r, h, rx, ry, rz]) => {
-        const sp = new THREE.Mesh(new THREE.ConeGeometry(r, h, 4), hairLowPolyMat);
-        sp.position.set(sx, sy, sz);
-        sp.rotation.set(rx, ry, rz);
-        sp.castShadow = true;
-        hairGroup.add(sp);
-      });
-    } else if(style === "braids"){
-      const braidsCap = new THREE.Mesh(new THREE.SphereGeometry(0.188, 7, 5, 0, Math.PI*2, 0, Math.PI*0.48), hairLowPolyMat);
-      braidsCap.position.set(0, 0.06, -0.01);
-      braidsCap.scale.set(0.95, 1.08, 1.02);
-      hairGroup.add(braidsCap);
-      [-0.10, -0.04, 0.04, 0.10].forEach(bx => {
-        const br = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.03, 0.32), hairLowPolyMat);
-        br.position.set(bx, 0.13, -0.02);
-        br.rotation.x = -0.25;
-        hairGroup.add(br);
-      });
-    } else { // "fade" default
-      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 7, 5, 0, Math.PI*2, 0, Math.PI*0.46), hairLowPolyMat);
-      hairCap.position.set(0, 0.07, -0.01);
-      hairCap.scale.set(0.96, 1.10, 1.04);
-      hairGroup.add(hairCap);
-    }
-  }
-  rebuildHairMeshes(cfg ? cfg.hairStyle : (role === "player" ? "fade" : "buzz"));
-
-  // ════════════ ACESSÓRIOS, MÁSCARAS & CABEÇAS ESPECIAIS ════════════
-  const accessoryGroup = new THREE.Group();
-  accessoryGroup.name = "AccessoryGroup";
-  head.add(accessoryGroup);
-
-  function rebuildAccessoryMeshes(accId){
-    soltarPecas(accessoryGroup);
-    const acc = parseInt(accId) || 0;
-
-    // Quando for Caveira (acc === 4), a cabeça e o cabelo do modelo base são 100% substituídos pelo crânio
-    headMesh.visible = (acc !== 4);
-    hairGroup.visible = (acc !== 4 && acc !== 5);
-    browMesh.visible = (acc === 0);
-
-    if(acc === 0) return;
-
-    if(acc === 1){ // Máscara Ninja
-      const mask = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.17, 0.18, 8), solidBlackMat);
-      mask.position.set(0, -0.05, 0);
-      accessoryGroup.add(mask);
-    } else if(acc === 2){ // Máscara Zorro
-      const zorro = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.15), solidBlackMat);
-      zorro.position.set(0, 0.06, 0.12);
-      accessoryGroup.add(zorro);
-    } else if(acc === 3){ // Óculos Juliet / Escuros
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.04), silverMat);
-      frame.position.set(0, 0.06, 0.16);
-      accessoryGroup.add(frame);
-      const lensL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.02), lensRubyMat);
-      lensL.position.set(-0.08, 0.055, 0.18);
-      accessoryGroup.add(lensL);
-      const lensR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.02), lensRubyMat);
-      lensR.position.set(0.08, 0.055, 0.18);
-      accessoryGroup.add(lensR);
-    } else if(acc === 4){ // CABEÇA / MÁSCARA DA CAVEIRA (Pixel Skull 3D - Substitui a cabeça por completo)
-      const skullGrp = new THREE.Group();
-      
-      // 1. Calota Craniana Esférica Low-Poly (Cranium Base)
-      const craniumDome = new THREE.Mesh(new THREE.SphereGeometry(0.185, 8, 7), boneMat);
-      craniumDome.position.set(0, 0.02, -0.01);
-      craniumDome.castShadow = true;
-      skullGrp.add(craniumDome);
-
-      // 2. Testa e Têmporas Angulares Pixel-Art
-      const forehead = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.14), boneMat);
-      forehead.position.set(0, 0.04, 0.08);
-      forehead.castShadow = true;
-      skullGrp.add(forehead);
-
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.04, 0.06), boneMat);
-      brow.position.set(0, 0.055, 0.145);
-      skullGrp.add(brow);
-
-      // 3. Cavidades Oculares Pretas Profundas (Pixel Eyes - Idênticas à referência)
-      const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.06), solidBlackMat);
-      eyeL.position.set(-0.072, 0.0, 0.142);
-      skullGrp.add(eyeL);
-
-      const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.06), solidBlackMat);
-      eyeR.position.set(0.072, 0.0, 0.142);
-      skullGrp.add(eyeR);
-
-      // 4. Cavidade Nasal Angular Preta no Centro (Pixel Nose)
-      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.045, 0.05), solidBlackMat);
-      nose.position.set(0, -0.048, 0.145);
-      skullGrp.add(nose);
-
-      // 5. Maçãs do Rosto Marcadas (Zygomatic Arches)
-      const cheekL = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.06, 0.08), boneMat);
-      cheekL.position.set(-0.135, -0.03, 0.09);
-      skullGrp.add(cheekL);
-
-      const cheekR = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.06, 0.08), boneMat);
-      cheekR.position.set(0.135, -0.03, 0.09);
-      skullGrp.add(cheekR);
-
-      // 6. Maxilar Superior e Fundo Escuro dos Dentes
-      const maxilla = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.08), boneMat);
-      maxilla.position.set(0, -0.082, 0.12);
-      skullGrp.add(maxilla);
-
-      const toothBack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.04), solidBlackMat);
-      toothBack.position.set(0, -0.12, 0.115);
-      skullGrp.add(toothBack);
-
-      // 7. 4 Dentes Pixelados Individuais em 3D (Brancos com Fendas Pretas)
-      [-0.055, -0.018, 0.018, 0.055].forEach(tx => {
-        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.04, 0.032), boneMat);
-        tooth.position.set(tx, -0.12, 0.132);
-        skullGrp.add(tooth);
-      });
-
-      // 8. Mandíbula Inferior e Base do Queixo
-      const jawBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.038, 0.12), boneMat);
-      jawBase.position.set(0, -0.15, 0.07);
-      skullGrp.add(jawBase);
-
-      // 9. Encaixe do Pescoço (Conexão perfeita com o corpo)
-      const neckConnector = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.08, 6), boneMat);
-      neckConnector.position.set(0, -0.14, 0);
-      skullGrp.add(neckConnector);
-
-      accessoryGroup.add(skullGrp);
-    } else if(acc === 5){ // Balaclava Ghost (Caveira Tática)
-      const ghostGrp = new THREE.Group();
-      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.198, 8, 7), solidBlackMat);
-      hood.position.set(0, 0.02, 0);
-      ghostGrp.add(hood);
-
-      const neckWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.16, 8), solidBlackMat);
-      neckWrap.position.set(0, -0.10, 0);
-      ghostGrp.add(neckWrap);
-
-      const jawPrint = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.12, 0.03), boneMat);
-      jawPrint.position.set(0, -0.06, 0.185);
-      ghostGrp.add(jawPrint);
-
-      const noseCut = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.045, 0.04), solidBlackMat);
-      noseCut.position.set(0, -0.035, 0.19);
-      ghostGrp.add(noseCut);
-
-      [-0.045, 0, 0.045].forEach(sx => {
-        const slit = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.06, 0.04), solidBlackMat);
-        slit.position.set(sx, -0.09, 0.19);
-        ghostGrp.add(slit);
-      });
-
-      accessoryGroup.add(ghostGrp);
-    } else if(acc === 6){ // Coroa de Campeão
-      const crownGrp = new THREE.Group();
-      const crownRing = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.20, 0.06, 10, 1, true), goldMat);
-      crownRing.position.set(0, 0.18, 0);
-      crownGrp.add(crownRing);
-
-      const numPoints = 6;
-      for(let i=0; i<numPoints; i++){
-        const ang = (i / numPoints) * Math.PI * 2;
-        const px = Math.cos(ang) * 0.195;
-        const pz = Math.sin(ang) * 0.195;
-        const peak = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.10, 4), goldMat);
-        peak.position.set(px, 0.24, pz);
-        crownGrp.add(peak);
-        if(i % 2 === 0){
-          const gem = new THREE.Mesh(new THREE.SphereGeometry(0.022, 5, 5), i === 0 ? rubyMat : emeraldMat);
-          gem.position.set(px * 1.05, 0.20, pz * 1.05);
-          crownGrp.add(gem);
-        }
-      }
-      accessoryGroup.add(crownGrp);
-    } else if(acc === 7){ // Boné Snapback Aba Reta
-      const capGrp = new THREE.Group();
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.195, 8, 6, 0, Math.PI*2, 0, Math.PI*0.52), solidBlackMat);
-      dome.position.set(0, 0.07, -0.01);
-      dome.scale.set(0.98, 1.10, 1.02);
-      capGrp.add(dome);
-
-      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.20), solidBlackMat);
-      brim.position.set(0, 0.06, -0.21);
-      brim.rotation.x = -0.10;
-      capGrp.add(brim);
-
-      const topBtn = new THREE.Mesh(new THREE.SphereGeometry(0.025, 5, 5), goldMat);
-      topBtn.position.set(0, 0.20, -0.01);
-      capGrp.add(topBtn);
-
-      accessoryGroup.add(capGrp);
-    } else if(acc === 8){ // Headset Gamer
-      const foneGrp = new THREE.Group();
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.022, 6, 12, Math.PI), solidBlackMat);
-      band.position.set(0, 0.05, 0);
-      band.rotation.z = Math.PI;
-      foneGrp.add(band);
-
-      [-1, 1].forEach(side => {
-        const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.06, 8), solidBlackMat);
-        ear.position.set(side * 0.20, 0.04, 0);
-        ear.rotation.z = Math.PI / 2;
-        foneGrp.add(ear);
-
-        const neonRing = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.01, 5, 8), cyanNeonMat);
-        neonRing.position.set(side * 0.232, 0.04, 0);
-        neonRing.rotation.y = Math.PI / 2;
-        foneGrp.add(neonRing);
-      });
-      accessoryGroup.add(foneGrp);
-    } else if(acc === 9){ // Faixa de cabeça
-      const bandGrp = new THREE.Group();
-      const headband = new THREE.Mesh(new THREE.CylinderGeometry(0.198, 0.198, 0.065, 8), solidWhiteMat);
-      headband.position.set(0, 0.08, 0);
-      bandGrp.add(headband);
-
-      const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.02), rubyMat);
-      emblem.position.set(0, 0.08, 0.195);
-      bandGrp.add(emblem);
-
-      const knot1 = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.015), solidWhiteMat);
-      knot1.position.set(0.03, 0.01, -0.21);
-      knot1.rotation.set(-0.25, 0, 0.2);
-      bandGrp.add(knot1);
-
-      const knot2 = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.14, 0.015), solidWhiteMat);
-      knot2.position.set(-0.03, 0.02, -0.21);
-      knot2.rotation.set(-0.25, 0, -0.2);
-      bandGrp.add(knot2);
-
-      accessoryGroup.add(bandGrp);
-    } else if(acc === 10){ // Visor Cyberpunk
-      const visorGrp = new THREE.Group();
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.065, 0.06), cyanNeonMat);
-      glass.position.set(0, 0.05, 0.165);
-      visorGrp.add(glass);
-
-      [-0.18, 0.18].forEach(vx => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.025, 0.24), silverMat);
-        leg.position.set(vx, 0.05, 0.05);
-        visorGrp.add(leg);
-      });
-      accessoryGroup.add(visorGrp);
-    } else if(acc === 11){ // Bigode & Cavanhaque
-      const mustGrp = new THREE.Group();
-      const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.04), hairLowPolyMat);
-      mustache.position.set(0, -0.06, 0.18);
-      mustGrp.add(mustache);
-
-      const goatee = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.04), hairLowPolyMat);
-      goatee.position.set(0, -0.145, 0.16);
-      mustGrp.add(goatee);
-
-      accessoryGroup.add(mustGrp);
-    }
-  }
-  rebuildAccessoryMeshes(cfg ? cfg.accessory : 0);
-
-
-  // 5. Braços
-  let tattooMesh = null;
   const buildArm = (side) => {
-    const shoulder = new THREE.Group();
-    shoulder.name = side === -1 ? "LeftShoulder" : "RightShoulder";
-    shoulder.position.set(side * 0.26, 0.28, 0);
-    chest.add(shoulder);
-
-    const deltoid = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.12, 6), jerseyMat);
-    deltoid.position.set(0, -0.02, 0);
-    deltoid.rotation.z = side * 0.25;
-    deltoid.castShadow = true;
-    shoulder.add(deltoid);
-
-    const upperArm = new THREE.Group();
-    upperArm.name = side === -1 ? "LeftUpperArm" : "RightUpperArm";
-    upperArm.position.set(side * 0.05, -0.04, 0);
+    const L = side === -1 ? "Left" : "Right";
+    const shoulder = junta(L + "Shoulder", chest, side * 0.26, 0.28, 0);
+    const upperArm = junta(L + "UpperArm", shoulder, side * 0.05, -0.04, 0);
     upperArm.rotation.z = side * -0.22;
-    shoulder.add(upperArm);
-
-    const upperArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.30, 6), skinMat);
-    upperArmMesh.position.y = -0.15;
-    upperArmMesh.castShadow = true;
-    upperArm.add(upperArmMesh);
-
-    const lowerArm = new THREE.Group();
-    lowerArm.name = side === -1 ? "LeftLowerArm" : "RightLowerArm";
-    lowerArm.position.set(0, -0.30, 0);
-    upperArm.add(lowerArm);
-
-    const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.050, 5, 5), skinMat);
-    elbowJoint.castShadow = true;
-    lowerArm.add(elbowJoint);
-
-    const forearmSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.038, 0.28, 6), skinMat);
-    forearmSkin.position.y = -0.14;
-    forearmSkin.castShadow = true;
-    lowerArm.add(forearmSkin);
-
-    // Tatuagem / Pixel Art no antebraço direito
-    if(side === 1){
-      const tTex = cfg ? makePixelTattooTexture(cfg.pixelTattoo) : null;
-      if(tTex){
-        const tatMat = new THREE.MeshBasicMaterial({map: tTex, transparent: true, opacity: 0.92});
-        tattooMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.040, 0.22, 6), tatMat);
-        tattooMesh.position.y = -0.14;
-        lowerArm.add(tattooMesh);
-      }
-    }
-
-    if(side === 1){
-      const wristband = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.05, 6), solidWhiteMat);
-      wristband.position.y = -0.25;
-      lowerArm.add(wristband);
-    }
-
-    const hand = new THREE.Group();
-    hand.name = side === -1 ? "LeftHand" : "RightHand";
-    hand.position.set(0, -0.30, 0);
-    lowerArm.add(hand);
-
-    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.075, 0.032), skinMat);
-    palm.position.set(0, -0.035, 0);
-    palm.castShadow = true;
-    hand.add(palm);
-
-    const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.050, 0.022), skinMat);
-    thumb.position.set(side * 0.036, -0.022, 0.018);
-    thumb.rotation.set(0.2, 0, side * 0.45);
-    thumb.castShadow = true;
-    hand.add(thumb);
-
-    [-0.018, 0.0, 0.018].forEach((fx) => {
-      const finger = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.062, 0.018), skinMat);
-      finger.position.set(fx, -0.082, 0.006);
-      finger.rotation.x = 0.20;
-      finger.castShadow = true;
-      hand.add(finger);
-    });
-
-    return { shoulder, deltoid, upperArm, upperArmMesh, lowerArm, forearmSkin, hand };
+    const lowerArm = junta(L + "LowerArm", upperArm, 0, -0.30, 0);
+    const hand     = junta(L + "Hand", lowerArm, 0, -0.30, 0);
+    return { shoulder, upperArm, lowerArm, hand };
   };
-
-  const armLObj = buildArm(-1);
-  const armRObj = buildArm(1);
-
-  // 6. Pernas
   const buildLeg = (side) => {
-    const upperLeg = new THREE.Group();
-    upperLeg.name = side === -1 ? "LeftUpperLeg" : "RightUpperLeg";
-    upperLeg.position.set(side * 0.14, -0.06, 0);
+    const L = side === -1 ? "Left" : "Right";
+    const upperLeg = junta(L + "UpperLeg", hips, side * 0.14, -0.06, 0);
     upperLeg.rotation.z = side * -0.04;
-    hips.add(upperLeg);
-
-    const thighShorts = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.105, 0.32, 6), shortsMat);
-    thighShorts.position.y = -0.16;
-    thighShorts.castShadow = true;
-    upperLeg.add(thighShorts);
-
-    const thighSkin = new THREE.Mesh(new THREE.CylinderGeometry(0.090, 0.075, 0.20, 6), skinMat);
-    thighSkin.position.y = -0.34;
-    thighSkin.castShadow = true;
-    upperLeg.add(thighSkin);
-
-    const lowerLeg = new THREE.Group();
-    lowerLeg.name = side === -1 ? "LeftLowerLeg" : "RightLowerLeg";
-    lowerLeg.position.set(0, -0.46, 0);
-    upperLeg.add(lowerLeg);
-
-    const patella = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.065, 0.065), skinMat);
-    patella.position.set(0, 0, 0.025);
-    patella.castShadow = true;
-    lowerLeg.add(patella);
-
-    const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.050, 0.48, 6), sockMat);
-    calf.position.y = -0.24;
-    calf.castShadow = true;
-    lowerLeg.add(calf);
-
-    const foot = new THREE.Group();
-    foot.name = side === -1 ? "LeftFoot" : "RightFoot";
-    foot.position.set(0, -0.48, 0);
-    lowerLeg.add(foot);
-
-    const cleatMesh = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.10, 0.30), cleatMat);
-    cleatMesh.position.set(0, 0.05, 0.08);
-    cleatMesh.castShadow = true;
-    foot.add(cleatMesh);
-
-    const toeKick = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.07, 0.10), cleatMat);
-    toeKick.position.set(0, 0.04, 0.24);
-    toeKick.castShadow = true;
-    foot.add(toeKick);
-
-    const solePlate = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.022, 0.34), darkSoleMat);
-    solePlate.position.set(0, 0.005, 0.09);
-    foot.add(solePlate);
-
-    [-0.035, 0.035].forEach(sx => {
-      [0.02, 0.12, 0.22].forEach(sz => {
-        const stud = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.020, 0.016), darkSoleMat);
-        stud.position.set(sx, -0.012, sz);
-        foot.add(stud);
-      });
-    });
-
-    return { upperLeg, lowerLeg, foot };
+    const lowerLeg = junta(L + "LowerLeg", upperLeg, 0, -0.46, 0);
+    const pe       = junta(L + "Foot", lowerLeg, 0, -0.48, 0);
+    return { upperLeg, lowerLeg, foot: pe };
   };
+  const armLObj = buildArm(-1), armRObj = buildArm(1);
+  const legLObj = buildLeg(-1), legRObj = buildLeg(1);
 
-  const legLObj = buildLeg(-1);
-  const legRObj = buildLeg(1);
-
-  let chestTattooMat = null;
-  // Pele tatuada de cada braço: um material por lado, criado na primeira vez e
-  // reaproveitado. Antes eram quatro materiais novos a cada troca de uniforme.
-  const bracoTatMat = new Map();
-  function matBracoTatuado(lado, tex){
-    let m = bracoTatMat.get(lado);
-    if(!m){ m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, roughness: 0.65 }); bracoTatMat.set(lado, m); }
-    else m.map = tex;
-    return m;
-  }
-
-  function updateJerseyAndTattoos(c){
-    if(!c) return;
-    const sleeve = c.sleeveType || "short";
-    const tat = c.tattooStyle || "none";
-    const skin = c.skinColor || "#864f30";
-
-    // 1. Camisa. Trocar uma estampa por outra é só um uniforme novo no shader;
-    //    shader novo só na passagem lisa <-> estampada (USE_MAP, flatShading).
-    const jTex = texCamisa(c.jerseyColor, c.jerseySecColor, c.jerseyStyle);
-    if(jerseyMat){
-      const trocaShader = (!!jerseyMat.map) !== (!!jTex) || jerseyMat.flatShading !== !jTex;
-      jerseyMat.map = jTex;
-      jerseyMat.color.set(jTex ? 0xffffff : c.jerseyColor);
-      jerseyMat.flatShading = !jTex;
-      if(trocaShader) jerseyMat.needsUpdate = true;
-    }
-
-    // 2. Peitoral tatuado: só aparece sem camisa, então só é desenhado aí.
-    const isShirtless = (sleeve === "shirtless");
-    if(isShirtless){
-      const chestTex = texPeito(skin, tat, c.pixelTattoo);
-      if(!chestTattooMat){
-        chestTattooMat = new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          map: chestTex,
-          roughness: 0.65,
-          flatShading: false
-        });
-      } else chestTattooMat.map = chestTex;
-    }
-
-    // 3. Pele dos braços: só os braços à mostra pedem a textura tatuada.
-    const mangaCobre = sleeve === "long" || sleeve === "thermal";
-    const armLTex = mangaCobre ? null : texBraco(skin, -1, tat, c.pixelTattoo);
-    const armRTex = mangaCobre ? null : texBraco(skin, 1, tat, c.pixelTattoo);
-
-    // 4. Aplica materiais no Torso
-    if(isShirtless){
-      chestMesh.material = chestTattooMat;
-      waistMesh.material = chestTattooMat;
-    } else {
-      chestMesh.material = jerseyMat;
-      waistMesh.material = jerseyMat;
-    }
-
-    // 5. Ombros / Deltoides
-    if(sleeve === "shirtless" || sleeve === "sleeveless"){
-      armLObj.deltoid.material = skinMat;
-      armRObj.deltoid.material = skinMat;
-    } else {
-      armLObj.deltoid.material = jerseyMat;
-      armRObj.deltoid.material = jerseyMat;
-    }
-
-    // 6. Braço Superior
-    if(sleeve === "long"){
-      armLObj.upperArmMesh.material = jerseyMat;
-      armRObj.upperArmMesh.material = jerseyMat;
-    } else if(sleeve === "thermal"){
-      armLObj.upperArmMesh.material = solidBlackMat;
-      armRObj.upperArmMesh.material = solidBlackMat;
-    } else {
-      armLObj.upperArmMesh.material = armLTex ? matBracoTatuado(-1, armLTex) : skinMat;
-      armRObj.upperArmMesh.material = armRTex ? matBracoTatuado(1, armRTex) : skinMat;
-    }
-
-    // 7. Antebraço
-    if(sleeve === "long"){
-      armLObj.forearmSkin.material = jerseyMat;
-      armRObj.forearmSkin.material = jerseyMat;
-    } else if(sleeve === "thermal"){
-      armLObj.forearmSkin.material = solidBlackMat;
-      armRObj.forearmSkin.material = solidBlackMat;
-    } else {
-      armLObj.forearmSkin.material = armLTex ? matBracoTatuado(-1, armLTex) : skinMat;
-      armRObj.forearmSkin.material = armRTex ? matBracoTatuado(1, armRTex) : skinMat;
-    }
-  }
-
-  if(cfg){
-    updateJerseyAndTattoos(cfg);
-  }
-
-  const initialHeight = (cfg && cfg.heightScale) ? cfg.heightScale : 1.22;
-  root.scale.set(initialHeight, initialHeight, initialHeight);
+  const altura = (cfg && cfg.heightScale) ? cfg.heightScale : 1.22;
+  root.scale.set(altura, altura, altura);
   scene.add(root);
 
-  return {
-    root,
-    hips,
-    spine,
-    chest,
-    neck,
-    head,
-    headMesh,
-    hairGroup,
-    rebuildHairMeshes,
-    accessoryGroup,
-    rebuildAccessoryMeshes,
-    ajustarSobrancelhas,
-    updateJerseyAndTattoos,
-    skinMat,
-    hairLowPolyMat,
-    jerseyMat,
-    shortsMat,
-    sockMat,
-    cleatMat,
-    tattooMesh,
-    leftShoulder: armLObj.shoulder,
-    leftUpperArm: armLObj.upperArm,
-    leftLowerArm: armLObj.lowerArm,
-    leftHand: armLObj.hand,
-    rightShoulder: armRObj.shoulder,
-    rightUpperArm: armRObj.upperArm,
-    rightLowerArm: armRObj.lowerArm,
-    rightHand: armRObj.hand,
-    leftUpperLeg: legLObj.upperLeg,
-    leftLowerLeg: legLObj.lowerLeg,
-    leftFoot: legLObj.foot,
-    rightUpperLeg: legRObj.upperLeg,
-    rightLowerLeg: legRObj.lowerLeg,
-    rightFoot: legRObj.foot,
-
+  const c = {
+    root, hips, spine, chest, neck, head,
     torsoGroup: chest,
     headGroup: head,
     leftShoulder: armLObj.shoulder,
@@ -8120,27 +5977,7 @@ function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
     rightUpperLeg: legRObj.upperLeg,
     rightLowerLeg: legRObj.lowerLeg,
     rightFoot: legRObj.foot,
-
-    torsoGroup: chest,
-    headGroup: head,
-    leftShoulder: armLObj.shoulder,
-    leftUpperArm: armLObj.upperArm,
-    leftLowerArm: armLObj.lowerArm,
-    leftHand: armLObj.hand,
-    rightShoulder: armRObj.shoulder,
-    rightUpperArm: armRObj.upperArm,
-    rightLowerArm: armRObj.lowerArm,
-    rightHand: armRObj.hand,
-    leftUpperLeg: legLObj.upperLeg,
-    leftLowerLeg: legLObj.lowerLeg,
-    leftFoot: legLObj.foot,
-    rightUpperLeg: legRObj.upperLeg,
-    rightLowerLeg: legRObj.lowerLeg,
-    rightFoot: legRObj.foot,
-
     // Aliases para animações:
-    torsoGroup: chest,
-    headGroup: head,
     arms: [
       { shoulder: armLObj.upperArm, elbow: armLObj.lowerArm, handGroup: armLObj.hand, side: -1 },
       { shoulder: armRObj.upperArm, elbow: armRObj.lowerArm, handGroup: armRObj.hand, side: 1 }
@@ -8160,7 +5997,25 @@ function createHumanoidCria(team, role, skinIdx=0, foot=1, customConfig=null){
     runPhase: Math.random() * Math.PI * 2,
     blendMove: 0,
     headerContactDone: false,
-    headerDuration: 0.62
+    headerDuration: 0.62,
+
+    // Uniforme: camisa, detalhe, calção, meião e chuteira, em hex. O
+    // personagem lê daqui (atualizarKit, em visual/elenco.js) quando a versão muda.
+    _kitCfg: null, _kitVer: 0,
+    vestirUniforme(u){
+      c._kitCfg = u;
+      c._kitVer++;
+    }
+  };
+  c.vestirUniforme(cfg && cfg.jerseyColor ? uniformeDe(cfg) : uniformePadrao(team, role));
+  return c;
+}
+// Só as cinco cores, com o padrão de quem não mandou alguma.
+function uniformeDe(cfg){
+  return {
+    jerseyColor: cfg.jerseyColor, jerseySecColor: cfg.jerseySecColor || "#e8edf5",
+    shortsColor: cfg.shortsColor || "#18181b", sockColor: cfg.sockColor || cfg.jerseyColor,
+    cleatColor: cfg.cleatColor || "#e8edf5"
   };
 }
 
@@ -8200,30 +6055,11 @@ function startTackleState(c, drainPerFrame){
 }
 
 /* ═══════════════ SISTEMA DE EFEITOS VISUAIS (VFX ENGINE) ═══════════════ */
-// Efeitos minimalistas, fluidos e otimizados para 60 FPS:
-// 1. Vento & Poeira ao correr/sprintar
-// 2. Chamas, brasas & onda de choque ao chutar
-// 3. Rachaduras no asfalto, faíscas de atrito e cascalho no carrinho
+// Vento e poeira nos pés de quem corre. Chute, rastro da bola, carrinho e
+// super chute são do visual da arena (visual/jogo.js).
 
 const VFX = {
   particles: [],
-  decals: [],
-  
-  // Textura procedural de faísca / chama circular suave
-  sparkTex: (() => {
-    const c = document.createElement("canvas"); c.width = 64; c.height = 64;
-    const g = c.getContext("2d");
-    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 30);
-    grad.addColorStop(0, "rgba(255, 255, 255, 1)");
-    grad.addColorStop(0.3, "rgba(255, 180, 50, 0.9)");
-    grad.addColorStop(0.7, "rgba(255, 60, 10, 0.4)");
-    grad.addColorStop(1, "rgba(255, 20, 0, 0)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 64, 64);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  })(),
 
   // Textura procedural de vento / rastro aerodinâmico
   windTex: (() => {
@@ -8236,46 +6072,6 @@ const VFX = {
     grad.addColorStop(1, "rgba(255, 255, 255, 0)");
     g.fillStyle = grad;
     g.fillRect(0, 0, 128, 32);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  })(),
-
-  // Textura procedural de rachadura de asfalto / concreto
-  crackTex: (() => {
-    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
-    const g = c.getContext("2d");
-    g.clearRect(0, 0, 256, 256);
-    
-    // Fissura principal profunda
-    g.strokeStyle = "rgba(10, 8, 12, 0.92)";
-    g.lineWidth = 6;
-    g.lineCap = "round";
-    g.lineJoin = "round";
-    g.beginPath();
-    g.moveTo(40, 128);
-    g.lineTo(80, 115);
-    g.lineTo(120, 138);
-    g.lineTo(170, 120);
-    g.lineTo(220, 130);
-    g.stroke();
-
-    // Ramificações laterais de impacto
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(80, 115); g.lineTo(95, 75);
-    g.moveTo(120, 138); g.lineTo(135, 185);
-    g.moveTo(170, 120); g.lineTo(190, 80);
-    g.moveTo(140, 130); g.lineTo(160, 160);
-    g.stroke();
-
-    // Borda iluminada de atrito térmico
-    g.strokeStyle = "rgba(255, 140, 30, 0.65)";
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(50, 128); g.lineTo(120, 136); g.lineTo(210, 128);
-    g.stroke();
-
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -8296,14 +6092,6 @@ const VFX = {
 // Tetos lidos na hora, não fixados no carregamento: trocar de preset com F4
 // precisa valer na mesma partida, sem recarregar.
 const vfxTeto = () => Math.round(260 * GFX.vfx);
-const vfxTetoDecal = () => Math.max(2, Math.round(14 * GFX.vfx));
-
-// Geometrias compartilhadas: uma de cada, para sempre.
-const vfxGeoDust    = new THREE.SphereGeometry(0.10, 5, 4);
-const vfxGeoRing    = new THREE.RingGeometry(0.1, 0.35, 16);
-const vfxGeoPebble  = new THREE.BoxGeometry(0.045, 0.045, 0.045);
-const vfxGeoCrack   = new THREE.PlaneGeometry(1.3, 0.7);
-const vfxMatPebble  = new THREE.MeshStandardMaterial({ color: 0x4a4453, roughness: 0.9, flatShading: true });
 
 // Cria um objeto de piscina já fora de cena. `criar` só roda quando a piscina
 // está vazia; daí para frente é sempre reaproveitamento.
@@ -8336,16 +6124,7 @@ function vfxPoolSprite(textura){
     return new THREE.Sprite(m);
   });
 }
-const poolFaisca = vfxPoolSprite(VFX.sparkTex);   // chute, rastro da bola, carrinho
 const poolVento  = vfxPoolSprite(VFX.windTex);    // linhas de vento da corrida
-const poolDust = vfxPool(() => new THREE.Mesh(vfxGeoDust,
-  new THREE.MeshBasicMaterial({ color: 0xded8cb, transparent: true, opacity: 0.55, depthWrite: false })));
-const poolRing = vfxPool(() => new THREE.Mesh(vfxGeoRing,
-  new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false })));
-const poolPebble = vfxPool(() => new THREE.Mesh(vfxGeoPebble, vfxMatPebble));
-const poolCrack = vfxPool(() => new THREE.Mesh(vfxGeoCrack,
-  new THREE.MeshBasicMaterial({ map: VFX.crackTex, transparent: true, opacity: 0.85, depthWrite: false,
-                                polygonOffset: true, polygonOffsetFactor: -1 })));
 
 // Os registros de partícula também são reciclados: centenas de objetos por
 // segundo entrando no coletor de lixo davam uma pausa visível a cada poucos
@@ -8354,14 +6133,12 @@ const vfxRegLivres = [];
 function vfxEmitir(pool, mesh, vx, vy, vz, life, extra){
   if(VFX.particles.length >= vfxTeto()){ vfxDevolver(pool, mesh); return null; }
   scene.add(mesh);
-  const p = vfxRegLivres.pop() || { vel: new THREE.Vector3(), rotVel: null };
+  const p = vfxRegLivres.pop() || { vel: new THREE.Vector3() };
   p.pool = pool;
   p.mesh = mesh;
   p.vel.set(vx, vy, vz);
-  p.rotVel = null;
   p.life = life;
   p.maxLife = life;
-  p.expandSpeed = 0;
   p.scaleSpeed = 0;
   p.fade = 0.80;
   p.gravidade = false;
@@ -8390,188 +6167,9 @@ function vfxSpawnWindLine(pos, vel){
             0.22 + Math.random() * 0.10, { fade: 0.80 });
 }
 
-function vfxSpawnFootDust(pos, isSprint = false){
-  if(!scene || GFX.vfx <= 0) return;
-  const count = isSprint ? 2 : 1;
-  for(let i = 0; i < count; i++){
-    const m = vfxPegar(poolDust);
-    m.material.opacity = 0.55;
-    const s = 0.8 + Math.random() * 0.6;
-    m.scale.set(s, s, s);
-    m.position.set(pos.x + (Math.random()-0.5)*0.2, 0.06, pos.z + (Math.random()-0.5)*0.2);
-    vfxEmitir(poolDust, m,
-      (Math.random()-0.5)*1.2, 0.6 + Math.random()*0.8, (Math.random()-0.5)*1.2,
-      0.35 + Math.random() * 0.15, { scaleSpeed: 2.2, gravidade: true, fade: 0.80 });
-  }
-}
-
-// ════════════ 2. EFEITO DE FOGO NO CHUTE / FINALIZAÇÃO ════════════
-// No visual futurista o fogo dá lugar à energia: o módulo visual/jogo.js vê o
-// chute pela própria bola (vale para todos, bots e online), então estas
-// funções só desenham na arena leve.
-function vfxSpawnKickFire(pos, dir, intensity = 1.0){
-  if(VIS.api || !scene || GFX.vfx <= 0) return;
-  // 1. Explosão central de chamas e brasas
-  const sparkCount = Math.max(2, Math.floor((10 + intensity * 14) * GFX.vfx));
-  const spread = 2.4 * intensity;
-  for(let i = 0; i < sparkCount; i++){
-    const s = vfxPegar(poolFaisca);
-    const mat = s.material;
-    mat.color.setHex(Math.random() > 0.3 ? 0xff6600 : 0xffdd33);
-    mat.opacity = 0.95;
-    s.position.copy(pos);
-    const sz = (0.28 + Math.random() * 0.35) * intensity;
-    s.scale.set(sz, sz, sz);
-
-    vfxEmitir(poolFaisca, s,
-      dir.x * (6.0 + Math.random()*10.0) + (Math.random()-0.5)*spread,
-      1.5 + Math.random() * 4.5,
-      dir.z * (6.0 + Math.random()*10.0) + (Math.random()-0.5)*spread,
-      0.32 + Math.random() * 0.22, { fade: 0.95 });
-  }
-
-  // 2. Anel de onda de choque térmico no solo
-  const ring = vfxPegar(poolRing);
-  ring.material.color.setHex(0xff7700);
-  ring.material.opacity = 0.85;
-  ring.material.blending = THREE.NormalBlending;
-  ring.material.needsUpdate = true;
-  ring.rotation.set(-Math.PI / 2, 0, 0);
-  ring.scale.set(1, 1, 1);
-  ring.position.set(pos.x, 0.05, pos.z);
-  vfxEmitir(poolRing, ring, 0, 0, 0, 0.25, { expandSpeed: 7.5 * intensity, fade: 0.80 });
-}
-
-// Rastro da bola. A bola voa por mais de um segundo num chute forte: emitir a
-// cada quadro enchia a piscina à toa. Um intervalo mínimo entrega o mesmo
-// rastro na tela com um terço das partículas, e independe da taxa de quadros.
-let vfxUltimoRastro = 0;
-function vfxSpawnBallFireTrail(ballPos, ballVel){
-  if(VIS.api || !scene || GFX.vfx <= 0) return;
-  const speed = ballVel.length();
-  if(speed < 18.0) return;
-  const agora = performance.now();
-  if(agora - vfxUltimoRastro < 26) return;
-  vfxUltimoRastro = agora;
-
-  const s = vfxPegar(poolFaisca);
-  const mat = s.material;
-  mat.color.setHex(speed > 30 ? 0xff3b30 : 0xffa500);
-  mat.opacity = 0.85;
-  s.position.set(
-    ballPos.x + (Math.random()-0.5)*0.15,
-    ballPos.y + (Math.random()-0.5)*0.15,
-    ballPos.z + (Math.random()-0.5)*0.15
-  );
-  const sz = 0.25 + (speed / 45) * 0.22;
-  s.scale.set(sz, sz, sz);
-
-  vfxEmitir(poolFaisca, s,
-    -ballVel.x * 0.08 + (Math.random()-0.5),
-    -ballVel.y * 0.08 + 0.3,
-    -ballVel.z * 0.08 + (Math.random()-0.5),
-    0.20 + Math.random() * 0.12, { fade: 0.95 });
-}
-
-// ════════════ 2.1 EFEITO SUPREMO: SUPER CHUTE EM CHAMAS ════════════
-const VFX_CORES_PLASMA = [0xff2200, 0xff7700, 0xffd700, 0xffffff];
-const vfxAlvoAnel = new THREE.Vector3();
-function vfxSpawnSuperShotFire(ballPos, ballVel){
-  if(VIS.api || !scene || GFX.vfx <= 0) return;
-
-  // 1. Bola de fogo densa (múltiplas camadas de fogo e plasma)
-  for(let i = 0; i < 4; i++){
-    const s = vfxPegar(poolFaisca);
-    const mat = s.material;
-    mat.color.setHex(VFX_CORES_PLASMA[i]);
-    mat.opacity = 0.95;
-    s.position.set(
-      ballPos.x + (Math.random()-0.5)*0.25,
-      ballPos.y + (Math.random()-0.5)*0.25,
-      ballPos.z + (Math.random()-0.5)*0.25
-    );
-    const sz = 0.55 + Math.random() * 0.45;
-    s.scale.set(sz, sz, sz);
-
-    vfxEmitir(poolFaisca, s,
-      -ballVel.x * 0.12 + (Math.random()-0.5)*1.8,
-      -ballVel.y * 0.12 + 0.8 + (Math.random()-0.5)*1.2,
-      -ballVel.z * 0.12 + (Math.random()-0.5)*1.8,
-      0.35 + Math.random() * 0.20, { fade: 0.95 });
-  }
-
-  // 2. Anéis de plasma e calor a cada poucos frames
-  if(Math.random() < 0.45){
-    const ring = vfxPegar(poolRing);
-    ring.material.color.setHex(0xffaa00);
-    ring.material.opacity = 0.85;
-    ring.material.blending = THREE.AdditiveBlending;
-    ring.material.needsUpdate = true;
-    ring.scale.set(1, 1, 1);
-    ring.position.copy(ballPos);
-    vfxAlvoAnel.copy(ballPos).add(ballVel);
-    ring.lookAt(vfxAlvoAnel);
-    vfxEmitir(poolRing, ring, 0, 0, 0, 0.22, { expandSpeed: 8.0, fade: 0.80 });
-  }
-}
-
-// ════════════ 3. EFEITO DE CARRINHO: RACHADURA NO CHÃO, FAÍSCAS E CASCALHO ════════════
-function vfxSpawnTackleTrail(char, footSign){
-  if(VIS.api){ VIS.api.carrinho(char); return; }   // faíscas de energia e onda no gramado
-  if(!scene || GFX.vfx <= 0) return;
-  const p = char.root.position;
-  const vel = char.vel;
-  const speed = vel.length();
-  if(speed < 2.0) return;
-
-  // 1. Spawna Decal de Rachadura no Asfalto da Quadra
-  if(!char._lastCrackPos) char._lastCrackPos = new THREE.Vector3(1e9, 0, 1e9);
-  if(flat(char._lastCrackPos, p) > 0.85 && VFX.decals.length < vfxTetoDecal()){
-    char._lastCrackPos.copy(p);
-
-    const crack = vfxPegar(poolCrack);
-    crack.material.opacity = 0.85;
-    crack.rotation.set(-Math.PI / 2, 0, Math.atan2(vel.x, vel.z) + (Math.random() - 0.5) * 0.4);
-    crack.position.set(p.x, 0.025, p.z);
-    scene.add(crack);
-
-    VFX.decals.push({ mesh: crack, life: 1.8, maxLife: 1.8 });
-  }
-
-  // 2. Faíscas de atrito metálico/concreto
-  const nFaiscas = Math.max(1, Math.round(3 * GFX.vfx));
-  for(let i = 0; i < nFaiscas; i++){
-    const sp = vfxPegar(poolFaisca);
-    const mat = sp.material;
-    mat.color.setHex(0xffaa00);
-    mat.opacity = 0.95;
-    sp.position.set(p.x + (Math.random()-0.5)*0.3, 0.08, p.z + (Math.random()-0.5)*0.3);
-    sp.scale.set(0.18, 0.18, 0.18);
-
-    vfxEmitir(poolFaisca, sp,
-      -vel.x * 0.4 + (Math.random()-0.5)*3.0,
-      1.2 + Math.random()*2.2,
-      -vel.z * 0.4 + (Math.random()-0.5)*3.0,
-      0.22 + Math.random() * 0.14, { gravidade: true, fade: 0.95 });
-  }
-
-  // 3. Pedregulhos / cascalho de concreto voando do chão
-  const nPedras = Math.max(1, Math.round(2 * GFX.vfx));
-  for(let i = 0; i < nPedras; i++){
-    const pebble = vfxPegar(poolPebble);
-    pebble.position.set(p.x + (Math.random()-0.5)*0.2, 0.08, p.z + (Math.random()-0.5)*0.2);
-    pebble.rotation.set(0, 0, 0);
-
-    const reg = vfxEmitir(poolPebble, pebble,
-      -vel.x * 0.3 + (Math.random()-0.5)*2.4,
-      1.6 + Math.random()*1.8,
-      -vel.z * 0.3 + (Math.random()-0.5)*2.4,
-      0.40 + Math.random() * 0.20, { gravidade: true, fade: 0 });
-    if(reg){
-      reg.rotVel = reg.rotVel || new THREE.Vector3();
-      reg.rotVel.set(Math.random()*10, Math.random()*10, Math.random()*10);
-    }
-  }
+// Carrinho: faíscas de energia e onda no gramado, desenhadas pelo visual da arena.
+function vfxSpawnTackleTrail(char){
+  if(VIS.api) VIS.api.carrinho(char);
 }
 
 // ════════════ UPDATE E FADE SUAVE DOS EFEITOS ════════════
@@ -8592,8 +6190,6 @@ function updateVFX(dt){
     }
 
     const t = p.life / p.maxLife;
-    // O pedregulho é opaco de propósito (fade 0): mexer na opacidade dele
-    // mudaria o material compartilhado de TODOS os outros pedregulhos.
     if(p.fade) p.mesh.material.opacity = t * p.fade;
 
     p.mesh.position.addScaledVector(p.vel, dt);
@@ -8607,32 +6203,10 @@ function updateVFX(dt){
       }
     }
 
-    if(p.rotVel){
-      p.mesh.rotation.x += p.rotVel.x * dt;
-      p.mesh.rotation.y += p.rotVel.y * dt;
-    }
-
-    if(p.expandSpeed){
-      const sz = (1 - t) * p.expandSpeed;
-      p.mesh.scale.set(1 + sz, 1 + sz, 1);
-    }
-
     if(p.scaleSpeed){
       const s = p.mesh.scale.x + p.scaleSpeed * dt;
       p.mesh.scale.set(s, s, s);
     }
-  }
-
-  // Atualiza decals de rachadura de chão
-  for(let i = VFX.decals.length - 1; i >= 0; i--){
-    const d = VFX.decals[i];
-    d.life -= dt;
-    if(d.life <= 0){
-      vfxDevolver(poolCrack, d.mesh);
-      VFX.decals.splice(i, 1);
-      continue;
-    }
-    d.mesh.material.opacity = (d.life / d.maxLife) * 0.85;
   }
 }
 
@@ -8815,7 +6389,6 @@ function passadaLimites(D, ty){
 
 function passadaPisada(char, i, forte){
   if(VIS.api) VIS.api.passada(char, forte, i);
-  else if(typeof vfxSpawnFootDust === "function") vfxSpawnFootDust(char.root.position, forte);
 }
 
 const _qPassQ = new THREE.Quaternion(), _qPassC = new THREE.Quaternion(), _qPassT = new THREE.Quaternion();
@@ -10766,7 +8339,7 @@ function bolaSoltaPerto(r){
   if(gameMode === "multiplayer") return !mp.ownerId && mpDistBola() < r;
   return !owner && flat(player.root.position, ball.position) < r;
 }
-const tDir = new THREE.Vector3(), dribbleSideVec = new THREE.Vector3(), mpBallVel = new THREE.Vector3();
+const tDir = new THREE.Vector3(), dribbleSideVec = new THREE.Vector3();
 
 let isMouseLooking = true;
 let isRightMouseDown = false;
@@ -11771,18 +9344,12 @@ function kick(power, type, over = 0){
       player.cool = 0.34; player.act = 0.30; shake = 0.22 + p*0.16;
       flash("BOMBA!", "#ff3b4e", "FOGUETE NO ÂNGULO!");
       sfx.playKick(1.0);
-      if(typeof vfxSpawnKickFire === "function"){
-        vfxSpawnKickFire(ball.position, tA, 1.35 + p * 0.45);
-      }
     } else {
       // ════════════ CHUTE COM TÉCNICA / COLOCADO DE CHAPA COM CURVA ════════════
       player.state = "shot_technique";
       player.cool = 0.28; player.act = 0.24; shake = 0.10 + p*0.10;
       flash("CHUTE COLOCADO!", "#00ffcc", "CHAPA COM CATEGORIA NO ÂNGULO");
       sfx.playKick(0.70);
-      if(typeof vfxSpawnKickFire === "function"){
-        vfxSpawnKickFire(ball.position, tA, 0.85 + p * 0.35);
-      }
     }
     addSuperShotEnergy(30, "Chute ao Gol");
   }
@@ -12542,10 +10109,6 @@ function executeSuperShotLaunch(){
   flash("SUPER CHUTE FLAMEJANTE!", "#ff3300", "BOMBA DESTRUIDORA NO ÂNGULO!");
   sfx.playKick(1.4);
   sfx.playSuperShotBlast();
-
-  // VFX de explosão térmica imediata e rastro
-  if(typeof vfxSpawnKickFire === "function") vfxSpawnKickFire(ball.position, tA, 2.8);
-  if(typeof vfxSpawnSuperShotFire === "function") vfxSpawnSuperShotFire(ball.position, ballVel);
 }
 
 /* ═══════════════ SISTEMA DE COMEMORAÇÕES & SELEÇÃO INTERATIVA (5 COMEMORAÇÕES) ═══════════════ */
@@ -13181,42 +10744,25 @@ function rollRandomDerby() {
 
 function applyTeamUniformToHumanoid(char, teamObj, isKeeper=false) {
   if(!char || !teamObj) return;
+  if(!char.vestirUniforme) return;
   if(isKeeper) {
     const gkColor = teamObj.gkColor || (char.team === 0 ? "#10b981" : "#facc15");
-    const gkCfg = {
+    char.vestirUniforme({
       jerseyColor: gkColor,
       jerseySecColor: "#111111",
-      jerseyStyle: "solid",
-      sleeveType: "long",
       shortsColor: "#111111",
       sockColor: gkColor,
-      cleatColor: teamObj.primary,
-      cleatSecColor: "#ffffff",
-      cleatStyle: "mercurial",
-      tattooStyle: "none"
-    };
-    if(char.updateJerseyAndTattoos) char.updateJerseyAndTattoos(gkCfg);
-    if(char.shortsMat) char.shortsMat.color.set(gkCfg.shortsColor);
-    if(char.sockMat) char.sockMat.color.set(gkCfg.sockColor);
+      cleatColor: teamObj.primary
+    });
     return;
   }
-
-  const teamCfg = {
+  char.vestirUniforme({
     jerseyColor: teamObj.primary,
     jerseySecColor: teamObj.secondary,
-    jerseyStyle: teamObj.style || "solid",
-    sleeveType: "short",
     shortsColor: teamObj.shorts || teamObj.secondary,
     sockColor: teamObj.socks || teamObj.primary,
-    cleatColor: teamObj.primary,
-    cleatSecColor: teamObj.secondary,
-    cleatStyle: "mercurial",
-    tattooStyle: "none"
-  };
-
-  if(char.updateJerseyAndTattoos) char.updateJerseyAndTattoos(teamCfg);
-  if(char.shortsMat) char.shortsMat.color.set(teamCfg.shortsColor);
-  if(char.sockMat) char.sockMat.color.set(teamCfg.sockColor);
+    cleatColor: teamObj.primary
+  });
 }
 
 function applyMatchKitsToTeams(homeTeam = matchTeams.home, awayTeam = matchTeams.away) {
@@ -13240,15 +10786,8 @@ function updateBall(dt){
   ballSpin.multiplyScalar(Math.pow(0.2, dt));
   ball.position.addScaledVector(ballVel, dt);
 
-  // Spawna rastro supremo do Super Chute quando ativo
-  if(isSuperShotFlying){
-    if(typeof vfxSpawnSuperShotFire === "function") vfxSpawnSuperShotFire(ball.position, ballVel);
-    if(ballVel.length() < 10.0){
-      isSuperShotFlying = false;
-    }
-  } else if(typeof vfxSpawnBallFireTrail === "function" && ballVel.length() > 16.0){
-    vfxSpawnBallFireTrail(ball.position, ballVel);
-  }
+  // Super chute: acaba quando a bola perde a força (o rastro é do visual).
+  if(isSuperShotFlying && ballVel.lengthSq() < 100) isSuperShotFlying = false;
 
   // Defesa do goleiro antes de qualquer teste de gol
   if(keeperSweptSave(dt)) return;
@@ -14812,127 +12351,11 @@ function flash(title, color="#ffd700", subtitle=""){
 
 let gameMode = "menu";
 
-/* ═══════════════ APLICAR A PERSONALIZAÇÃO ═══════════════
-   Cada toque no vestiário rodava a montagem inteira: cabelo e acessório
-   refeitos, quatro texturas redesenhadas, materiais recompilados, o perfil
-   gravado no Firestore e a carta FUT fotografada de novo (um boneco inteiro
-   montado num segundo contexto WebGL) — tudo isso para trocar uma cor, e o
-   slider de altura fazia isso a cada pixel arrastado. No celular era o
-   engasgo de cada toque. Agora:
-     · só refaz a parte que mudou desde a última aplicação;
-     · a gravação (localStorage + nuvem) espera o jogador parar de mexer;
-     · a carta só é refeita quando está na tela.
-   Com um atleta do elenco em campo o boneco clássico fica escondido por baixo:
-   dele só valem as cores que viram a paleta do atleta (calção e meião), a
-   altura e a perna. O resto é aplicado quando o Clássico voltar.
-   `forcar` refaz tudo (o uniforme do clube pode ter passado por cima numa
-   partida); `salvar: false` é para quem acabou de LER a configuração. */
-const CUST_AREAS = {
-  pele: ["skinColor"],
-  cabeloCor: ["hairColor"],
-  cabelo: ["hairStyle"],
-  acessorio: ["accessory"],
-  rosto: ["faceShape"],
-  uniforme: ["jerseyColor", "jerseySecColor", "jerseyStyle", "sleeveType", "tattooStyle", "skinColor", "pixelTattoo"],
-  chuteira: ["cleatColor", "cleatSecColor", "cleatStyle"],
-  porte: ["bodyType"],
-  tatuagem: ["pixelTattoo"],
-  paletaAtleta: ["jerseyColor", "jerseySecColor", "cleatColor", "shortsColor", "sockColor"],
-};
-const custAplicado = { alvo: null, classico: null, geral: null };
-const fotoCust = (cfg) => Object.assign({}, cfg, { pixelTattoo: chavePixel(cfg.pixelTattoo) });
-const custMudou = (velho, novo, area) => !velho || CUST_AREAS[area].some(k => velho[k] !== novo[k]);
-
-function aplicarCorpoClassico(cfg, velho, novo){
-  const mudou = (area) => custMudou(velho, novo, area);
-  // 1-2. Pele e cor do cabelo: cor é uniforme do shader, não pede recompilar.
-  if(mudou("pele") && player.skinMat) player.skinMat.color.set(cfg.skinColor);
-  if(mudou("cabeloCor") && player.hairLowPolyMat) player.hairLowPolyMat.color.set(cfg.hairColor);
-  if(mudou("cabelo") && player.rebuildHairMeshes) player.rebuildHairMeshes(cfg.hairStyle);
-  // 2.1 Acessórios, máscaras e cabeças especiais
-  if(mudou("acessorio")){
-    if(player.rebuildAccessoryMeshes) player.rebuildAccessoryMeshes(cfg.accessory);
-    const acc = parseInt(cfg.accessory) || 0;
-    if(player.headMesh) player.headMesh.visible = (acc !== 4);
-    if(player.hairGroup) player.hairGroup.visible = (acc !== 4 && acc !== 5);
-  }
-  // 3. Formato do rosto
-  if(mudou("rosto") && player.headMesh){
-    if(cfg.faceShape === "angular") player.headMesh.scale.set(0.98, 1.10, 0.94);
-    else if(cfg.faceShape === "round") player.headMesh.scale.set(1.06, 1.05, 1.02);
-    else if(cfg.faceShape === "jaw") player.headMesh.scale.set(1.02, 1.18, 0.90);
-    else player.headMesh.scale.set(0.92, 1.15, 1.0);
-    if(player.ajustarSobrancelhas) player.ajustarSobrancelhas();
-  }
-  // 4. Camisa, mangas e tatuagens
-  if(mudou("uniforme")){
-    if(player.updateJerseyAndTattoos){
-      player.updateJerseyAndTattoos(cfg);
-    } else if(player.jerseyMat){
-      const jTex = texCamisa(cfg.jerseyColor, cfg.jerseySecColor, cfg.jerseyStyle);
-      const trocaShader = (!!player.jerseyMat.map) !== (!!jTex);
-      player.jerseyMat.map = jTex;
-      player.jerseyMat.color.set(jTex ? 0xffffff : cfg.jerseyColor);
-      player.jerseyMat.flatShading = !jTex;
-      if(trocaShader) player.jerseyMat.needsUpdate = true;
-    }
-  }
-  // 6. Chuteiras: textura da combinação (cache); shader novo só se o mapa
-  //    aparece ou some. Brilho e aspereza são uniformes.
-  if(mudou("chuteira") && player.cleatMat){
-    const m = player.cleatMat;
-    const cTex = texChuteira(cfg.cleatColor || "#ef4444", cfg.cleatSecColor || "#ffffff", cfg.cleatStyle || "mercurial");
-    const trocaShader = (!!m.map) !== (!!cTex) || m.flatShading !== !cTex;
-    if(cTex){
-      m.map = cTex;
-      m.color.set(0xffffff);
-      m.flatShading = false;
-      if(cfg.cleatStyle === "gold_r10"){ m.metalness = 0.85; m.roughness = 0.22; }
-      else { m.metalness = 0.25; m.roughness = 0.40; }
-    } else {
-      m.map = null;
-      m.color.set(cfg.cleatColor || "#ef4444");
-      m.flatShading = true;
-      m.metalness = 0.15;
-      m.roughness = 0.40;
-    }
-    if(trocaShader) m.needsUpdate = true;
-  }
-  // 8. Porte físico
-  if(mudou("porte") && player.chest){
-    const chestMesh = player.chest.children.find(m => m.isMesh);
-    if(chestMesh) chestMesh.scale.x = cfg.bodyType === "muscular" ? 1.18 : (cfg.bodyType === "slim" ? 0.94 : 1.04);
-  }
-  // 10. Pixel art no antebraço: uma malha só; cada desenho troca a textura
-  //     (16×16) e solta a anterior.
-  if(mudou("tatuagem") && player.rightLowerArm){
-    let tm = player.tattooMesh;
-    if(tm && !tm.userData.cfVestiario){            // a do construtor sai: o vestiário usa a sua
-      player.rightLowerArm.remove(tm);
-      tm.geometry.dispose();
-      if(tm.material.map) tm.material.map.dispose();
-      tm.material.dispose();
-      tm = player.tattooMesh = null;
-    }
-    const tTex = makePixelTattooTexture(cfg.pixelTattoo);
-    if(tTex){
-      if(tm){
-        const velha = tm.material.map;
-        tm.material.map = tTex;
-        if(velha && velha !== tTex) velha.dispose();
-        tm.visible = true;
-      } else {
-        const tatMat = new THREE.MeshBasicMaterial({ map: tTex, transparent: true, opacity: 0.92 });
-        tm = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.048, 0.18, 6), tatMat);
-        tm.position.y = -0.13;
-        tm.userData.cfVestiario = true;
-        player.rightLowerArm.add(tm);
-        player.tattooMesh = tm;
-      }
-    } else if(tm) tm.visible = false;
-  }
-}
-
+/* ═══════════════ APLICAR O ATLETA ESCOLHIDO ═══════════════
+   O perfil é só o atleta (perfilDoAtleta): trocar de atleta veste o novo em
+   você, com o uniforme dele, e os outros três completam o seu time. A gravação
+   (localStorage + nuvem) espera o jogador parar de mexer; a carta só é refeita
+   quando está na tela. `salvar: false` é para quem acabou de LER o perfil. */
 // Gravação: localStorage e nuvem só quando o jogador para de mexer. Ir para o
 // fundo (app minimizado, aba fechada) grava na hora o que estiver esperando.
 let custSalvarTimer = 0;
@@ -14951,37 +12374,14 @@ document.addEventListener("visibilitychange", () => { if(document.hidden && cust
 function applyPlayerCustomization(opts){
   if(!player) return;
   const o = opts || {};
+  const id = personagemValido(playerCustomConfig.personagem) || "kaito";
+  if(playerCustomConfig.personagem !== id || !playerCustomConfig.jerseyColor) escolherAtleta(id);
   const cfg = playerCustomConfig;
-  if(!personagemValido(cfg.personagem)) cfg.personagem = defaultCustomConfig.personagem;
-  if(o.forcar || custAplicado.alvo !== player){
-    custAplicado.alvo = player; custAplicado.classico = null; custAplicado.geral = null;
-  }
-  const novo = fotoCust(cfg);
-  const velho = custAplicado.geral;
-
-  // Valem para qualquer personagem: calção e meião (viram a paleta do atleta,
-  // então vêm antes de vestir), altura e perna dominante.
-  if(player.shortsMat) player.shortsMat.color.set(cfg.shortsColor);
-  if(player.sockMat) player.sockMat.color.set(cfg.sockColor);
-  if(player.root){
-    const hs = cfg.heightScale || 1.22;
-    player.root.scale.set(hs, hs, hs);
-  }
-  player.dominantFoot = parseInt(cfg.foot) || 1;
-
-  // 11. Atleta do elenco (ou o clássico). Trocar o seu muda o resto do time:
-  //     os outros três completam o elenco.
-  if(ELENCO.api){
-    const atual = player.anime ? player.anime.id : "classico";
-    if(atual !== cfg.personagem) distribuirElenco();
-    else if(player.anime && custMudou(velho, novo, "paletaAtleta")) ELENCO.api.vestir(player, atual, { cfg });
-  }
-  // O boneco clássico só é montado quando é ele que aparece.
-  if(!player.anime){
-    aplicarCorpoClassico(cfg, custAplicado.classico, novo);
-    custAplicado.classico = novo;
-  }
-  custAplicado.geral = novo;
+  player.vestirUniforme(uniformeDe(cfg));
+  const hs = cfg.heightScale || 1.22;
+  player.root.scale.set(hs, hs, hs);
+  // Trocar o seu atleta muda o resto do time: os outros três completam o elenco.
+  if(ELENCO.api && (!player.anime || player.anime.id !== id)) distribuirElenco();
   atualizarFichaDoAtleta();
 
   if(o.salvar !== false) agendarSalvarCustomizacao();
@@ -15103,11 +12503,13 @@ function descartarBonecoAvulso(c){
 }
 
 function getAvatarSnapshot(customConfig = playerCustomConfig, forceRefresh = false) {
-  const cfgFoto = customConfig || playerCustomConfig || {};
-  // O atleta do elenco na carta; o Clássico quando o elenco não está carregado.
-  const pers = personagemValido(cfgFoto.personagem);
-  const atleta = ELENCO.api && pers && pers !== "classico" && ELENCO.api.tem(pers) ? pers : null;
-  const key = JSON.stringify(cfgFoto) + "|" + (atleta || "classico") + "_v9";
+  // O atleta na carta, com o uniforme que veio no perfil (o do clube, na carta
+  // do capitão rival) ou, sem cores, o do próprio atleta.
+  const pedido = customConfig || playerCustomConfig || {};
+  const atleta = personagemValido(pedido.personagem) || "kaito";
+  const cfgFoto = Object.assign(perfilDoAtleta(atleta), pedido.jerseyColor ? uniformeDe(pedido) : null);
+  if (!ELENCO.api || !ELENCO.api.tem(atleta)) return "";
+  const key = JSON.stringify(cfgFoto) + "_v10";
   if (!forceRefresh && cardAvatarCache.has(key)) {
     return cardAvatarCache.get(key);
   }
@@ -15143,11 +12545,10 @@ function getAvatarSnapshot(customConfig = playerCustomConfig, forceRefresh = fal
     // PI - 0.06 que estava aqui fotografava as costas.)
     char.root.rotation.y = 0.06;
     offScene.add(char.root);
-    const desfazer = atleta && ELENCO.api.vestir(char, atleta, { cfg: cfgFoto })
-      ? ELENCO.api.retrato(char, offCam, height) : null;
+    const desfazer = ELENCO.api.vestir(char, atleta) ? ELENCO.api.retrato(char, offCam, height) : null;
 
-    // Enquadramento pela cabeça, que muda com a altura escolhida e de atleta
-    // para atleta: do meio do peito até acima do cabelo.
+    // Enquadramento pela cabeça, que muda de atleta para atleta: do meio do
+    // peito até acima do cabelo.
     char.root.updateMatrixWorld(true);
     const cab = new THREE.Vector3();
     (char.anime ? char.anime.a.head : char.head).getWorldPosition(cab);
@@ -15467,260 +12868,22 @@ function showCardLevelUp(tierObj) {
   }
 }
 
-/* ═══════════════ EDITOR DE PIXEL ART / TATUAGEM ═══════════════ */
-const pixelCanvas = $("#pixelCanvas");
-const pixelCtx = pixelCanvas ? pixelCanvas.getContext("2d") : null;
-let currentPixelColor = "#ffd700";
-let isPaintingPixels = false;
-if(!playerCustomConfig.pixelTattoo || !Array.isArray(playerCustomConfig.pixelTattoo)){
-  playerCustomConfig.pixelTattoo = new Array(256).fill("transparent");
-}
-
-const pixelPaletteColors = [
-  "#ffd700", "#ff3b4e", "#00d2ff", "#00f0b8", "#a855f7", "#ffffff", "#18181b", "transparent"
-];
-
-function initPixelPalette(){
-  const palEl = $("#pixelPalette");
-  if(!palEl) return;
-  palEl.innerHTML = "";
-  pixelPaletteColors.forEach((c, idx) => {
-    const btn = document.createElement("button");
-    btn.className = `pixelColorBtn ${c === currentPixelColor ? "selected" : ""}`;
-    btn.style.backgroundColor = c === "transparent" ? "#333" : c;
-    if(c === "transparent") btn.textContent = "✕";
-    btn.title = c === "transparent" ? "Borracha / Transparente" : c;
-    btn.addEventListener("click", ()=>{
-      currentPixelColor = c;
-      document.querySelectorAll(".pixelColorBtn").forEach(b => b.classList.remove("selected"));
-      btn.classList.add("selected");
-    });
-    palEl.appendChild(btn);
-  });
-}
-
-function renderPixelCanvas(){
-  if(!pixelCtx) return;
-  pixelCtx.clearRect(0,0,160,160);
-  const matrix = playerCustomConfig.pixelTattoo;
-  for(let y=0; y<16; y++){
-    for(let x=0; x<16; x++){
-      const col = matrix[y*16 + x] || "transparent";
-      if(col !== "transparent"){
-        pixelCtx.fillStyle = col;
-        pixelCtx.fillRect(x*10, y*10, 10, 10);
-      } else {
-        pixelCtx.fillStyle = (x+y)%2 === 0 ? "#1c1824" : "#282233";
-        pixelCtx.fillRect(x*10, y*10, 10, 10);
-      }
-      pixelCtx.strokeStyle = "rgba(255,255,255,0.06)";
-      pixelCtx.strokeRect(x*10, y*10, 10, 10);
-    }
-  }
-}
-
-function desenharPixel(x, y){
-  if(!pixelCtx) return;
-  const col = playerCustomConfig.pixelTattoo[y*16 + x] || "transparent";
-  pixelCtx.fillStyle = col !== "transparent" ? col : ((x+y)%2 === 0 ? "#1c1824" : "#282233");
-  pixelCtx.fillRect(x*10, y*10, 10, 10);
-  pixelCtx.strokeStyle = "rgba(255,255,255,0.06)";
-  pixelCtx.strokeRect(x*10, y*10, 10, 10);
-}
-
-function paintPixelAt(e){
-  if(!pixelCanvas) return;
-  const rect = pixelCanvas.getBoundingClientRect();
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-  const x = Math.floor((clientX - rect.left) / (rect.width / 16));
-  const y = Math.floor((clientY - rect.top) / (rect.height / 16));
-  if(x >= 0 && x < 16 && y >= 0 && y < 16){
-    const i = y*16 + x;
-    // O dedo parado em cima do mesmo pixel dispara dezenas de eventos: só o
-    // que muda o desenho conta, e o boneco é atualizado no máximo uma vez por
-    // quadro (antes era uma montagem inteira por evento de toque).
-    if(playerCustomConfig.pixelTattoo[i] === currentPixelColor) return;
-    playerCustomConfig.pixelTattoo[i] = currentPixelColor;
-    desenharPixel(x, y);                 // só a casa tocada, não a grade inteira
-    if(!pixelAplicarPendente){
-      pixelAplicarPendente = true;
-      requestAnimationFrame(() => { pixelAplicarPendente = false; applyPlayerCustomization(); });
-    }
-  }
-}
-let pixelAplicarPendente = false;
-
-if(pixelCanvas){
-  pixelCanvas.addEventListener("mousedown", e=>{ isPaintingPixels = true; paintPixelAt(e); });
-  pixelCanvas.addEventListener("mousemove", e=>{ if(isPaintingPixels) paintPixelAt(e); });
-  window.addEventListener("mouseup", ()=> isPaintingPixels = false);
-  pixelCanvas.addEventListener("touchstart", e=>{ isPaintingPixels = true; paintPixelAt(e); }, {passive:true});
-  pixelCanvas.addEventListener("touchmove", e=>{ if(isPaintingPixels) paintPixelAt(e); }, {passive:true});
-  window.addEventListener("touchend", ()=> isPaintingPixels = false);
-}
-
-const btnClearPix = $("#btnClearPixels");
-if(btnClearPix){
-  btnClearPix.addEventListener("click", ()=>{
-    playerCustomConfig.pixelTattoo = new Array(256).fill("transparent");
-    renderPixelCanvas();
-    applyPlayerCustomization();
-  });
-}
-
-/* ═══════════════ UI DE CUSTOMIZAÇÃO DO VESTIÁRIO ═══════════════ */
+/* ═══════════════ VESTIÁRIO: ESCOLHA DO ATLETA ═══════════════ */
 function setupCustomizerUI(){
-  initPixelPalette();
-  renderPixelCanvas();
-
-  // Swatches Helpers
-  function buildSwatches(containerId, colors, selectedVal, onChange){
-    const cont = $(`#${containerId}`);
-    if(!cont) return;
-    cont.innerHTML = "";
-    colors.forEach(col => {
-      const sw = document.createElement("div");
-      sw.className = `swatch ${col.toLowerCase() === selectedVal.toLowerCase() ? "selected" : ""}`;
-      sw.style.backgroundColor = col;
-      sw.addEventListener("click", ()=>{
-        cont.querySelectorAll(".swatch").forEach(s => s.classList.remove("selected"));
-        sw.classList.add("selected");
-        onChange(col);
-        applyPlayerCustomization();
-      });
-      cont.appendChild(sw);
-    });
-  }
-
-  // 1. Tons de Pele
-  buildSwatches("skinToneSwatches", skinTonesHex, playerCustomConfig.skinColor, val => playerCustomConfig.skinColor = val);
-
-  // 2. Cores de Cabelo
-  const hairColorsHex = ["#18181b", "#f4f4f5", "#5a3825", "#d4a054", "#8b3224", "#ff2d87", "#00b4d8", "#10b981", "#fbbf24", "#ef4444", "#a855f7"];
-  buildSwatches("hairColorSwatches", hairColorsHex, playerCustomConfig.hairColor, val => playerCustomConfig.hairColor = val);
-
-  // 3. Camisa Principal
-  const jerseyColorsHex = ["#18181b", "#ef4444", "#f4f4f5", "#3b82f6", "#10b981", "#facc15", "#8b5cf6", "#06b6d4", "#ff6b00", "#14b8a6"];
-  buildSwatches("jerseyColorSwatches", jerseyColorsHex, playerCustomConfig.jerseyColor, val => playerCustomConfig.jerseyColor = val);
-
-  // 4. Detalhes da Camisa
-  buildSwatches("jerseySecSwatches", jerseyColorsHex, playerCustomConfig.jerseySecColor, val => playerCustomConfig.jerseySecColor = val);
-
-  // 5. Shorts
-  const shortsColorsHex = ["#f4f4f5", "#18181b", "#ef4444", "#3b82f6", "#10b981", "#ffd700", "#06b6d4"];
-  buildSwatches("shortsColorSwatches", shortsColorsHex, playerCustomConfig.shortsColor, val => playerCustomConfig.shortsColor = val);
-
-  // 6. Meião
-  buildSwatches("sockColorSwatches", shortsColorsHex, playerCustomConfig.sockColor, val => playerCustomConfig.sockColor = val);
-
-  // 7. Chuteiras - Cor Principal
-  const cleatColorsHex = ["#ef4444", "#06b6d4", "#eab308", "#ffd700", "#18181b", "#f4f4f5", "#ec4899", "#10b981", "#a855f7", "#ff6b00"];
-  buildSwatches("cleatColorSwatches", cleatColorsHex, playerCustomConfig.cleatColor || "#ef4444", val => playerCustomConfig.cleatColor = val);
-
-  // 7.1 Chuteiras - Detalhes / Travas
-  const cleatSecColorsHex = ["#ffffff", "#ffd700", "#18181b", "#00f0ff", "#ef4444", "#a855f7", "#00ffcc", "#ff6b00"];
-  buildSwatches("cleatSecSwatches", cleatSecColorsHex, playerCustomConfig.cleatSecColor || "#ffffff", val => playerCustomConfig.cleatSecColor = val);
-
-  // Esta função roda de novo a cada abertura do vestiário e no Aleatório. Os
-  // botões fixos do HTML ganham o ouvinte UMA vez: antes cada volta somava mais
-  // um, e o Aleatório — que chama esta função de dentro do próprio clique —
-  // dobrava os dele a cada clique até travar a página.
-  const ligarUmaVez = (el, tipo, fn) => {
-    if(!el || el.dataset.cfLigado) return;
-    el.dataset.cfLigado = "1";
-    el.addEventListener(tipo, fn);
-  };
-
-  // Choice Buttons Setup
-  function setupChoices(containerId, attrName, currentVal, onChange){
-    const cont = $(`#${containerId}`);
-    if(!cont) return;
-    cont.querySelectorAll(".choiceBtn").forEach(btn => {
-      const val = btn.getAttribute(attrName);
-      if(val === String(currentVal)) btn.classList.add("selected");
-      else btn.classList.remove("selected");
-      ligarUmaVez(btn, "click", ()=>{
-        cont.querySelectorAll(".choiceBtn").forEach(b => b.classList.remove("selected"));
-        btn.classList.add("selected");
-        onChange(val);
-        applyPlayerCustomization();
-      });
-    });
-  }
-
-  setupChoices("personagemChoices", "data-personagem", personagemValido(playerCustomConfig.personagem) || "kaito", val => playerCustomConfig.personagem = val);
-  setupChoices("hairStyleChoices", "data-hair", playerCustomConfig.hairStyle, val => playerCustomConfig.hairStyle = val);
-  setupChoices("faceShapeChoices", "data-face", playerCustomConfig.faceShape, val => playerCustomConfig.faceShape = val);
-  setupChoices("accessoryChoices", "data-acc", playerCustomConfig.accessory, val => playerCustomConfig.accessory = parseInt(val));
-  setupChoices("sleeveTypeChoices", "data-sleeve", playerCustomConfig.sleeveType || "short", val => playerCustomConfig.sleeveType = val);
-  setupChoices("tattooStyleChoices", "data-tattoo", playerCustomConfig.tattooStyle || "none", val => playerCustomConfig.tattooStyle = val);
-  setupChoices("jerseyStyleChoices", "data-style", playerCustomConfig.jerseyStyle, val => playerCustomConfig.jerseyStyle = val);
-  setupChoices("cleatStyleChoices", "data-cleat", playerCustomConfig.cleatStyle || "mercurial", val => playerCustomConfig.cleatStyle = val);
-  setupChoices("bodyTypeChoices", "data-body", playerCustomConfig.bodyType, val => playerCustomConfig.bodyType = val);
-  setupChoices("footChoices", "data-foot", playerCustomConfig.foot, val => playerCustomConfig.foot = parseInt(val));
-  setupChoices("customCelebrationChoices", "data-celebration", selectedCelebrationIdx, val => {
-    const idx = parseInt(val, 10) || 0;
-    selectedCelebrationIdx = idx;
-    try { localStorage.setItem("fut_cria_celebration_idx", idx); } catch(e){}
-    player.state = CELEBRATIONS[idx].state;
-    player.danceType = CELEBRATIONS[idx].id;
-    player.danceTime = 0;
-    flash(`${CELEBRATIONS[idx].name}!`, "#ffd700", CELEBRATIONS[idx].sub);
-  });
-
-  // Slider de Altura
-  const hSlider = $("#heightSlider"), hVal = $("#heightVal");
-  if(hSlider){
-    hSlider.value = playerCustomConfig.heightScale || 1.22;
-    if(hVal) hVal.textContent = `${parseFloat(hSlider.value).toFixed(2)}x`;
-    ligarUmaVez(hSlider, "input", ()=>{
-      const val = parseFloat(hSlider.value);
-      playerCustomConfig.heightScale = val;
-      if(hVal) hVal.textContent = `${val.toFixed(2)}x`;
+  const cont = $("#personagemChoices");
+  if(!cont) return;
+  const atual = personagemValido(playerCustomConfig.personagem) || "kaito";
+  cont.querySelectorAll(".atletaBtn").forEach(btn => {
+    btn.classList.toggle("selected", btn.dataset.personagem === atual);
+    // Esta função roda a cada abertura do vestiário: o ouvinte entra UMA vez.
+    if(btn.dataset.cfLigado) return;
+    btn.dataset.cfLigado = "1";
+    btn.addEventListener("click", () => {
+      cont.querySelectorAll(".atletaBtn").forEach(b => b.classList.toggle("selected", b === btn));
+      escolherAtleta(btn.dataset.personagem);
       applyPlayerCustomization();
     });
-  }
-
-  // Abas de Customização
-  document.querySelectorAll(".customTabBtn").forEach(btn => {
-    ligarUmaVez(btn, "click", ()=>{
-      document.querySelectorAll(".customTabBtn").forEach(b => b.classList.remove("active"));
-      document.querySelectorAll(".tabPanel").forEach(p => p.classList.remove("active"));
-      btn.classList.add("active");
-      const targetId = btn.getAttribute("data-tab");
-      const targetPanel = $(`#${targetId}`);
-      if(targetPanel) targetPanel.classList.add("active");
-    });
   });
-
-  // Botão Aleatório
-  const btnRand = $("#btnRandomCustom");
-  if(btnRand){
-    ligarUmaVez(btnRand, "click", ()=>{
-      playerCustomConfig.skinColor = skinTonesHex[Math.floor(Math.random()*skinTonesHex.length)];
-      const hairStyles = ["fade", "buzz", "blackpower", "mohawk", "bald", "ponytail", "dreads", "curly", "spiky", "braids"];
-      playerCustomConfig.hairStyle = hairStyles[Math.floor(Math.random()*hairStyles.length)];
-      playerCustomConfig.hairColor = hairColorsHex[Math.floor(Math.random()*hairColorsHex.length)];
-      playerCustomConfig.faceShape = ["oval", "angular", "round", "jaw"][Math.floor(Math.random()*4)];
-      playerCustomConfig.accessory = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11][Math.floor(Math.random()*12)];
-      playerCustomConfig.sleeveType = ["short", "long", "sleeveless", "shirtless", "thermal"][Math.floor(Math.random()*5)];
-      playerCustomConfig.tattooStyle = ["none", "sleeve_left", "sleeve_right", "sleeves_both", "chest_wings", "chest_cross", "full_cria"][Math.floor(Math.random()*7)];
-      playerCustomConfig.jerseyColor = jerseyColorsHex[Math.floor(Math.random()*jerseyColorsHex.length)];
-      const jerseyStyles = ["solid", "stripes", "sash", "gradient", "checkered", "halves", "hoops", "camo", "flames", "lightning", "pinstripes"];
-      playerCustomConfig.jerseyStyle = jerseyStyles[Math.floor(Math.random()*jerseyStyles.length)];
-      playerCustomConfig.jerseySecColor = jerseyColorsHex[Math.floor(Math.random()*jerseyColorsHex.length)];
-      playerCustomConfig.shortsColor = shortsColorsHex[Math.floor(Math.random()*shortsColorsHex.length)];
-      playerCustomConfig.sockColor = shortsColorsHex[Math.floor(Math.random()*shortsColorsHex.length)];
-      const cleatStyles = ["mercurial", "predator", "copa", "gold_r10", "future", "futsal_gum", "phantom", "hypervenom"];
-      playerCustomConfig.cleatStyle = cleatStyles[Math.floor(Math.random()*cleatStyles.length)];
-      playerCustomConfig.cleatColor = cleatColorsHex[Math.floor(Math.random()*cleatColorsHex.length)];
-      playerCustomConfig.cleatSecColor = cleatSecColorsHex[Math.floor(Math.random()*cleatSecColorsHex.length)];
-      playerCustomConfig.bodyType = ["athletic", "muscular", "slim"][Math.floor(Math.random()*3)];
-      setupCustomizerUI();
-      applyPlayerCustomization();
-    });
-  }
 }
 
 /* ═══════════════ GERENCIADOR DE MODOS DE JOGO & ESTÚDIO ═══════════════ */
@@ -15742,7 +12905,7 @@ function startMatchMode(opts = {}){
 
   showMatchIntro(
     { name: playerName, mpGoals: playerStats.mpGoals, customConfig: playerCustomConfig, teamTag: homeTeam.name, teamBadge: getTeamBadgeSvg(homeTeam.id, 24) },
-    { name: `CAPITÃO ${awayTeam.short}`, mpGoals: 250, customConfig: { skinColor: "#543018", hairStyle: "mohawk", hairColor: "#f4f4f5", jerseyColor: awayTeam.primary, jerseySecColor: awayTeam.secondary, jerseyStyle: awayTeam.style, shortsColor: awayTeam.shorts, sockColor: awayTeam.socks, cleatColor: awayTeam.secondary, foot: -1, personagem: capitaoRival }, teamTag: awayTeam.name, teamBadge: getTeamBadgeSvg(awayTeam.id, 24) },
+    { name: `CAPITÃO ${awayTeam.short}`, mpGoals: 250, customConfig: { jerseyColor: awayTeam.primary, jerseySecColor: awayTeam.secondary, shortsColor: awayTeam.shorts, sockColor: awayTeam.socks, cleatColor: awayTeam.secondary, personagem: capitaoRival }, teamTag: awayTeam.name, teamBadge: getTeamBadgeSvg(awayTeam.id, 24) },
     () => {
       gameMode = "match";
       shake = 0;
@@ -17202,6 +14365,11 @@ function loop(now){
     try { sincronizarElenco(Math.min(0.05, Math.max(0, realDt))); }
     catch(e){ if(!erroDoElencoAvisado){ erroDoElencoAvisado = true; console.error("[elenco] erro na sincronização:", e); } }
   }
+  // Atrás da tela de carga ninguém vê a cena: desenhar ali só gastava CPU e,
+  // pior, compilava cada shader de forma síncrona no primeiro quadro em que o
+  // material aparecia (4 s de thread presa no celular). Quem desenha durante o
+  // arranque é o próprio arrancar(), depois de compilar tudo em paralelo.
+  if(arranqueCobrindo) return;
   renderizarCena();
   if(LOBBY_NITIDO.ativo){ if(!menuCobrindo) lobbyNitidoGovernar(now, realDt); }
   else governadorDeQuadro(now, realDt);
@@ -17237,7 +14405,6 @@ function atualizarQuadro(now){
     if(++miniTick % 4 === 0) drawMini();
   } else if(gameMode === "customizer"){
     shake = 0;
-    vestirElencoTarde();
     // Exibição ao vivo do personagem de frente no Vestiário 3D. Com yaw 0 ele
     // encara +Z, onde fica a câmera (o PI que estava aqui o deixava de costas).
     player.root.position.set(-1.25, 0, 0);
@@ -17247,7 +14414,6 @@ function atualizarQuadro(now){
     animateHumanoid(player, dt, false);
   } else if(gameMode === "menu"){
     shake = 0;
-    vestirElencoTarde();
     const aspect = innerWidth / Math.max(1, innerHeight);
     // Posição adaptativa para o personagem nunca sumir da tela mesmo em tela dividida / DevTools aberto
     const isNarrow = aspect < 1.45;
@@ -17397,12 +14563,12 @@ function visualQuadro(dt, realDt){
   VIS.api.quadro(dt, realDt, E);
 }
 
-/* ═══════════════ ELENCO ANIME NOS BONECOS DO JOGO ═══════════════
-   Cada boneco continua sendo o mesmo createHumanoidCria (física, IA, rede e
-   animação não mudam); visual/elenco.js pendura nele o personagem e esconde o
-   corpo de peças. Você escolhe o seu no Vestiário (aba Atleta). Os outros três
-   completam o seu time — a MIKA no gol, a não ser que ela seja você — e o rival
-   entra com os quatro: KAITO, YUNA e RYO na linha, MIKA no gol. */
+/* ═══════════════ ELENCO NOS ATLETAS DO JOGO ═══════════════
+   Cada atleta é o esqueleto de createHumanoidCria (física, IA, rede e animação)
+   com o personagem do elenco pendurado por visual/elenco.js. Você escolhe o
+   seu no vestiário. Os outros três completam o seu time — a MIKA no gol, a não
+   ser que ela seja você — e o rival entra com os quatro: KAITO, YUNA e RYO na
+   linha, MIKA no gol. */
 let erroDoElencoAvisado = false;
 
 // Custo dos atletas por preset: `vies` < 1 adianta a troca para a malha leve;
@@ -17417,18 +14583,17 @@ function ajustarElencoAoPreset(){
   if(ELENCO.api) Object.assign(ELENCO.api.opcoes, ELENCO_PRESET[GFX_NOME] || ELENCO_PRESET.alto);
 }
 
-function vestirPersonagem(c, id, cfg){
+function vestirPersonagem(c, id){
   const E = ELENCO.api;
   if(!E || !c) return false;
-  if(!id || id === "classico" || !E.tem(id)){ E.despir(c); return false; }
-  return E.vestir(c, id, { cfg });
+  return E.vestir(c, personagemValido(id) || "kaito");
 }
 
 function distribuirElenco(){
   if(!ELENCO.api) return;
   ajustarElencoAoPreset();
   const meu = personagemValido(playerCustomConfig.personagem) || "kaito";
-  vestirPersonagem(player, meu, playerCustomConfig);
+  vestirPersonagem(player, meu);
   const livres = PERSONAGENS.filter(id => id !== meu);
   const goleiro = livres.includes("mika") ? "mika" : "ryo";
   const linha = livres.filter(id => id !== goleiro);
@@ -17441,7 +14606,7 @@ function distribuirElenco(){
   vestirPersonagem(gkFoe, "mika");
 }
 
-// Online: o personagem vem no customConfig de cada um. Quem não mandou (bot,
+// Online: o atleta vem no customConfig de cada um. Quem não mandou (bot,
 // versão antiga do servidor) ganha um fixo pelo id: MIKA no gol, e na linha
 // KAITO, YUNA ou RYO — igual em todas as telas.
 function personagemDoRoster(r, isMe){
@@ -17455,53 +14620,18 @@ function personagemDoRoster(r, isMe){
   return ["kaito", "yuna", "ryo"][h % 3];
 }
 
-// Elenco que chegou depois do arranque: veste no lobby ou no vestiário, nunca
-// no meio de um jogo (a troca de malha e a compilação travam um quadro).
-function vestirElencoTarde(){
-  if(!ELENCO.tarde || INTRO.ativa) return;
-  ELENCO.api = ELENCO.tarde; ELENCO.tarde = null;
-  ELENCO.api.cheio = !!VIS.api;
-  try { distribuirElenco(); renderer.compile(scene, camera); }
-  catch(e){ console.warn("[elenco] vestir tarde:", e); }
-  atualizarFichaDoAtleta();
-}
-
-// Ficha da aba Atleta (nome, título e bio do escolhido) e as abas que valem
-// para ele: com um atleta do elenco, Rosto e Tatuagem saem (.atletaAnime).
+// Ficha do vestiário: nome, título e bio do atleta escolhido.
 function atualizarFichaDoAtleta(){
   const id = personagemValido(playerCustomConfig.personagem) || "kaito";
   const btn = document.querySelector(`#personagemChoices [data-personagem="${id}"]`);
   const nome = document.getElementById("atletaFichaNome");
   const bio = document.getElementById("atletaFichaBio");
-  const aviso = document.getElementById("atletaAviso");
   if(btn && nome){
     const b = btn.querySelector("b"), t = btn.querySelector("i");
-    nome.textContent = id === "classico" ? "CLÁSSICO · DO SEU JEITO" : `${b ? b.textContent : id.toUpperCase()} · ${t ? t.textContent.toUpperCase() : ""}`;
+    nome.textContent = `${b ? b.textContent : id.toUpperCase()} · ${t ? t.textContent.toUpperCase() : ""}`;
     nome.style.color = btn.style.getPropertyValue("--ac") || "";
   }
   if(btn && bio) bio.textContent = btn.dataset.bio || "";
-  if(aviso){
-    let msg = "";
-    if(id !== "classico" && !ELENCO.api){
-      msg = ELENCO.estado === "falhou"
-        ? "Os atletas não carregaram nesta sessão: o Clássico segue em campo. Recarregue a página para tentar de novo."
-        : "Os atletas ainda estão chegando. A escolha já fica salva e vale assim que eles carregarem.";
-    }
-    aviso.textContent = msg;
-    aviso.hidden = !msg;
-  }
-  const anime = id !== "classico" && !!ELENCO.api;
-  const modal = document.getElementById("customizerModal");
-  if(!modal) return;
-  modal.classList.toggle("atletaAnime", anime);
-  if(anime){
-    // A aba aberta sumiu (Rosto ou Tatuagem)? Volta para a do atleta.
-    const ativa = modal.querySelector(".customTabBtn.active");
-    if(ativa && (ativa.dataset.tab === "tabFace" || ativa.dataset.tab === "tabPixel")){
-      modal.querySelectorAll(".customTabBtn").forEach(x => x.classList.toggle("active", x.dataset.tab === "tabAtleta"));
-      modal.querySelectorAll(".tabPanel").forEach(p => p.classList.toggle("active", p.id === "tabAtleta"));
-    }
-  }
 }
 
 // Vestiário: o atleta inteiro e de frente no pedaço da tela que o painel de
@@ -17534,28 +14664,13 @@ function enquadrarVestiario(x0){
 // Uma vez por quadro, antes de desenhar: pose, uniforme, energia do time,
 // nível de detalhe e a luz de desenho presa à câmera.
 function sincronizarElenco(dt){
-  const E = ELENCO.api;
-  let energia;
-  if(VIS.api && VIS.api.coresTimes) energia = VIS.api.coresTimes();
-  else {
-    const meu = gameMode === "multiplayer" && mp.team === 1 ? 1 : 0;
-    energia = meu === 1 ? E.energiaDosTimes(matchTeams.away, matchTeams.home) : E.energiaDosTimes(matchTeams.home, matchTeams.away);
-  }
-  // Visual leve: o jogo.js não roda, então a aura do super chute acende aqui.
-  // No trailer quem cuida da aura é ele.
-  if(!VIS.api && player.anime && !INTRO.ativa){
-    const A = player.anime;
-    if(bulletTimeState.active && gameMode !== "multiplayer"){
-      if(!A.auraLigada) A.ligarAura(energia[0]);
-      A.cargaAura(1 - Math.max(0, bulletTimeState.timeLeft) / bulletTimeState.totalTime, performance.now() / 1000);
-    } else if(A.auraLigada){ A.desligarAura(); A.clarao(1); }
-  }
-  E.sincronizar(camera, innerHeight, dt, energia);
+  const energia = VIS.api && VIS.api.coresTimes ? VIS.api.coresTimes() : null;
+  ELENCO.api.sincronizar(camera, innerHeight, dt, energia);
 }
 /* ═══════════════════════ PROTEÇÃO DE NAVEGADOR & MODO TELA CHEIA ═══════════════════════ */
 // 1. Evita fechamento acidental da aba/janela do Chrome durante a jogatina
 window.addEventListener("beforeunload", (e) => {
-  if(window.cfRecarregandoVisual) return;   // troca de visual pedida pelo próprio jogador
+  if(window.cfRecarregandoVisual) return;   // "Tentar de novo" da tela de erro do arranque
   e.preventDefault();
   e.returnValue = "";
   return "";
@@ -19152,33 +16267,6 @@ if(voiceBtn && EH_CELULAR){
 document.querySelectorAll(".voiceModeBtn").forEach(b => {
   b.addEventListener("click", ()=> voiceSetMode(b.dataset.voicemode));
 });
-
-// Visual do jogo (completo / leve). A troca só vale recarregando: a arena
-// completa e a leve nascem no arranque, cada uma com a sua luz e o seu céu.
-function atualizarBotoesVisual(){
-  document.querySelectorAll(".visualModeBtn").forEach(b => {
-    b.classList.toggle("selected", b.dataset.visualmode === VIS.modo);
-  });
-  const dica = $("#visualModeHint");
-  if(dica && VIS.falhou){
-    dica.innerHTML = "A arena completa não carregou nesta sessão (conexão?) e o jogo abriu no modo <b>leve</b>. Escolher Completo tenta de novo.";
-  }
-}
-document.querySelectorAll(".visualModeBtn").forEach(b => {
-  b.addEventListener("click", ()=>{
-    const novo = b.dataset.visualmode;
-    try { localStorage.setItem("fut_cria_visual", novo); } catch(e){}
-    if(novo === VIS.modo){ atualizarBotoesVisual(); return; }   // já é este (inclusive o leve de reserva)
-    if(running && gameMode !== "menu" &&
-       !confirm("Trocar o visual recarrega o jogo e encerra a partida atual. Continuar?")) return;
-    window.cfRecarregandoVisual = true;
-    // Sem o ?visual= da URL, que venceria a escolha salva no próximo carregamento.
-    const u = new URL(location.href);
-    u.searchParams.delete("visual");
-    location.replace(u.toString());
-  });
-});
-atualizarBotoesVisual();
 
 const btnOpenControls = $("#btnOpenControls");
 const systemModal = $("#systemModal");
@@ -21002,8 +18090,8 @@ function mpDescartarRecursos(raizes){
         // mapa deixaria o canvas de 512² pendurado na memória de vídeo.
         for(const k of ["map", "normalMap", "roughnessMap", "emissiveMap", "alphaMap"]){
           const t = m[k];
-          // Textura de uniforme do cache (texUniforme) é de todos: fica.
-          if(t && !jaVisto.has(t) && !(t.userData && t.userData.cfCompartilhada)){ jaVisto.add(t); t.dispose(); }
+          // Textura compartilhada (cfCompartilhada) é de todos: fica.
+          if(t &&!jaVisto.has(t) && !(t.userData && t.userData.cfCompartilhada)){ jaVisto.add(t); t.dispose(); }
         }
         m.dispose();
       }
@@ -21097,12 +18185,16 @@ function mpBuildRoster(d){
   (d.roster || []).forEach((r, i) => {
     const foot = r.foot === -1 ? -1 : 1;
     const role = r.role === "keeper" ? "keeper" : "field";
-    const ch = createHumanoidCria(r.team, role, i, foot, r.customConfig || null);
+    const isMe = r.id === mp.entId;
+    // Quem joga veste o uniforme do próprio atleta (o perfil inteiro sai dele,
+    // então as cores que uma versão antiga do jogo mandar não contam); bot veste
+    // o padrão do time.
+    const cfgOnline = (r.customConfig || isMe) ? perfilDoAtleta(personagemDoRoster(r, isMe)) : null;
+    const ch = createHumanoidCria(r.team, role, i, foot, cfgOnline);
     ch.entId = r.id;
-    ch.isMe = r.id === mp.entId;
+    ch.isMe = isMe;
     ch.mpName = r.name || "BOT";
     if(r.bot) ch.mpBot = true;
-    const isMe = r.id === mp.entId;
     const isAlly = r.team === mp.team;
     const tag = createNameTagSprite(r.name, isAlly, isMe, role === "keeper", r.cardTier || getCardTier(r.mpGoals || 0).id);
     ch.nameTag = tag;
@@ -21110,7 +18202,7 @@ function mpBuildRoster(d){
     // Atleta do elenco: o que cada um escolheu (o seu vem daqui mesmo, não do
     // eco do servidor); bot ou quem não mandou ganha um fixo pelo id.
     if(ELENCO.api){
-      try { vestirPersonagem(ch, personagemDoRoster(r, isMe), isMe ? (r.customConfig || playerCustomConfig) : r.customConfig); }
+      try { vestirPersonagem(ch, personagemDoRoster(r, isMe)); }
       catch(e){ console.warn("[elenco] vestir online:", e); }
     }
     mp.chars.set(r.id, ch);
@@ -21120,11 +18212,11 @@ function mpBuildRoster(d){
   const allyCapt = (d.roster || []).find(e => e.team === mp.team && !e.bot) || (d.roster || []).find(e => e.team === mp.team) || { name: "JOGADOR", mpGoals: playerStats.mpGoals, customConfig: playerCustomConfig };
   const foeCapt = (d.roster || []).find(e => e.team !== mp.team && !e.bot) || (d.roster || []).find(e => e.team !== mp.team) || { name: "RIVAL", mpGoals: 120, customConfig: null };
   // A carta mostra o mesmo atleta que entra em campo.
-  const cfgDaCarta = (e, reserva) => Object.assign({}, e.customConfig || reserva, { personagem: personagemDoRoster(e, e.id !== undefined && e.id === mp.entId) });
+  const cfgDaCarta = (e) => perfilDoAtleta(personagemDoRoster(e, e.id !== undefined && e.id === mp.entId));
 
   showMatchIntro(
-    { name: allyCapt.name, mpGoals: allyCapt.mpGoals || playerStats.mpGoals, customConfig: cfgDaCarta(allyCapt, playerCustomConfig) },
-    { name: foeCapt.name, mpGoals: foeCapt.mpGoals || 120, customConfig: cfgDaCarta(foeCapt, playerCustomConfig) },
+    { name: allyCapt.name, mpGoals: allyCapt.mpGoals || playerStats.mpGoals, customConfig: cfgDaCarta(allyCapt) },
+    { name: foeCapt.name, mpGoals: foeCapt.mpGoals || 120, customConfig: cfgDaCarta(foeCapt) },
     () => {}
   );
 
@@ -21379,7 +18471,6 @@ function mpPassoFixo(){
 
 // Efeitos de uma ação que a predição acabou de começar: som, chamas, nome do
 // drible. Saem no quadro do clique, não ~150 ms depois com o snapshot.
-const mpDirChuteLocal = new THREE.Vector3();
 function mpAoPreverAcao(P){
   const ev = P.evento;
   switch(ev){
@@ -21387,8 +18478,6 @@ function mpAoPreverAcao(P){
       const bomba = ev === "bomba";
       sfx.playKick(bomba ? 1.0 : 0.75);
       if(bomba) shake = Math.max(shake, 0.22);
-      mpDirChuteLocal.set(Math.sin(P.yaw), 0, Math.cos(P.yaw));
-      if(typeof vfxSpawnKickFire === "function") vfxSpawnKickFire(ball.position, mpDirChuteLocal, bomba ? 1.4 : 0.85);
       mpBolaMinhaComecar();
       break;
     }
@@ -21894,16 +18983,6 @@ function mpCamera(dt, target){
   }
 }
 
-// Direção do chute de um jogador remoto, para as chamas saírem PARA FRENTE.
-// O que era passado antes como direção era a POSIÇÃO do jogador no campo: em
-// x=-20 as brasas saíam a 300 m/s para o canto do mapa em vez de acompanhar a
-// bola. `vfxSpawnKickFire` multiplica a direção por até 16, então ela precisa
-// mesmo vir normalizada.
-const mpDirChuteVec = new THREE.Vector3();
-function mpDirChute(c){
-  mpDirChuteVec.set(Math.sin(c.yaw || 0), 0, Math.cos(c.yaw || 0));
-  return mpDirChuteVec;
-}
 
 function mpUpdate(dt){
   if(!mp.running) return;
@@ -21998,11 +19077,9 @@ function mpUpdate(dt){
           if(newSt === "shot_power"){
             sfx.playKick(1.0);
             shake = Math.max(shake, 0.22);
-            vfxSpawnKickFire(ball.position, mpDirChute(c), 1.4);
           }
           if(newSt === "shot_technique"){
             sfx.playKick(0.70);
-            vfxSpawnKickFire(ball.position, mpDirChute(c), 0.85);
           }
           if(newSt === "pass"){ sfx.playKick(0.60); }
           if(newSt.startsWith("dive_") || newSt.startsWith("catch_")){ sfx.playPostClank(); }
@@ -22047,11 +19124,6 @@ function mpUpdate(dt){
     ball.position.set(world.ball.x, world.ball.y, world.ball.z);
     ball.rotation.x += (world.ball.vz || 0) * dt * 2.4;
     ball.rotation.z -= (world.ball.vx || 0) * dt * 2.4;
-    const bSpeed = Math.hypot(world.ball.vx || 0, world.ball.vz || 0, world.ball.vy || 0);
-    if(bSpeed > 16.0 && typeof vfxSpawnBallFireTrail === "function"){
-      mpBallVel.set(world.ball.vx || 0, world.ball.vy || 0, world.ball.vz || 0);
-      vfxSpawnBallFireTrail(ball.position, mpBallVel);
-    }
   }
 
   // 3. Câmera e Marcador de Posse
@@ -22524,6 +19596,58 @@ function bootPasso(frac, texto){
 }
 // Devolve a thread para o navegador pintar o passo antes de bloquear de novo.
 const bootRespira = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+// true enquanto a tela de carga cobre o jogo: o laço não desenha (ver loop()).
+let arranqueCobrindo = true;
+
+// Compila os programas de todos os materiais da cena sem prender a thread: com
+// KHR_parallel_shader_compile o driver compila nas threads dele e o
+// compileAsync só pergunta, a cada 10 ms, se já terminou. Sem a extensão
+// (aparelho antigo) ele devolve na hora e o primeiro quadro compila como antes.
+async function compilarEmParalelo(){
+  try {
+    if(renderer.compileAsync) await bootComTeto(renderer.compileAsync(scene, camera), 20000);
+    else renderer.compile(scene, camera);
+  } catch(e){ console.warn("[arranque] compile:", e); }
+}
+
+// Sobe as texturas da cena para a GPU uma a uma, devolvendo a thread a cada
+// ~40 ms. Sem isto todas subiam juntas no primeiro quadro (0,7 s numa tarefa
+// só no celular, com a barra de carga congelada).
+async function subirTexturas(){
+  if(!renderer.initTexture) return;
+  const lista = new Set();
+  const pegar = (t) => { if(t && t.isTexture && !t.isRenderTargetTexture && !t.isVideoTexture) lista.add(t); };
+  pegar(scene.background); pegar(scene.environment);
+  scene.traverse((o) => {
+    const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : null);
+    if(!ms) return;
+    for(const m of ms){
+      for(const k in m){ const v = m[k]; if(v && v.isTexture) pegar(v); }
+      if(m.uniforms) for(const k in m.uniforms){ const u = m.uniforms[k]; if(u && u.value && u.value.isTexture) pegar(u.value); }
+    }
+  });
+  let t0 = performance.now();
+  for(const t of lista){
+    try { renderer.initTexture(t); } catch(e){}
+    if(performance.now() - t0 > 40){ await bootRespira(); t0 = performance.now(); }
+  }
+}
+
+// Erro do arranque: a mensagem e o "Tentar de novo", que recarrega a página.
+const bootErroEl = document.getElementById("bootErro");
+function bootMostrarErro(msg){
+  if(!bootErroEl) return;
+  const p = bootErroEl.querySelector("p");
+  if(p && p.textContent !== msg) p.textContent = msg;
+  bootErroEl.hidden = false;
+}
+function bootEsconderErro(){ if(bootErroEl && !bootErroEl.hidden) bootErroEl.hidden = true; }
+const bootTentarEl = document.getElementById("bootTentar");
+if(bootTentarEl) bootTentarEl.addEventListener("click", (e) => {
+  e.stopPropagation();
+  window.cfRecarregandoVisual = true;   // sem o "deseja sair?" do beforeunload
+  location.reload();
+});
 
 // Espera uma promessa, mas nunca alem do tempo dado. Serve para tudo que depende de
 // rede: sem teto, um Wi-Fi ruim seguraria o jogo para sempre.
@@ -22739,9 +19863,8 @@ function bootComTeto(promessa, ms){
 
   // ───── atletas ─────
   const bonecosDoJogo = () => [player, mateA, mateB, gkOwn, foeA, foeB, foeC, gkFoe];
-  // Uniforme de vitrine: azul-noite com detalhe branco e chuteira na cor de
-  // cada um. As linhas de energia acendem na cor do personagem.
-  const VITRINE = { camisa: "#121a30", detalhe: "#e6ecf6", calcao: "#121a30", meiao: "#121a30" };
+  // No trailer cada um veste o próprio uniforme (UNIFORME_DO_ATLETA), mesmo os
+  // que estão no time rival, e as linhas de energia acendem na cor dele.
   function prepararAtores(){
     const E = ELENCO.api;
     if(!E) return false;
@@ -22761,7 +19884,7 @@ function bootComTeto(promessa, ms){
       // que volta no fim, para o lobby seguir de onde estava.
       E.jogada(c, "idle", { blend: 0.01 });
       guarda.set(c, { juntas: Float32Array.from(c.snap), y: c.root.rotation.y });
-      A.kitFixo = Object.assign({ chuteira: "#" + A.accent.getHexString(THREE.SRGBColorSpace) }, VITRINE);
+      A.kitFixo = UNIFORME_DO_ATLETA[id];
       A.energiaFixa = A.accent;
       A.kitVer = -1;
     }
@@ -22813,13 +19936,11 @@ function bootComTeto(promessa, ms){
       if(c.anim && c.anim.state === "charge") c.anim.opt.level = lv;
       if(tau >= CARGA && !m.chute){ m.chute = true; J.jogada(c, "superKick", { blend: 0.07, next: "idle" }); }
       vis.superAtivo = true; vis.superFrac = clamp01(tau / CONTATO);
-      if(!VIS.api){ if(!A.auraLigada) A.ligarAura(A.accent); A.cargaAura(vis.superFrac, performance.now() / 1000); }
       bolaNoPe(c);
     } else {
       if(!m.saiu){
         m.saiu = true; m.p0 = new THREE.Vector3();
         bolaNoPe(c); m.p0.copy(ball.position);
-        if(!VIS.api){ A.desligarAura(); A.clarao(1); }
       }
       // em diagonal para o lado oposto ao da câmera: a bola cruza a tela e
       // passa a uns 3,5 m dela (o rastro colado na lente lavava o quadro)
@@ -22985,9 +20106,6 @@ function bootComTeto(promessa, ms){
 
   INTRO.iniciar = () => {
     if(INTRO.ativa || fim) return;
-    // O elenco que chegou depois do arranque entra agora (no preto da abertura),
-    // senão o trailer sai sem os atletas.
-    try { vestirElencoTarde(); } catch(e){}
     INTRO.ativa = true;
     try { sessionStorage.setItem("cf_intro_vista", "1"); } catch(e){}
     R = CLASSICO;
@@ -23198,93 +20316,79 @@ async function arrancar(){
       mgr.onError = (u) => { if(antesErro) antesErro(u); };
     }), 6000);
 
-    // 2b. Arena futurista. Espera a carga que começou lá no início do script.
-    //     Se ela falhar ou não chegar a tempo, monta a arena leve e segue: o
-    //     jogo nunca fica preso aqui. Uma carga que chegue depois do teto é
-    //     ignorada — nada mexe na cena com o jogo já aberto.
-    if(VISUAL_FUTURISTA){
-      bootPasso(0.66, "Montando a Arena 2077…");
-      await bootRespira();
-      const relogioCarga = setInterval(() => {
-        const p = Math.max(0, Math.min(1, VIS.progresso || 0));
-        bootPasso(0.66 + 0.12 * p, `Montando a Arena 2077… ${Math.round(p * 100)}%`);
-      }, 200);
-      let kit = null;
-      try { kit = await bootComTeto(VIS.carga, 60000); } finally { clearInterval(relogioCarga); }
-      if(kit && VIS.modulo){
-        try {
-          VIS.api = VIS.modulo.aplicarVisual(kit, {
-            renderer, scene, camera, gfx: GFX_NOME, direto: RENDER_DIRETO,
-            luzes: { hemi: hemiLight, sol: sun, lobby: lobbyKeyLight }
-          });
-          VIS.api.prepararBola(ball);
-          VIS.api.redimensionar();
-        } catch(e){
-          console.warn("[visual] a arena completa não montou — seguindo na leve:", e);
-          VIS.api = null;
-          // o visual pode ter trocado o tone mapping antes de falhar
-          renderer.toneMapping = THREE.ACESFilmicToneMapping;
-          renderer.toneMappingExposure = 1.25;
-        }
-      }
-      if(!VIS.api){
-        VIS.falhou = true;
-        VIS.modo = "leve";
-        construirArenaLeve();
-      }
-      atualizarBotoesVisual();
-    }
+    // 2b. Arena 2077 e atletas. As duas cargas começaram lá no início do script
+    //     (com novas tentativas, em cargaComTentativas) e correm juntas. Sem
+    //     elas não há jogo — não existe mais visual de reserva —, então aqui
+    //     não há teto: o arranque espera com a porcentagem na tela. Se a carga
+    //     parar de andar, aparece o "Tentar de novo" (sem cancelar a espera);
+    //     se falhar de vez, o erro vai para o catch lá embaixo.
+    bootPasso(0.66, "Montando a Arena 2077…");
+    await bootRespira();
+    let ultimoP = -1, paradoDesde = performance.now();
+    const relogioCarga = setInterval(() => {
+      // pesos ~ tamanho do download: arena ~5 MB, quatro atletas ~13 MB
+      const p = Math.max(0, Math.min(1, ((VIS.progresso || 0) * 5 + (ELENCO.progresso || 0) * 13) / 18));
+      const agora = performance.now();
+      if(p > ultimoP + 0.001){ ultimoP = p; paradoDesde = agora; bootEsconderErro(); }
+      else if(agora - paradoDesde > 25000) bootMostrarErro("A conexão está lenta. O jogo continua baixando; se não andar, toque em Tentar de novo.");
+      bootPasso(0.66 + 0.13 * p, `Montando a Arena 2077… ${Math.round(p * 100)}%`);
+    }, 200);
+    // A arena entra assim que chega (5 MB contra 13 MB dos atletas) e os
+    // shaders dela já vão compilando em paralelo enquanto os atletas baixam.
+    let compilandoArena = null;
+    const arenaPronta = VIS.carga.then((kit) => {
+      VIS.api = VIS.modulo.aplicarVisual(kit, {
+        renderer, scene, camera, gfx: GFX_NOME, direto: RENDER_DIRETO,
+        luzes: { hemi: hemiLight, sol: sun, lobby: lobbyKeyLight }
+      });
+      VIS.api.prepararBola(ball);
+      VIS.api.redimensionar();
+      compilandoArena = compilarEmParalelo();
+    });
+    let el = null;
+    try { [, el] = await Promise.all([arenaPronta, ELENCO.carga]); }
+    finally { clearInterval(relogioCarga); bootEsconderErro(); }
 
-    // 2c. Elenco anime. Também tem teto: se não chegar, o jogo abre com o boneco
-    //     clássico e veste os atletas na próxima vez que estiver no lobby.
     bootPasso(0.79, "Chamando os atletas…");
     await bootRespira();
-    {
-      const relogioElenco = setInterval(() => {
-        const p = Math.max(0, Math.min(1, ELENCO.progresso || 0));
-        bootPasso(0.79 + 0.01 * p, `Chamando os atletas… ${Math.round(p * 100)}%`);
-      }, 200);
-      let el = null;
-      try { el = await bootComTeto(ELENCO.carga, 45000); } finally { clearInterval(relogioElenco); }
-      if(el){
-        try {
-          ELENCO.api = el;
-          el.cheio = !!VIS.api;          // AgX + composer no completo; ACES direto no leve
-          distribuirElenco();
-        } catch(e){
-          console.warn("[elenco] não vestiu os atletas — seguindo com o boneco clássico:", e);
-          ELENCO.api = null;
-        }
-      } else {
-        ELENCO.carga.then(tarde => { if(tarde && !ELENCO.api) ELENCO.tarde = tarde; });
-      }
-    }
+    ELENCO.api = el;
+    distribuirElenco();
+    atualizarFichaDoAtleta();
 
-    // 3. Compilação de shaders. É a que mais pesa na impressão de "imperfeito":
-    //    sem ela, cada material novo trava um quadro na primeira aparição.
+    // 3. Compilação de shaders. Sem ela, cada material novo trava um quadro na
+    //    primeira aparição. Só os dos atletas faltam: os da arena já correram.
     bootPasso(0.80, "Preparando materiais…");
     await bootRespira();
-    try { renderer.compile(scene, camera); } catch(e){ console.warn("[arranque] compile:", e); }
+    await compilandoArena;
+    await compilarEmParalelo();
 
-    // 4. Alguns quadros de aquecimento: enche o pipeline e sobe as texturas
-    //    para a GPU antes de a primeira imagem valer.
+    // 3b. Texturas para a GPU, uma por vez, com a barra andando.
+    bootPasso(0.86, "Subindo texturas…");
+    await bootRespira();
+    await subirTexturas();
+
+    // 4. Alguns quadros de aquecimento: enche o pipeline (sombra, pós) antes
+    //    de a primeira imagem valer. Um erro aqui não impede o jogo de abrir:
+    //    o mesmo quadro sai de novo no laço.
     bootPasso(0.93, "Aquecendo…");
-    for(let i = 0; i < 4; i++){
-      await bootRespira();
-      renderizarCena();
-    }
+    try {
+      for(let i = 0; i < 3; i++){
+        await bootRespira();
+        renderizarCena();
+      }
+    } catch(e){ console.warn("[arranque] aquecimento:", e); }
 
     bootPasso(1, "Pronto");
+    arranqueCobrindo = false;
     await bootRespira();
   } catch(e){
-    // Uma tela de carregamento nunca pode ser o motivo de o jogo não abrir.
-    console.warn("[arranque] seguiu mesmo com erro:", e);
-  }
-  // Rede de segurança: um erro antes do passo da arena deixaria o campo vazio.
-  if(VISUAL_FUTURISTA && !VIS.api && !arenaLevePronta){
-    VIS.falhou = true; VIS.modo = "leve";
-    construirArenaLeve();
-    atualizarBotoesVisual();
+    // Arena ou atletas não vieram (rede) ou não montaram: sem eles não há
+    // jogo. A tela fica com o erro e o "Tentar de novo", que recarrega.
+    console.error("[arranque] o jogo não pôde abrir:", e);
+    bootMostrarErro(navigator.onLine === false
+      ? "Sem conexão com a internet. Conecte-se e toque em Tentar de novo."
+      : "Não foi possível carregar a arena e os atletas. Verifique a conexão e toque em Tentar de novo.");
+    return;
   }
 
   last = performance.now();          // o relógio do jogo começa agora, não antes

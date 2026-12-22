@@ -337,6 +337,13 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
 
   // cena
   scene.add(arena.group);
+  // O estádio não se mexe: o que anima nele é uniform de shader (torcida,
+  // telão, feixes, gaiola). As matrizes saem uma vez aqui e o three.js para de
+  // recompor e de percorrer os nós dele a cada quadro. Nada é pendurado na
+  // arena depois disto: halos, sombras de contato e efeitos vão direto na cena.
+  arena.group.updateMatrixWorld(true);
+  arena.group.traverse((o) => { o.matrixAutoUpdate = false; });
+  arena.group.updateMatrixWorld = function () {};
   // O que é fixo no chão e a poeira dos feixes saem numa textura, uma vez (arena.js)
   if (arena.assar) arena.assar(renderer);
   arena.sky.userData.noAO = true;
@@ -410,18 +417,6 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   fx.fantasmas.limite = Q.fantasmas;
   for (const o of [fx.parts.points, fx.trilhaBola.mesh, fx.trilhaPe.mesh, fx.runa, fx.raios.lines]) o.userData.noAO = true;
 
-  // Aura do super chute: cada peça do boneco ganha uma cópia inflada, aditiva,
-  // pendurada nela mesma (segue a animação sem custo de CPU). O boneco do jogo
-  // é feito de caixas: num fresnel de frente a face inteira acenderia e o
-  // jogador sumiria num borrão. Só a casca de trás aparece, e só onde passa da
-  // silhueta: vira um contorno de energia em volta do corpo.
-  const auraMat = fresnelAdditive({ color: [0.2, 0.7, 1], power: 1.4, inflate: 0.04, base: 0.4 });
-  auraMat.side = THREE.BackSide;
-  // Um objeto invisível com o material de fantasma/aura: o renderer.compile do
-  // arranque compila o programa agora, não no primeiro drible.
-  const aquecer = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), auraMat);
-  aquecer.visible = false; aquecer.position.set(0, -60, 0); aquecer.userData.cfOverlay = true;
-  scene.add(aquecer);
 
   // bola
   let bolaU = null;
@@ -435,7 +430,7 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
     placar: [0, 0], placarOk: false,
     times: [null, null], timeHeroi: -1,
     cores: [new THREE.Color(0.1, 0.75, 1), new THREE.Color(1, 0.35, 0.05)],
-    super: false, superDisparo: -9, cometa: false, heroiAura: null, auraLista: [],
+    super: false, superDisparo: -9, cometa: false, heroiAura: null,
     ultimoChute: -9, ultimoToque: -9, ultimoQuique: -9, ultimaParede: -9, brilhoBola: 0,
     corBola: new THREE.Color(0.1, 0.75, 1),
     corForcada: null, corTrailer: new THREE.Color(),   // trailer: a cor do atleta em cena
@@ -610,28 +605,14 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
   }
 
   // ───── super chute (só offline: o jogo manda o estado da câmera lenta) ─────
+  // A aura é a própria malha do personagem inflada, no mesmo esqueleto (elenco.js).
   function ligarAura(c, cor) {
     desligarAura();
     if (!c || !c.root) return;
-    // Personagem anime: a aura dele é a própria malha inflada, no mesmo esqueleto.
-    if (c.anime) { c.anime.ligarAura(cor); S.auraAnime = c.anime; S.heroiAura = c; return; }
-    auraMat.userData.u.uColor.value.copy(cor).multiplyScalar(1.6);
-    const alvo = [];
-    c.root.traverseVisible((o) => {
-      if (o.isMesh && !o.userData.cfOverlay && o.geometry && o.geometry.attributes.normal) alvo.push(o);
-    });
-    for (const o of alvo) {
-      const a = new THREE.Mesh(o.geometry, auraMat);
-      a.userData.cfOverlay = true; a.userData.noAO = true;
-      a.renderOrder = 5; a.castShadow = false; a.receiveShadow = false;
-      o.add(a);
-      S.auraLista.push(a);
-    }
+    if (c.anime) { c.anime.ligarAura(cor); S.auraAnime = c.anime; }
     S.heroiAura = c;
   }
   function desligarAura() {
-    for (const a of S.auraLista) if (a.parent) a.parent.remove(a);
-    S.auraLista.length = 0;
     if (S.auraAnime) { S.auraAnime.desligarAura(); S.auraAnime = null; }
     S.heroiAura = null;
   }
@@ -650,9 +631,6 @@ export function aplicarVisual(kit, { renderer, scene, camera, luzes = {}, gfx = 
     }
     S.carga = lv;
     if (S.auraAnime) S.auraAnime.cargaAura(lv, U.uTime.value);
-    const u = auraMat.userData.u;
-    u.uOpacity.value = 0.45 + lv * 0.55; u.uTime.value = U.uTime.value;
-    u.uInflate.value = 0.035 + lv * 0.035;
     fx.runa.position.set(h.root.position.x, 0.03, h.root.position.z);
     fx.runa.scale.setScalar(1.5 + lv * 6);
     fx.runa.material.uniforms.uI.value = 0.4 + lv * 1.6;

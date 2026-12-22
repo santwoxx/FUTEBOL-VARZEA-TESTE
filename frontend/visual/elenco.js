@@ -1,20 +1,21 @@
 // Elenco do jogo: KAITO, YUNA, RYO e MIKA, os personagens anime-ciborgue do
 // Blender (visual/anime.js), vestidos nos bonecos do jogo.
 //
-// O boneco procedural (createHumanoidCria, no index.html) continua sendo o
-// esqueleto lógico: física, IA, rede e animateHumanoid mexem nele como sempre.
-// Aqui ele ganha o personagem pendurado no MESMO root, e o corpo de peças some
-// (hips.visible = false). Marcadores, crachás e nomes moram no root e seguem
-// aparecendo. A cada quadro as rotações das 19 juntas são copiadas para os
-// ossos do personagem: os dois seguem o contrato de rotações absolutas do jogo
-// (ver athlete.js / rebindSkeleton), então corrida, chute, drible, goleiro e
-// comemoração valem para os quatro sem conversão nenhuma.
+// O atleta do jogo (createHumanoidCria, no index.html) é só um esqueleto lógico
+// de 19 juntas vazias: física, IA, rede e animateHumanoid mexem nele. Aqui ele
+// ganha o personagem pendurado no MESMO root. Marcadores, crachás e nomes
+// moram no root e seguem aparecendo. A cada quadro as rotações das 19 juntas
+// são copiadas para os ossos do personagem: os dois seguem o contrato de
+// rotações absolutas do jogo (ver athlete.js / rebindSkeleton), então corrida,
+// chute, drible, goleiro e comemoração valem para os quatro sem conversão.
+//
+// Uniforme: o jogo põe as cores em c._kitCfg (c.vestirUniforme, que sobe
+// c._kitVer); a paleta do personagem só é refeita quando a versão muda.
 //
 // Desempenho: o personagem tem ~58 mil triângulos. Fora dos closes ele troca
 // para versões simplificadas (agrupamento de vértices, feito aqui na carga:
 // ~33, ~20 e ~11 mil triângulos) que reaproveitam os MESMOS buffers de
-// vértice: só o índice muda. Cada personagem custa 3 draw calls (cor, contorno, sombra),
-// contra as ~30 peças do boneco procedural.
+// vértice: só o índice muda. Cada personagem custa 3 draw calls (cor, contorno, sombra).
 import * as THREE from "three";
 import { loadRoster, loadAnimeAsset, createAnime, ANIME_LIGHT, setOutlinePixels, MAT } from "./anime.js";
 import { play as tocarJogada, updateAnim as avancarJogada } from "./moves.js";
@@ -43,34 +44,61 @@ function nivelLod(px, atual) {
 }
 
 // ───────────────────────── malha simplificada ─────────────────────────
-// Agrupamento de vértices: cada célula de 2,2 cm vira um vértice só e os
-// triângulos que colapsam somem. A chave da célula também leva o material, o
-// lado para onde a normal aponta e o osso dominante, para não costurar a frente
-// com as costas de uma peça fina, nem a mão na coxa.
+// Agrupamento de vértices: cada célula vira um vértice só e os triângulos que
+// colapsam somem. A chave da célula também leva o material, o lado para onde a
+// normal aponta e o osso dominante, para não costurar a frente com as costas de
+// uma peça fina, nem a mão na coxa.
+//
+// A chave é um número (célula x,y,z em 10 bits cada + material, lado e osso:
+// 47 bits, exato num double), não uma string montada por vértice: a mesma
+// partição, sem 700 mil strings para o coletor de lixo no arranque. Posição,
+// lado, material e osso são lidos uma vez por personagem e valem para os três
+// níveis.
 const _get = ["getX", "getY", "getZ", "getW"];
-function simplificar(geo, celula) {
+const META = 1 << 17;               // material (6 bits) · lado (3) · osso (8)
+function dadosDosVertices(geo) {
   const P = geo.attributes.position, N = geo.attributes.normal, D = geo.attributes.cfData;
   const J = geo.attributes.skinIndex, W = geo.attributes.skinWeight;
-  const n = P.count, rep = new Uint32Array(n), mapa = new Map();
+  const n = P.count;
+  const x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n);
+  const meta = new Int32Array(n);   // -1: fora da faixa da chave numérica (usa string)
+  const metaStr = [];
   for (let i = 0; i < n; i++) {
+    x[i] = P.getX(i); y[i] = P.getY(i); z[i] = P.getZ(i);
     const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i);
     const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
     const lado = ax >= ay && ax >= az ? (nx > 0 ? 0 : 1) : ay >= az ? (ny > 0 ? 2 : 3) : (nz > 0 ? 4 : 5);
     let osso = 0, peso = -1;
     for (let k = 0; k < 4; k++) { const w = W[_get[k]](i); if (w > peso) { peso = w; osso = J[_get[k]](i); } }
-    const chave = `${Math.floor(P.getX(i) / celula)},${Math.floor(P.getY(i) / celula)},${Math.floor(P.getZ(i) / celula)},${D ? Math.round(D.getX(i)) : 0},${lado},${osso}`;
+    const mat = D ? Math.round(D.getX(i)) : 0;
+    if (mat >= 0 && mat < 64 && osso >= 0 && osso < 256) meta[i] = (mat * 8 + lado) * 256 + osso;
+    else { meta[i] = -1; metaStr[i] = `${mat},${lado},${osso}`; }
+  }
+  return { n, x, y, z, meta, metaStr };
+}
+function simplificar(geo, celula, V = dadosDosVertices(geo)) {
+  const { n, x, y, z, meta, metaStr } = V;
+  const rep = new Uint32Array(n), mapa = new Map();
+  for (let i = 0; i < n; i++) {
+    const cx = Math.floor(x[i] / celula) + 512, cy = Math.floor(y[i] / celula) + 512, cz = Math.floor(z[i] / celula) + 512;
+    const m = meta[i];
+    const chave = (m >= 0 && cx >= 0 && cx < 1024 && cy >= 0 && cy < 1024 && cz >= 0 && cz < 1024)
+      ? ((cx * 1024 + cy) * 1024 + cz) * META + m
+      : `${cx},${cy},${cz},${m >= 0 ? m : metaStr[i]}`;
     let r = mapa.get(chave);
     if (r === undefined) { r = i; mapa.set(chave, i); }
     rep[i] = r;
   }
-  const src = geo.index.array, out = [];
+  const src = geo.index.array, out = new Uint32Array(src.length);
+  let k = 0;
   for (let t = 0; t < src.length; t += 3) {
     const a = rep[src[t]], b = rep[src[t + 1]], c = rep[src[t + 2]];
-    if (a !== b && b !== c && a !== c) out.push(a, b, c);
+    if (a !== b && b !== c && a !== c) { out[k++] = a; out[k++] = b; out[k++] = c; }
   }
   const lod = new THREE.BufferGeometry();
-  for (const k in geo.attributes) lod.setAttribute(k, geo.attributes[k]);
-  lod.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(out) : new Uint32Array(out), 1));
+  for (const nome in geo.attributes) lod.setAttribute(nome, geo.attributes[nome]);
+  const idx = out.subarray(0, k);
+  lod.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(idx) : idx.slice(), 1));
   return lod;
 }
 
@@ -88,26 +116,6 @@ function compactar(lod) {
   return { usados: Uint32Array.from(usados), indices };
 }
 
-// ───────────────────────── cor de energia de um time ─────────────────────────
-// A mesma regra do visual/jogo.js (corDeEnergia), para o visual leve, que não
-// carrega aquele módulo: a cor mais viva do uniforme, saturada e clara.
-const _hsl = { h: 0, s: 0, l: 0 };
-const _c = new THREE.Color();
-export function energiaDoTime(time, reserva = "#19b8ff", out = new THREE.Color()) {
-  let melhor = null, nota = -1;
-  if (time) for (const hex of [time.primary, time.secondary, time.accent]) {
-    if (!hex) continue;
-    _c.set(hex); _c.getHSL(_hsl, THREE.SRGBColorSpace);
-    if (_hsl.l < 0.06 || _hsl.l > 0.95 || _hsl.s < 0.2) continue;
-    const nn = _hsl.s * (1.15 - Math.abs(_hsl.l - 0.5));
-    if (nn > nota) { nota = nn; melhor = hex; }
-  }
-  out.set(melhor || reserva);
-  out.getHSL(_hsl, THREE.SRGBColorSpace);
-  out.setHSL(_hsl.h, Math.max(0.85, _hsl.s), Math.min(0.6, Math.max(0.5, _hsl.l)), THREE.SRGBColorSpace);
-  return out;
-}
-
 // ───────────────────────── carga ─────────────────────────
 export async function carregarElenco({ aoProgresso } = {}) {
   const manager = new THREE.LoadingManager();
@@ -115,15 +123,18 @@ export async function carregarElenco({ aoProgresso } = {}) {
   const roster = (await loadRoster()).filter((e) => IDS.includes(e.id));
   const assets = await Promise.all(roster.map((e) => loadAnimeAsset(e.id, manager)));
   const kits = {};
-  roster.forEach((entry, i) => {
-    const asset = assets[i];
+  for (let i = 0; i < roster.length; i++) {
+    const entry = roster[i], asset = assets[i];
     let geo = null;
     asset.gltf.scene.traverse((o) => { if (!geo && o.isSkinnedMesh) geo = o.geometry; });
-    const lods = [geo, ...CELULAS_LOD.map((c) => simplificar(geo, c))];
+    const V = dadosDosVertices(geo);
+    const lods = [geo, ...CELULAS_LOD.map((c) => simplificar(geo, c, V))];
     // geometria dividida por todos que vestem este personagem: nada de dispose
     for (const g of lods) g.userData.cfCompartilhada = true;
     kits[entry.id] = { entry, asset, geo, lods, fantasma: null };
-  });
+    // um personagem por tarefa: a tela de carga segue andando entre eles
+    await new Promise((r) => setTimeout(r, 0));
+  }
   return criarElenco(roster, kits);
 }
 
@@ -136,15 +147,11 @@ function criarElenco(roster, kits) {
     roster, ids: roster.map((e) => e.id),
     porId: Object.fromEntries(roster.map((e) => [e.id, e])),
     vestidos: new Set(),
-    // true: a cena passa pelo AgX do composer (visual completo); false: render
-    // direto com ACES (visual leve), e o personagem sai sem tone mapping.
-    cheio: true,
     // Custo (o index.html ajusta pelo preset gráfico):
     //   lod: "auto" pela altura na tela, "sempre" nunca abaixo do nível 2, "nunca" a cheia
     //   vies: multiplica a altura na tela (< 1 adianta a troca para a malha leve)
     //   contornoAte / sombraAte: último nível de detalhe que ainda tem contorno / sombra
     opcoes: { lod: "auto", vies: 1, contornoAte: 3, sombraAte: 3 },
-    _times: [null, null], _energia: [new THREE.Color(0.1, 0.75, 1), new THREE.Color(1, 0.35, 0.05)],
 
     tem(id) { return !!kits[id]; },
 
@@ -154,10 +161,10 @@ function criarElenco(roster, kits) {
     jogada: tocarJogada,
     avancar: avancarJogada,
 
-    vestir(c, id, { cfg = null } = {}) {
+    vestir(c, id) {
       const K = kits[id];
       if (!c || !c.root || !c.hips || !K) return false;
-      if (c.anime && c.anime.id === id) { if (cfg) marcarKit(c, cfg); return true; }
+      if (c.anime && c.anime.id === id) return true;
       if (c.anime) E.despir(c);
       const a = createAnime(K.asset, K.entry, "neon", { foot: c.foot === -1 ? -1 : 1 });
       if (K.pernas === undefined) {
@@ -176,16 +183,15 @@ function criarElenco(roster, kits) {
       // O contorno (casca de trás inflada) vai depois de todos os corpos: o que
       // fica escondido atrás do corpo morre no teste de profundidade, antes do shader.
       outline.renderOrder = 1;
-      if (!E.cheio) { mesh.material.toneMapped = false; outline.material.toneMapped = false; }
       const U = a.uniforms;
       const A = {
         id, entry: K.entry, kit: K, a, cena, mesh, outline, aura, U, pal: U.uPal.value,
         ossos: JUNTAS.map((k) => a[k]), juntas: JUNTAS.map((k) => c[k]),
         quadril0: a.hips.position.y,
-        nivel: 0, kitVer: -1, kitT: 0,
+        nivel: 0, kitVer: -1, kitFonte: null,
         accent: new THREE.Color(K.entry.colors.accent),
         energiaFixa: null,     // o trailer põe a cor do personagem aqui
-        kitFixo: null,         // idem: { camisa, detalhe, calcao, meiao, chuteira } em hex
+        kitFixo: null,         // idem, o uniforme do personagem (mesmo formato de c._kitCfg)
         auraLigada: false,
 
         // super chute (jogo.js)
@@ -213,14 +219,6 @@ function criarElenco(roster, kits) {
       c.pernaDims = K.pernas || null;
       c.hips.visible = false;
       pularMatrizEscondida(c.hips);
-      // O jogo troca o uniforme por updateJerseyAndTattoos(cfg); guardamos o cfg
-      // (a camisa listrada vira textura e a cor do material fica branca).
-      if (!c._kitEmbrulhado && typeof c.updateJerseyAndTattoos === "function") {
-        const original = c.updateJerseyAndTattoos;
-        c.updateJerseyAndTattoos = (k) => { marcarKit(c, k); return original(k); };
-        c._kitEmbrulhado = true;
-      }
-      if (cfg) marcarKit(c, cfg);
       E.vestidos.add(c);
       espelhar(c, A);
       atualizarKit(c, A);
@@ -266,18 +264,12 @@ function criarElenco(roster, kits) {
       };
     },
 
-    // Cor de energia dos dois times no visual leve (no completo vem do jogo.js).
-    energiaDosTimes(t0, t1) {
-      if (t0 !== E._times[0]) { E._times[0] = t0; energiaDoTime(t0, "#19b8ff", E._energia[0]); }
-      if (t1 !== E._times[1]) { E._times[1] = t1; energiaDoTime(t1, "#ff4a1f", E._energia[1]); }
-      return E._energia;
-    },
-
-    // Uma vez por quadro, antes de desenhar.
+    // Uma vez por quadro, antes de desenhar. energia: cores dos dois times
+    // (jogo.js); sem ela, cada personagem usa a sua.
     sincronizar(camera, alturaPx, dt, energia) {
       E.camera = camera;                // para inspeção pelo console
       ANIME_LIGHT.uTime.value += dt;
-      ANIME_LIGHT.uToneComp.value = E.cheio ? 1 : 0;
+      ANIME_LIGHT.uToneComp.value = 1;  // o retrato da carta desliga e devolve
       setOutlinePixels(camera, alturaPx, 1.6);
       // Luz-chave presa à câmera (de cima, pela esquerda, de frente): o cel
       // shading fica legível de qualquer ângulo da transmissão.
@@ -292,8 +284,7 @@ function criarElenco(roster, kits) {
         if (!c.root.visible) continue;
         const A = c.anime;
         espelhar(c, A);
-        A.kitT -= dt;
-        if (A.kitVer !== c._kitVer || A.kitT <= 0) atualizarKit(c, A);
+        if (A.kitVer !== c._kitVer || A.kitFonte !== (A.kitFixo || c._kitCfg)) atualizarKit(c, A);
         A.U.uEnergy.value.copy(A.energiaFixa || (energia && energia[c.team]) || A.accent);
         if (A.U.uFlash.value > 0) A.U.uFlash.value = Math.max(0, A.U.uFlash.value - dt * 2.5);
         // nível de detalhe pela altura na tela
@@ -372,12 +363,10 @@ function medirPernas(a) {
   };
 }
 
-// O corpo de peças escondido (~70 objetos por atleta) não precisa de matriz de
-// mundo a cada quadro: a pose dele chega ao personagem pelas rotações LOCAIS
-// (espelhar), e quem quer a posição de mundo de uma junta usa localToWorld /
-// getWorldPosition, que recalculam a corrente na hora. Sem isto o three.js
-// refazia ~560 matrizes por quadro que ninguém desenha nem lê. Volta sozinho
-// quando o corpo reaparece (despir).
+// O esqueleto lógico escondido não precisa de matriz de mundo a cada quadro: a
+// pose dele chega ao personagem pelas rotações LOCAIS (espelhar), e quem quer a
+// posição de mundo de uma junta usa localToWorld / getWorldPosition, que
+// recalculam a corrente na hora. Volta sozinho quando ele reaparece (despir).
 const _atualizarMundo = THREE.Object3D.prototype.updateMatrixWorld;
 function pularMatrizEscondida(hips) {
   if (hips._pulaEscondido) return;
@@ -387,35 +376,32 @@ function pularMatrizEscondida(hips) {
   };
 }
 
-function marcarKit(c, cfg) {
-  c._kitCfg = cfg;
-  c._kitVer = (c._kitVer | 0) + 1;
-}
-
+// Cópia crua dos quatro números de cada junta. Quaternion.copy() dispara o
+// callback que recalcula o Euler do osso (matriz + asin/atan2): 19 por atleta
+// por quadro, e ninguém lê o Euler dos ossos do personagem — a matriz do osso
+// sai do quaternion (Object3D.updateMatrix). Quem mexe em rotação é o esqueleto
+// do jogo (animateHumanoid, moves.js), nunca estes ossos.
 function espelhar(c, A) {
   const J = A.juntas, O = A.ossos;
-  for (let i = 0; i < J.length; i++) O[i].quaternion.copy(J[i].quaternion);
+  for (let i = 0; i < J.length; i++) {
+    const d = O[i].quaternion, s = J[i].quaternion;
+    d._x = s._x; d._y = s._y; d._z = s._z; d._w = s._w;
+  }
   O[0].position.y = A.quadril0 + (c.hips.position.y - QUADRIL_JOGO);
 }
 
-// Uniforme do boneco do jogo -> paleta do personagem.
-const BRANCO_GELO = "#e8edf5";
+// Uniforme do atleta -> paleta do personagem. Só roda quando o uniforme muda.
+const BRANCO_GELO = "#e8edf5", GRAFITE = "#18181b";
 function atualizarKit(c, A) {
-  A.kitVer = c._kitVer; A.kitT = 0.5;
-  const pal = A.pal, f = A.kitFixo;
-  if (f) {
-    pal[MAT.JERSEY].set(f.camisa); pal[MAT.TRIM].set(f.detalhe); pal[MAT.SHORTS].set(f.calcao);
-    pal[MAT.SOCKS].set(f.meiao); pal[MAT.BOOT].set(f.chuteira);
-    return;
-  }
-  const k = c._kitCfg;
-  if (k && k.jerseyColor) pal[MAT.JERSEY].set(k.jerseyColor);
-  else if (c.jerseyMat && !c.jerseyMat.map) pal[MAT.JERSEY].copy(c.jerseyMat.color);
-  pal[MAT.TRIM].set((k && k.jerseySecColor) || BRANCO_GELO);
-  if (c.shortsMat) pal[MAT.SHORTS].copy(c.shortsMat.color);
-  if (c.sockMat) pal[MAT.SOCKS].copy(c.sockMat.color);
-  if (k && k.cleatColor) pal[MAT.BOOT].set(k.cleatColor);
-  else if (c.cleatMat && !c.cleatMat.map) pal[MAT.BOOT].copy(c.cleatMat.color);
+  const k = A.kitFixo || c._kitCfg;
+  A.kitVer = c._kitVer; A.kitFonte = k;
+  if (!k) return;
+  const pal = A.pal;
+  pal[MAT.JERSEY].set(k.jerseyColor || BRANCO_GELO);
+  pal[MAT.TRIM].set(k.jerseySecColor || BRANCO_GELO);
+  pal[MAT.SHORTS].set(k.shortsColor || GRAFITE);
+  pal[MAT.SOCKS].set(k.sockColor || k.jerseyColor || BRANCO_GELO);
+  pal[MAT.BOOT].set(k.cleatColor || BRANCO_GELO);
 }
 
 // Skinning na CPU só dos vértices da malha simplificada, direto em espaço de
